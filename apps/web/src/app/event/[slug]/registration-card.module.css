@@ -1,0 +1,364 @@
+/* The Registration card on the public event page. Its questions are drawn
+   by the form builder's PreviewField, with that screen's field styles, so a
+   guest meets the form exactly as the organizer previewed it. */
+
+/* Shared parts (components/ui/ui.module.css). */
+.srOnly {
+	composes: srOnly from "../../../components/ui/ui.module.css";
+}
+
+.primary {
+	composes: primary from "../../../components/ui/ui.module.css";
+	align-self: flex-start;
+}
+
+.secondary {
+	composes: secondary from "../../../components/ui/ui.module.css";
+	text-decoration: none;
+}
+
+/* A top-level card (design-spec: cards). */
+.card {
+	/* Below a phone's Register bar when it scrolls here. */
+	scroll-margin-top: var(--space-m);
+	border: 1px solid var(--card-edge);
+	border-radius: var(--radius-l);
+	background: var(--surface);
+	box-shadow: var(--shadow-card);
+}
+
+/* "Register" and the price, with the dashed tear below, as on a stub. */
+.head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--space-s);
+	padding: var(--space-s) var(--space-m);
+	border-bottom: 1px dashed var(--perforation);
+}
+
+.title {
+	margin: 0;
+	font-family: var(--font-display);
+	font-size: var(--text-large);
+	font-weight: 700;
+	line-height: 1.25;
+}
+
+.price {
+	color: var(--muted);
+	font-family: var(--font-mono);
+	font-size: var(--text-small);
+	white-space: nowrap;
+}
+
+.body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-s);
+	padding: var(--space-m);
+}
+
+.notice {
+	margin: 0;
+	padding: var(--space-s);
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-m);
+	background: var(--tint);
+	font-size: var(--text-small);
+	font-weight: 500;
+	line-height: 1.4;
+}
+
+.previewNote {
+	margin: 0;
+	padding: var(--space-xs) var(--space-s);
+	border: 1px dashed var(--border-strong);
+	border-radius: var(--radius-m);
+	color: var(--muted);
+	font-size: var(--text-small);
+	line-height: 1.4;
+}
+
+/* ---- Choosing a ticket -------------------------------------------------- */
+
+.tickets {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-xs);
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+/* "Choose a ticket", once the questions are answered. */
+.ticketsTitle {
+	margin-bottom: var(--space-2xs);
+	padding: 0;
+	font-size: var(--text-small);
+	font-weight: 500;
+}
+
+.ticketsTitle:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+	border-radius: var(--radius-badge);
+}
+
+.ticket {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--space-s);
+	padding: var(--space-s);
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-m);
+	background: var(--surface);
+	cursor: pointer;
+	transition: border-color var(--motion);
+}
+
+.ticket:hover:not([data-disabled]) {
+	border-color: var(--border-strong);
+}
+
+/* Chosen: a stamp edge and the radio's own dot, so colour is not alone. */
+.ticket[data-checked] {
+	border-color: var(--stamp);
+	box-shadow: inset 0 0 0 1px var(--stamp);
+}
+
+.ticket[data-disabled] {
+	cursor: default;
+	background: var(--tint);
+}
+
+.ticket:has(.radio:focus-visible) {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+.radio {
+	flex: none;
+	width: 18px;
+	height: 18px;
+	margin: var(--space-2xs) 0 0;
+	accent-color: var(--stamp);
+}
+
+.ticketText {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	gap: var(--space-2xs);
+	min-width: 0;
+}
+
+.ticketName {
+	font-size: var(--text-body);
+	font-weight: 500;
+	line-height: 1.4;
+}
+
+.ticketDescription {
+	color: var(--muted);
+	font-size: var(--text-small);
+	line-height: 1.4;
+	overflow-wrap: anywhere;
+}
+
+.ticketNote {
+	color: var(--muted);
+	font-family: var(--font-mono);
+	font-size: var(--text-caption);
+}
+
+.ticketPrice {
+	flex: none;
+	font-family: var(--font-mono);
+	font-size: var(--text-small);
+	font-weight: 700;
+}
+
+/* ---- The form ------------------------------------------------------------ */
+
+.form {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-s);
+	/* The questions go two to a row by the form's own width, not the
+	   window's: beside the event it is half the page. */
+	container-type: inline-size;
+}
+
+.chosen {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-xs);
+	padding: var(--space-xs) var(--space-s);
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-m);
+	background: var(--tint);
+	font-size: var(--text-small);
+}
+
+.chosenName {
+	font-weight: 700;
+}
+
+.chosenPrice {
+	color: var(--muted);
+	font-family: var(--font-mono);
+}
+
+.textButton {
+	min-height: var(--control-compact);
+	padding: 0 var(--space-2xs);
+	border: 0;
+	border-radius: var(--radius-badge);
+	background: none;
+	/* On the tint strip, stamp falls under 4.5:1; ink with its underline
+	   still reads as a link. */
+	color: var(--ink);
+	font: inherit;
+	font-size: var(--text-small);
+	font-weight: 500;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+	cursor: pointer;
+}
+
+.textButton:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+/* Two questions side by side where there's room, as in the reference; a
+   long answer, a list of choices or a heading takes the whole row. */
+.fields {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--space-s);
+}
+
+/* Two to a row once each box has room for a phone number whole. */
+@container (min-width: 440px) {
+	.fields {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.fields > :has(textarea, fieldset, h4, [type="checkbox"]) {
+		grid-column: 1 / -1;
+	}
+}
+
+/* Help text under the box, not between label and box, so two questions
+   side by side have their boxes level whichever has help. The order is
+   visual only: the box still names the help (aria-describedby), and the
+   reading order of label, help, box is unchanged for screen readers. The
+   ids are the field's own (PreviewField): "…help" and "…error". */
+.fields [data-field] > div {
+	display: flex;
+	flex-direction: column;
+}
+
+.fields [data-field] > div > [id$="help"] {
+	order: 1;
+}
+
+.fields [data-field] > div > [id$="error"] {
+	order: 2;
+}
+
+.error {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--space-xs);
+	margin: 0;
+	padding: var(--space-xs) var(--space-s);
+	border: 1px solid var(--alert);
+	border-radius: var(--radius-m);
+	color: var(--alert);
+	font-size: var(--text-small);
+	line-height: 1.4;
+}
+
+.error:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+.error svg {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	margin-top: var(--space-2xs);
+}
+
+.offline {
+	margin: 0;
+	color: var(--muted);
+	font-size: var(--text-small);
+	line-height: 1.4;
+}
+
+.submit {
+	composes: primary from "../../../components/ui/ui.module.css";
+	width: 100%;
+}
+
+/* ---- Done ----------------------------------------------------------------- */
+
+.done {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--space-s);
+	padding: var(--space-m);
+}
+
+.doneMark {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: var(--control);
+	height: var(--control);
+	border-radius: var(--radius-full);
+	background: var(--stamp-tint);
+	color: var(--stamp);
+}
+
+.doneTitle {
+	margin: 0;
+	font-family: var(--font-display);
+	font-size: var(--text-large);
+	font-weight: 700;
+	line-height: 1.25;
+}
+
+.doneTitle:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 4px;
+	border-radius: var(--radius-badge);
+}
+
+.doneText {
+	margin: 0;
+	font-size: var(--text-body);
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+}
+
+.viewTicket {
+	composes: primary from "../../../components/ui/ui.module.css";
+	width: 100%;
+	text-decoration: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ticket {
+		transition: none;
+	}
+}

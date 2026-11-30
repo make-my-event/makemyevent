@@ -1,0 +1,157 @@
+/* Publish and Unpublish, at the end of the event header. */
+
+/* Shared parts (components/ui/ui.module.css). */
+.srOnly {
+	composes: srOnly from "../../../components/ui/ui.module.css";
+}
+
+.primary {
+	composes: primary from "../../../components/ui/ui.module.css";
+	white-space: nowrap;
+}
+
+.secondary {
+	composes: secondary from "../../../components/ui/ui.module.css";
+	white-space: nowrap;
+	text-decoration: none;
+}
+
+.danger {
+	composes: secondary discard from "../../../components/ui/ui.module.css";
+	white-space: nowrap;
+}
+
+.dialog {
+	composes: dialog from "../../../components/ui/ui.module.css";
+	width: min(100% - 2 * var(--dashboard-gutter), 480px);
+}
+
+.control {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: var(--space-xs);
+}
+
+/* "● Live": the dot and the word, so colour is never the only signal. */
+.live {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2xs);
+	padding-inline-end: var(--space-2xs);
+	color: var(--stamp);
+	font-size: var(--text-small);
+	font-weight: 500;
+}
+
+.liveDot {
+	width: var(--space-xs);
+	height: var(--space-xs);
+	border-radius: var(--radius-full);
+	background: var(--stamp);
+}
+
+.body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-s);
+	padding: var(--space-m) var(--space-m) var(--space-s);
+}
+
+.title {
+	margin: 0;
+	font-family: var(--font-display);
+	font-size: var(--text-large);
+	font-weight: 700;
+	line-height: 1.25;
+}
+
+.lead {
+	margin: 0;
+	color: var(--muted);
+	font-size: var(--text-small);
+	line-height: 1.4;
+}
+
+.address {
+	color: var(--ink);
+	font-family: var(--font-mono);
+	overflow-wrap: anywhere;
+}
+
+.needs {
+	padding: var(--space-s);
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-m);
+	background: var(--tint);
+}
+
+.needsTitle {
+	margin: 0 0 var(--space-xs);
+	font-size: var(--text-small);
+	font-weight: 500;
+}
+
+.needList {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-xs);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.need {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--space-s);
+	font-size: var(--text-small);
+	line-height: 1.4;
+}
+
+.fix {
+	flex: none;
+	color: var(--stamp);
+	font-weight: 500;
+	text-underline-offset: 3px;
+}
+
+.fix:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+	border-radius: var(--radius-badge);
+}
+
+.error {
+	color: var(--alert);
+	font-size: var(--text-small);
+	line-height: 1.4;
+}
+
+.error p,
+.error ul {
+	margin: 0;
+}
+
+.error ul {
+	padding-inline-start: var(--space-s);
+}
+
+.actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: var(--space-xs);
+	padding: var(--space-s) var(--space-m) var(--space-m);
+}
+
+/* On a phone the header is narrow: the words stay, the link goes. */
+@media (max-width: 639px) {
+	.control > a {
+		display: none;
+	}
+
+	.live {
+		display: none;
+	}
+}

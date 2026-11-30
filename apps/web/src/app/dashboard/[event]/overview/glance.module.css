@@ -12,9 +12,10 @@
 
 .card {
 	padding: var(--space-s);
-	border: 1px solid var(--perforation);
+	border: 1px solid var(--card-edge);
 	border-radius: var(--radius-l);
 	background: var(--surface);
+	box-shadow: var(--shadow-card);
 }
 
 /* ---- Header ----------------------------------------------------------- */

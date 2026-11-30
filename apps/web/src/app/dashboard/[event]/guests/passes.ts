@@ -1,20 +1,12 @@
 "use server";
 
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-
 import { recordId, renderPass } from "@makemyevent/core";
 import { revalidatePath } from "next/cache";
 import { asUser } from "@/lib/db";
-import {
-	EMAIL_NOT_SET_UP,
-	emailConfigured,
-	SENDER_INVALID,
-	sendEmail,
-} from "@/lib/email";
-import { whenText, whereText } from "@/lib/event-text";
-import { env } from "@/lib/env";
-import { masterKey, signPass, signView } from "@/lib/pass-token";
+import { EMAIL_NOT_SET_UP, emailConfigured, SENDER_INVALID } from "@/lib/email";
+import { whenText } from "@/lib/event-text";
+import { emailPass, RESEND_GAP_MS } from "@/lib/pass-mail";
+import { masterKey, signPass } from "@/lib/pass-token";
 import {
 	designOf,
 	eventPassValues,
@@ -22,10 +14,9 @@ import {
 	passQuestions,
 } from "@/lib/pass";
 import { PAGE_PASS_FONTS } from "@/lib/pass-fonts";
-import { qrModules, qrPng, qrSvg } from "@/lib/qr";
+import { qrModules, qrSvg } from "@/lib/qr";
 import { limited } from "@/lib/rate-limit";
 import { actingUser } from "@/lib/require-user";
-import { passHtml, passSubject, passText } from "./pass-email";
 
 /**
  * A guest's pass: shown in the panel (View pass) and emailed (Resend).
@@ -34,28 +25,6 @@ import { passHtml, passSubject, passText } from "./pass-email";
 
 const NO_KEY =
 	"Passes aren't set up on this site yet. It needs TICKET_SIGNING_KEY.";
-/** One email per guest per minute, however often Resend is pressed. */
-const RESEND_GAP_MS = 60_000;
-/** The symbol beside the name at the top of the email (next.config ships it). */
-const LOGO_FILE = "makemyevent-symbol-164x180.png";
-let logo: Promise<Buffer | null> | null = null;
-
-/** Read once per server; an email goes out without it rather than not at all. */
-function logoPng(): Promise<Buffer | null> {
-	logo ??= readFile(join(process.cwd(), "public", LOGO_FILE)).catch(() => null);
-	return logo;
-}
-
-/** "Sat, Nov 28", in the event's zone, for the subject line. */
-function dayText(start: Date | null, timeZone: string | null): string | null {
-	if (!start) return null;
-	return new Intl.DateTimeFormat("en-US", {
-		timeZone: timeZone ?? "UTC",
-		weekday: "short",
-		month: "short",
-		day: "numeric",
-	}).format(start);
-}
 /** Guests per call, so a big send is many short calls the page can follow. */
 const BATCH = 10;
 
@@ -245,7 +214,6 @@ export async function sendPasses(
 		return { ok: false, message: slow.message, retryAfter: slow.retryAfter };
 
 	const event = data.event;
-	const symbol = await logoPng();
 	const now = Date.now();
 	const skipped: { name: string; reason: string }[] = [];
 	const failed: { name: string; reason: string }[] = [];
@@ -278,56 +246,18 @@ export async function sendPasses(
 			});
 			continue;
 		}
-		const token = signPass(master, {
-			eventId,
-			registrationId: guest.id,
-			version: event.ticketKeyVersion,
-		});
-		const png = await qrPng(token, 320);
-		const view = signView(master, {
-			eventId,
-			registrationId: guest.id,
-			version: event.ticketKeyVersion,
-		});
-		const details = {
-			guestName: guest.attendeeName,
-			eventTitle: event.title,
-			when: whenText(event.startsAt, event.timeZone),
-			where: whereText(event),
-			ticketName: guest.ticketType.name,
-			ticketCode: guest.ticketCode,
-			qrCid: "pass-qr",
-			ticketUrl: `${env.appUrl}/t/${view}`,
-			ticketsUrl: `${env.appUrl}/dashboard/attending`,
-			logoCid: symbol ? "logo" : null,
-		};
-		const result = await sendEmail({
-			to: guest.attendeeEmail,
-			subject: passSubject(
-				event.title,
-				dayText(event.startsAt, event.timeZone),
-			),
-			html: passHtml(details),
-			text: passText(details),
-			attachments: [
-				{
-					filename: `pass-${guest.ticketCode}.png`,
-					content: png.toString("base64"),
-					contentId: "pass-qr",
-				},
-				...(symbol
-					? [
-							{
-								filename: "makemyevent.png",
-								content: symbol.toString("base64"),
-								contentId: "logo",
-							},
-						]
-					: []),
-			],
-			// Within the minute, a retry of the same send is the same email.
-			idempotencyKey: `pass:${guest.id}:${Math.floor(now / RESEND_GAP_MS)}`,
-		});
+		const result = await emailPass(
+			master,
+			{ ...event, id: eventId },
+			{
+				id: guest.id,
+				attendeeName: guest.attendeeName,
+				attendeeEmail: guest.attendeeEmail,
+				ticketCode: guest.ticketCode,
+				ticketName: guest.ticketType.name,
+			},
+			now,
+		);
 		if (!result.ok) {
 			failed.push({ name: guest.attendeeName, reason: result.message });
 			// The service itself is unset or refusing: no point trying the rest.

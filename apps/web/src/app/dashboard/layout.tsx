@@ -11,6 +11,7 @@ import OrganizedLoading from "./(lists)/(organized)/loading";
 import AttendingLoading from "./(lists)/attending/(list)/loading";
 import { PendingNavProvider, PendingSlot } from "./pending-nav";
 import { ToolbarSkeleton } from "./toolbar-skeleton";
+import backdrop from "./backdrop.module.css";
 
 /**
  * Everything under /dashboard: the site band, then either the event lists
@@ -45,6 +46,7 @@ export default function DashboardLayout({
 				section: <SectionLoading />,
 			}}
 		>
+			<div className={backdrop.backdrop} aria-hidden="true" />
 			<SiteHeader wide />
 			<PendingSlot level="dashboard">{children}</PendingSlot>
 		</PendingNavProvider>

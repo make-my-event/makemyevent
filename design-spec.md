@@ -51,13 +51,31 @@ The designs an organizer picks for a ticket's pass: Classic (the pass colours ab
 - **Text on a pass** is one of three colours its design names: ink, soft (secondary) or the accent. The editor warns below 4.5:1 against the design's ground, or 3:1 for large text (26 px and up).
 - **The entry code** is always dark modules on a light tile, as everywhere else: `ink` on `surface`.
 
+### Dashboard backdrop and cards
+
+Behind every dashboard screen (`/dashboard` and below) and the public event page (`/event/{slug}`): a dot grid with a soft green glow at the top corners, fading out toward the bottom of the window. It fills the space between cards so each card reads as its own block. It is only ever behind the page, never inside a card. The other public pages (home, legal, sign-in) don't use it.
+
+All of it is mixed from the colours above, so it follows the theme:
+
+| Token | Light | Dark | Used for |
+|---|---|---|---|
+| `backdrop-glow` | 14% `stamp` over transparent | 22% `stamp` over transparent | The glow at the top left (full strength) and top right (70%) |
+| `backdrop-dot` | 22% `ink` over transparent | 24% `ink` over transparent | The dots: a 28 px grid of 2.3 px dots, plus a fainter grid at 55% strength offset by 14 px |
+| `card-edge` | 22% `ink` over `paper` | 18% `ink` over `paper` | The outline of a top-level card |
+
+- **The fade:** full strength over the top 42% of the window, gone by 96%.
+- **Cards stay solid `surface`**, so no dot ever shows behind text. A top-level card (one that sits on the backdrop) gets a `card-edge` outline and a soft shadow. Things inside a card keep their `perforation` outline and get no shadow.
+- **No blur.** It costs too much on low-end phones.
+
 ## Typography
 
 | Role | Font | Used for |
 |---|---|---|
 | Display | Bricolage Grotesque | H1, H2, H3 |
 | Body | IBM Plex Sans | All other text, including numbers and currency symbols |
-| Mono | IBM Plex Mono | Ticket codes, IDs, tokens, and the dates and counts on event cards and filters |
+| Mono | IBM Plex Mono | Ticket codes, IDs, tokens, the dates and counts on event cards and filters, and card labels on the public event page |
+
+**Card labels** on the public event page ("ABOUT EVENT", "HOSTED BY") are Caption in IBM Plex Mono, weight 500, uppercase, letter-spacing 0.08em, in `muted`. The words are written in sentence case in the markup and made uppercase by style, so screen readers don't spell them out letter by letter.
 
 | Style | Desktop | Tablet | Mobile | Line height | Weight |
 |---|---|---|---|---|---|

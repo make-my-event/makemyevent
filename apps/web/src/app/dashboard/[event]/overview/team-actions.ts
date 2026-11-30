@@ -9,6 +9,7 @@ import {
 } from "@makemyevent/core";
 import { Prisma } from "@makemyevent/db";
 import { revalidatePath } from "next/cache";
+import { publicPageChangedAt } from "@/lib/public-event";
 import { asUser } from "@/lib/db";
 import { emailConfigured, sendEmail } from "@/lib/email";
 import { env } from "@/lib/env";
@@ -49,8 +50,10 @@ function signedIn(slug: string) {
 	return actingUser(`/dashboard/${encodeURIComponent(slug)}/overview`);
 }
 
-function refresh(slug: string) {
+async function refresh(slug: string) {
 	revalidatePath(`/dashboard/${encodeURIComponent(slug)}/overview`);
+	// Admins are named under Hosted by on the public page.
+	await publicPageChangedAt(slug);
 }
 
 function isRefused(error: unknown): boolean {
@@ -152,7 +155,7 @@ export async function addMember(
 		throw error;
 	}
 
-	refresh(slug);
+	await refresh(slug);
 	const unsent = await sendInvite(user, email, role, eventTitle, slug);
 	return unsent
 		? {
@@ -217,7 +220,7 @@ export async function setMemberRole(
 	);
 	if (count === 0) return { ok: false, message: NOT_ALLOWED };
 
-	refresh(slug);
+	await refresh(slug);
 	return { ok: true };
 }
 
@@ -238,6 +241,6 @@ export async function removeMember(
 	);
 	if (count === 0) return { ok: false, message: NOT_ALLOWED };
 
-	refresh(slug);
+	await refresh(slug);
 	return { ok: true };
 }

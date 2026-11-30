@@ -8,6 +8,7 @@ import {
 } from "@makemyevent/core";
 import { Prisma, type Tx } from "@makemyevent/db";
 import { revalidatePath } from "next/cache";
+import { publicPageChanged } from "@/lib/public-event";
 import { asUser } from "@/lib/db";
 import { limited } from "@/lib/rate-limit";
 import { actingUser } from "@/lib/require-user";
@@ -31,7 +32,8 @@ function refused(message = NOT_ALLOWED): TicketResult {
 	return { ok: false, field: null, message };
 }
 
-function refresh() {
+function refresh(eventId: string) {
+	publicPageChanged(eventId);
 	revalidatePath("/dashboard/[event]/tickets", "page");
 	revalidatePath("/dashboard/[event]/guests", "page");
 	revalidatePath("/dashboard/[event]/overview", "page");
@@ -82,7 +84,7 @@ export async function createTicket(eventId: string): Promise<TicketResult> {
 			return created.id;
 		});
 		if (!id) return refused(`An event can have up to ${TICKETS_MAX} tickets.`);
-		refresh();
+		refresh(eventId);
 		return { ok: true, id };
 	} catch (error) {
 		const result = failure(error);
@@ -157,7 +159,7 @@ export async function saveTicket(
 			await saveDays(tx, eventId, ticketId, days, v.days);
 			return { ok: true, id: ticketId } as const;
 		});
-		if (outcome.ok) refresh();
+		if (outcome.ok) refresh(eventId);
 		return outcome;
 	} catch (error) {
 		const result = failure(error);
@@ -208,7 +210,7 @@ export async function setTicketClosed(
 		}),
 	);
 	if (count === 0) return refused();
-	refresh();
+	refresh(eventId);
 	return { ok: true, id: ticketId };
 }
 
@@ -247,7 +249,7 @@ export async function deleteTicket(
 			});
 			return count === 0 ? refused() : ({ ok: true, id: ticketId } as const);
 		});
-		if (outcome.ok) refresh();
+		if (outcome.ok) refresh(eventId);
 		return outcome;
 	} catch (error) {
 		const result = failure(error);

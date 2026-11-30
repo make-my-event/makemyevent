@@ -1,0 +1,42 @@
+/* The dashboard backdrop (design-spec.md "Dashboard backdrop and cards"):
+   a dot grid with a green glow at the top corners, fading out toward the
+   bottom of the window. Fixed to the window, so it costs one paint and
+   nothing on scroll. It sits between html's paper and the page. */
+.backdrop {
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	background-image:
+		radial-gradient(circle at 14% 12%, var(--backdrop-glow) 0%, transparent 42%),
+		radial-gradient(
+			circle at 86% 10%,
+			color-mix(in srgb, var(--backdrop-glow) 70%, transparent) 0%,
+			transparent 40%
+		),
+		radial-gradient(circle, var(--backdrop-dot) 1.15px, transparent 1.15px),
+		radial-gradient(
+			circle,
+			color-mix(in srgb, var(--backdrop-dot) 55%, transparent) 1.15px,
+			transparent 1.15px
+		);
+	background-size:
+		100% 100%,
+		100% 100%,
+		28px 28px,
+		28px 28px;
+	background-position:
+		0 0,
+		0 0,
+		0 0,
+		14px 14px;
+	/* A mask reads only alpha, so any opaque colour will do. */
+	mask-image: linear-gradient(to bottom, var(--ink) 42%, transparent 96%);
+}
+
+/* Forced colours drop background images anyway; print gets plain paper. */
+@media (forced-colors: active), print {
+	.backdrop {
+		display: none;
+	}
+}

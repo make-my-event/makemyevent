@@ -33,6 +33,16 @@ async function queryEvent(slug: string, user: CurrentUser) {
 				posterPath: true,
 				posterAlt: true,
 				logoPath: true,
+				// What Publish checks first (publish-check.ts).
+				format: true,
+				venueName: true,
+				onlineUrl: true,
+				currency: true,
+				_count: {
+					select: {
+						formFields: { where: { kind: "file", archivedAt: null } },
+					},
+				},
 				// A handful per event, on an (event_id, position) index; the
 				// Overview and Tickets sections both show them.
 				ticketTypes: {

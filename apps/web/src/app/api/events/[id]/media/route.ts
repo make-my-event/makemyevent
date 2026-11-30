@@ -1,5 +1,7 @@
 import { recordId } from "@makemyevent/core";
 import { revalidatePath } from "next/cache";
+import { SQUARE_PREFIX } from "@/lib/poster-shape";
+import { publicPageChanged } from "@/lib/public-event";
 import { asUser } from "@/lib/db";
 import { env } from "@/lib/env";
 import {
@@ -93,6 +95,7 @@ async function revalidate(eventId: string, user: CurrentUser) {
 	if (event)
 		revalidatePath(`/dashboard/${encodeURIComponent(event.slug)}`, "layout");
 	revalidatePath("/dashboard");
+	publicPageChanged(eventId);
 }
 
 export async function POST(request: Request, { params }: Params) {
@@ -134,11 +137,14 @@ export async function POST(request: Request, { params }: Params) {
 		return Response.json({ path, url: imageUrl(path) });
 	}
 
-	const base = `events/${eventId}/${kind}-${crypto.randomUUID()}`;
+	let base = `events/${eventId}/${kind}-${crypto.randomUUID()}`;
 	let stored: string[];
 	try {
 		if (kind === "poster") {
-			const { large, small } = await processPoster(input);
+			const { large, small, shape } = await processPoster(input);
+			// A square poster says so in its name (lib/poster-shape.ts).
+			if (shape === "square")
+				base = `events/${eventId}/${SQUARE_PREFIX}${crypto.randomUUID()}`;
 			stored = filesOf("poster", base);
 			await putImage(stored[0] as string, large);
 			await putImage(stored[1] as string, small);

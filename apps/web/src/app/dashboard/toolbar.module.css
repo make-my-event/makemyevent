@@ -44,9 +44,10 @@
 	min-width: 0;
 	min-height: var(--group-height);
 	padding: 7px var(--space-s) 7px 7px;
-	border: 1px solid var(--perforation);
+	border: 1px solid var(--card-edge);
 	border-radius: var(--radius-l);
 	background: var(--surface);
+	box-shadow: var(--shadow-card);
 }
 
 /* A solid hairline between the group's three jobs. Decorative. */

@@ -17,7 +17,10 @@
 	--card-pad: 15px;
 	--card-gap: 14px;
 	--grid-gap: 21px;
-	--cover-width: 103px;
+	/* 4:5 of the cover's height (the card's, less its padding): a portrait
+	   poster fills it exactly, a square one shows whole with a band above
+	   and below. */
+	--cover-width: calc((var(--card-height) - 2 * var(--card-pad)) * 0.8);
 	--detail-gap: 6px;
 	--heading-height: 32px;
 	--place-height: 22px;
@@ -195,10 +198,11 @@
 	gap: var(--card-gap);
 	height: var(--card-height);
 	padding: var(--card-pad);
-	border: 1px solid var(--perforation);
+	border: 1px solid var(--card-edge);
 	border-radius: var(--radius-l);
 	background: var(--surface);
 	transition: border-color var(--motion);
+	box-shadow: var(--shadow-card);
 }
 
 /* The whole card answers the pointer, so it reads as one thing to act on;
@@ -215,10 +219,17 @@
 	background: var(--ink);
 }
 
+/* The poster whole, never cropped: posters are square or 4:5
+   (lib/poster-shape.ts), and the box is 4:5. */
+.cover:has(.coverImage) {
+	background: var(--tint);
+}
+
 .coverImage {
+	display: block;
 	width: 100%;
 	height: 100%;
-	object-fit: cover;
+	object-fit: contain;
 }
 
 /* No artwork yet: the event's initials and code, paper on ink. */
@@ -527,9 +538,8 @@
 	color: var(--stamp);
 }
 
-/* Phones: a square thumbnail beside the title, like a ticket stub, and the
-   rest of the card at full width beneath. A poster is cropped to the square,
-   never squeezed into a strip. The card is a grid here, and its two wrapper
+/* Phones: a 4:5 thumbnail beside the title, like a ticket stub, and the
+   rest of the card at full width beneath. The poster shows whole in it. The card is a grid here, and its two wrapper
    boxes step aside (display: contents) so their rows line up in it. */
 @media (max-width: 639px) {
 	.list {
@@ -552,7 +562,7 @@
 	.cover {
 		grid-row: 1 / span 2;
 		width: var(--thumb);
-		height: var(--thumb);
+		height: calc(var(--thumb) * 1.25);
 		align-self: start;
 	}
 

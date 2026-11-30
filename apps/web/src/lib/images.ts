@@ -1,5 +1,6 @@
 import "server-only";
 import sharp from "sharp";
+import { POSTER_SIZES, type PosterShape, shapeOfSize } from "./poster-shape";
 
 /**
  * Turns an uploaded file into the images we store, or says why it cannot.
@@ -42,15 +43,29 @@ async function decode(input: Buffer) {
 	return image.rotate();
 }
 
-export type Poster = { large: Buffer; small: Buffer };
+export type Poster = { large: Buffer; small: Buffer; shape: PosterShape };
 
 /**
- * A poster: 4:5, like an Instagram portrait post. Anything else is cropped
- * to 4:5 around its most eye-catching part, never stretched.
+ * A poster, in one of Instagram's two post shapes, as close to the upload
+ * as it can be: square stays square (anything wider too), anything taller
+ * becomes 4:5. Only an image of neither shape loses an edge, cropped around
+ * its most eye-catching part, never stretched.
  */
 export async function processPoster(input: Buffer): Promise<Poster> {
 	const image = await decode(input);
-	const crop = (width: number, height: number) =>
+	let shape: PosterShape;
+	try {
+		const { width = 0, height = 0, orientation = 1 } = await image.metadata();
+		// EXIF orientations 5 to 8 are turned a quarter: width is height.
+		shape =
+			orientation >= 5
+				? shapeOfSize(height, width)
+				: shapeOfSize(width, height);
+	} catch {
+		throw new ImageRejected("That image could not be processed. Try another.");
+	}
+	const sizes = POSTER_SIZES[shape];
+	const crop = ([width, height]: [number, number]) =>
 		image
 			.clone()
 			.resize(width, height, { fit: "cover", position: "attention" })
@@ -58,10 +73,10 @@ export async function processPoster(input: Buffer): Promise<Poster> {
 			.toBuffer();
 	try {
 		const [large, small] = await Promise.all([
-			crop(1080, 1350),
-			crop(540, 675),
+			crop(sizes.large),
+			crop(sizes.small),
 		]);
-		return { large, small };
+		return { large, small, shape };
 	} catch {
 		throw new ImageRejected("That image could not be processed. Try another.");
 	}

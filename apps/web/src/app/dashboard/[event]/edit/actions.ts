@@ -14,6 +14,7 @@ import {
 } from "@makemyevent/core";
 import { Prisma } from "@makemyevent/db";
 import { revalidatePath } from "next/cache";
+import { publicPageChanged } from "@/lib/public-event";
 import { asUser } from "@/lib/db";
 import { imageUrl } from "@/lib/storage";
 import { limited } from "@/lib/rate-limit";
@@ -238,6 +239,7 @@ export async function saveEventPage(
 	if (before)
 		revalidatePath(`/dashboard/${encodeURIComponent(before)}`, "layout");
 	revalidatePath(`/dashboard/${encodeURIComponent(values.address)}`, "layout");
+	publicPageChanged(eventId, values.address, ...(before ? [before] : []));
 	return { ok: true, address: values.address };
 }
 
@@ -287,5 +289,6 @@ export async function setListing(
 	);
 	if (count === 0) return { ok: false, message: NOT_ALLOWED };
 	revalidatePath("/dashboard");
+	publicPageChanged(eventId);
 	return { ok: true };
 }

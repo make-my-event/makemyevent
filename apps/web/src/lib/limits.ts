@@ -73,6 +73,21 @@ export const LIMITS = {
 		withoutRedis: "local",
 		says: "Too many messages sent just now.",
 	},
+	/**
+	 * Registering on an event's public page: a form anyone can open, which
+	 * takes a place and emails a pass to the address typed. The pass itself
+	 * is also counted per inbox (passes.recipient). A venue's Wi-Fi is one
+	 * network for a crowd registering at the door, so the network's is wide.
+	 */
+	"event.register": {
+		rules: [
+			{ by: "email", count: 5, per: HOUR },
+			{ by: "ip", count: 60, per: 10 * MINUTE },
+			{ by: "site", count: 20_000, per: HOUR },
+		],
+		withoutRedis: "local",
+		says: "Too many registrations from here just now.",
+	},
 	"event.create": {
 		rules: [
 			{ by: "user", count: 20, per: HOUR },

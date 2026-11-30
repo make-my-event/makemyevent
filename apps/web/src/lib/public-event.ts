@@ -1,0 +1,297 @@
+import "server-only";
+import {
+	type AboutDoc,
+	type FormField,
+	isLinkKind,
+	type LinkKind,
+	readForm,
+} from "@makemyevent/core";
+import type { Person, Tx } from "@makemyevent/db";
+import { revalidateTag, unstable_cache } from "next/cache";
+import { asUser, asVisitor } from "./db";
+import { remembered } from "./shared-cache";
+
+/**
+ * An event as its public page shows it: what anyone with the link may see,
+ * and nothing more. The join link, emails and guests' answers are never
+ * selected here, so they can't reach the page by mistake.
+ *
+ * Read as a visitor, under row-level security: a draft is not found. The
+ * team's preview of a draft reads the same shape as them (draftFor).
+ *
+ * Cached between requests, by event, for up to five minutes. Every write
+ * that changes what the page shows calls publicPageChanged(id), so an edit
+ * shows at once. Counts are not in here: placesTaken() reads them, a few
+ * seconds old at most.
+ */
+
+export type PublicTicket = {
+	id: string;
+	name: string;
+	description: string;
+	/** Minor units, as a string: a bigint doesn't survive the cache. */
+	priceMinor: string;
+	capacity: number | null;
+	waitlistEnabled: boolean;
+	inviteOnly: boolean;
+	closed: boolean;
+};
+
+export type PublicHost = { name: string; role: "host" | "admin" };
+
+export type PublicEvent = {
+	id: string;
+	slug: string;
+	title: string;
+	status: "draft" | "published" | "cancelled";
+	listed: boolean;
+	about: AboutDoc | null;
+	format: "offline" | "online" | "hybrid";
+	venueName: string | null;
+	venueAddress: string | null;
+	venueLat: number | null;
+	venueLng: number | null;
+	timeZone: string | null;
+	/** ISO strings: a Date doesn't survive the cache. */
+	startsAt: string | null;
+	endsAt: string | null;
+	registrationOpensAt: string | null;
+	registrationClosesAt: string | null;
+	registrationPaused: boolean;
+	publishedAt: string | null;
+	capacity: number | null;
+	currency: string | null;
+	posterPath: string | null;
+	posterAlt: string | null;
+	logoPath: string | null;
+	links: { kind: LinkKind; url: string }[];
+	tickets: PublicTicket[];
+	hosts: PublicHost[];
+	/** The registration form, as the guest answers it. */
+	form: FormField[];
+};
+
+const FIVE_MINUTES = 300;
+const eventTag = (id: string) => `public-event:${id}`;
+const slugTag = (slug: string) => `public-slug:${slug}`;
+
+function iso(value: Date | null): string | null {
+	return value ? value.toISOString() : null;
+}
+
+async function read(
+	tx: Tx,
+	where: { slug: string } | { id: string },
+): Promise<PublicEvent | null> {
+	const event = await tx.event.findUnique({
+		where,
+		select: {
+			id: true,
+			slug: true,
+			title: true,
+			status: true,
+			listed: true,
+			about: true,
+			format: true,
+			venueName: true,
+			venueAddress: true,
+			venueLat: true,
+			venueLng: true,
+			timeZone: true,
+			startsAt: true,
+			endsAt: true,
+			registrationOpensAt: true,
+			registrationClosesAt: true,
+			registrationPausedAt: true,
+			publishedAt: true,
+			capacity: true,
+			currency: true,
+			posterPath: true,
+			posterAlt: true,
+			logoPath: true,
+		},
+	});
+	if (!event) return null;
+	// One at a time: a transaction is one connection, and the driver must
+	// not be asked a second question before it has answered the first.
+	const links = await tx.eventLink.findMany({
+		where: { eventId: event.id },
+		select: { kind: true, url: true },
+		orderBy: { position: "asc" },
+	});
+	const ticketTypes = await tx.ticketType.findMany({
+		where: { eventId: event.id },
+		select: {
+			id: true,
+			name: true,
+			description: true,
+			priceMinor: true,
+			capacity: true,
+			waitlistEnabled: true,
+			inviteOnly: true,
+			closedAt: true,
+		},
+		orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+	});
+	const formFields = await tx.formField.findMany({
+		where: { eventId: event.id, archivedAt: null },
+		orderBy: { position: "asc" },
+		select: {
+			id: true,
+			kind: true,
+			core: true,
+			label: true,
+			placeholder: true,
+			help: true,
+			required: true,
+			settings: true,
+			showIf: true,
+		},
+	});
+	const hosts = await tx.$queryRaw<{ name: string; role: string }[]>`
+		SELECT name, role FROM app.public_hosts(${event.id}::uuid)
+	`;
+	const form = readForm(formFields);
+	return {
+		id: event.id,
+		slug: event.slug,
+		title: event.title,
+		status: event.status as PublicEvent["status"],
+		listed: event.listed,
+		about: (event.about as AboutDoc | null) ?? null,
+		format: event.format as PublicEvent["format"],
+		venueName: event.venueName,
+		venueAddress: event.venueAddress,
+		venueLat: event.venueLat,
+		venueLng: event.venueLng,
+		timeZone: event.timeZone,
+		startsAt: iso(event.startsAt),
+		endsAt: iso(event.endsAt),
+		registrationOpensAt: iso(event.registrationOpensAt),
+		registrationClosesAt: iso(event.registrationClosesAt),
+		registrationPaused: event.registrationPausedAt !== null,
+		publishedAt: iso(event.publishedAt),
+		capacity: event.capacity === null ? null : Number(event.capacity),
+		currency: event.currency,
+		posterPath: event.posterPath,
+		posterAlt: event.posterAlt,
+		logoPath: event.logoPath,
+		links: links.flatMap((link) =>
+			isLinkKind(link.kind) ? [{ kind: link.kind, url: link.url }] : [],
+		),
+		tickets: ticketTypes.map((t) => ({
+			id: t.id,
+			name: t.name,
+			description: t.description,
+			priceMinor: t.priceMinor.toString(),
+			capacity: t.capacity === null ? null : Number(t.capacity),
+			waitlistEnabled: t.waitlistEnabled,
+			inviteOnly: t.inviteOnly,
+			closed: t.closedAt !== null,
+		})),
+		hosts: hosts.flatMap((h) =>
+			h.role === "host" || h.role === "admin"
+				? [{ name: h.name, role: h.role }]
+				: [],
+		),
+		form: form.ok ? form.fields : [],
+	};
+}
+
+/**
+ * A published (or cancelled) event by its address, as anyone sees it. Two
+ * cache entries: the address to the event (cleared when the address or the
+ * status changes), then the event itself (cleared by any edit, which knows
+ * the event's id).
+ */
+export async function publicEvent(slug: string): Promise<PublicEvent | null> {
+	const id = await publicId(slug);
+	if (!id) return null;
+	const found = await unstable_cache(
+		() => asVisitor((tx) => read(tx, { id })),
+		["public-event", id],
+		{ revalidate: FIVE_MINUTES, tags: [eventTag(id)] },
+	)();
+	// The address moved on since the first entry was made.
+	return found?.slug === slug ? found : null;
+}
+
+/** The public event at an address: its id, or null for none (or a draft). */
+function publicId(slug: string): Promise<string | null> {
+	return unstable_cache(
+		() =>
+			asVisitor(async (tx) => {
+				const row = await tx.event.findUnique({
+					where: { slug },
+					select: { id: true },
+				});
+				return row?.id ?? null;
+			}),
+		["public-slug", slug],
+		{ revalidate: FIVE_MINUTES, tags: [slugTag(slug)] },
+	)();
+}
+
+/** The same shape for the team's preview of a draft, read as them, never cached. */
+export function draftFor(
+	person: Person,
+	slug: string,
+): Promise<PublicEvent | null> {
+	return asUser(person, (tx) => read(tx, { slug }));
+}
+
+/**
+ * Call after any write that changes what the public page shows: the event's
+ * fields, its tickets, its form, its team, its status. The old address too,
+ * when the slug changed.
+ */
+export function publicPageChanged(eventId: string, ...slugs: string[]): void {
+	revalidateTag(eventTag(eventId));
+	for (const slug of slugs) revalidateTag(slugTag(slug));
+}
+
+/** The same, for a write that knows only the address (the team's changes). */
+export async function publicPageChangedAt(slug: string): Promise<void> {
+	const id = await publicId(slug);
+	if (id) revalidateTag(eventTag(id));
+}
+
+export type PlacesTaken = {
+	/** Confirmed places across every ticket. */
+	total: number;
+	/** By ticket id. */
+	byTicket: Record<string, number>;
+};
+
+function isPlaces(value: unknown): value is PlacesTaken {
+	return (
+		typeof value === "object" &&
+		value !== null &&
+		typeof (value as PlacesTaken).total === "number" &&
+		typeof (value as PlacesTaken).byTicket === "object"
+	);
+}
+
+/**
+ * Confirmed places, from the counts a trigger keeps on each ticket: a read
+ * of a few rows, never a count of registrations, and shared by every server
+ * for five seconds.
+ */
+export function placesTaken(eventId: string): Promise<PlacesTaken> {
+	return remembered(`places:${eventId}`, 5_000, isPlaces, () =>
+		asVisitor(async (tx) => {
+			const rows = await tx.ticketType.findMany({
+				where: { eventId },
+				select: { id: true, registeredCount: true },
+			});
+			const byTicket: Record<string, number> = {};
+			let total = 0;
+			for (const row of rows) {
+				const held = Number(row.registeredCount);
+				byTicket[row.id] = held;
+				total += held;
+			}
+			return { total, byTicket };
+		}),
+	);
+}

@@ -17,6 +17,11 @@
 	--tint: #eeece5;
 	--stamp-tint: #e6eee9;
 
+	/* Dashboard backdrop and card outline (design-spec.md). */
+	--backdrop-glow: color-mix(in srgb, var(--stamp) 14%, transparent);
+	--backdrop-dot: color-mix(in srgb, var(--ink) 22%, transparent);
+	--card-edge: color-mix(in srgb, var(--ink) 22%, var(--paper));
+
 	/* Data colours (design-spec.md): Open Color, for telling ticket types and
 	   other same-kind things apart. Never for state. */
 	--series-1: var(--stamp);
@@ -88,6 +93,10 @@
 
 	/* Elevation */
 	--shadow-overlay: 0 8px 24px rgb(0 0 0 / 0.08);
+	/* A top-level card lifted off the dashboard backdrop. */
+	--shadow-card:
+		0 2px 4px color-mix(in srgb, var(--ink) 6%, transparent),
+		0 10px 24px color-mix(in srgb, var(--ink) 10%, transparent);
 
 	/* The band: the header's translucent surface, and nothing else.
 	   Solid paper is substituted where the blur is unavailable. */
@@ -126,6 +135,11 @@
 	--pass: #3b5bdb;
 	--on-pass-muted: #edf2ff;
 	--shadow-overlay: none;
+	--backdrop-glow: color-mix(in srgb, var(--stamp) 22%, transparent);
+	--backdrop-dot: color-mix(in srgb, var(--ink) 24%, transparent);
+	--card-edge: color-mix(in srgb, var(--ink) 18%, var(--paper));
+	/* ink is light here, so the shadow is mixed from black instead. */
+	--shadow-card: 0 2px 4px rgb(0 0 0 / 0.3), 0 10px 28px rgb(0 0 0 / 0.45);
 	/* Dark paper sits further from anything that can pass behind it, so the
 	   band can give up a little more and still hold its text. */
 	--band: color-mix(in srgb, var(--paper) 88%, transparent);
@@ -181,7 +195,8 @@ html {
 body {
 	margin: 0;
 	min-height: 100dvh;
-	background: var(--paper);
+	/* No background of its own: html paints paper, and a body background
+	   would cover the dashboard backdrop, which sits between the two. */
 	color: var(--ink);
 	font-family: var(--font-body);
 	font-size: var(--text-body);

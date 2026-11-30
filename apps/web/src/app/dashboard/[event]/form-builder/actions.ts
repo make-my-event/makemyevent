@@ -9,6 +9,7 @@ import {
 } from "@makemyevent/core";
 import { Prisma } from "@makemyevent/db";
 import { revalidatePath } from "next/cache";
+import { publicPageChanged } from "@/lib/public-event";
 import { asUser } from "@/lib/db";
 import { limited } from "@/lib/rate-limit";
 import { actingUser } from "@/lib/require-user";
@@ -198,6 +199,7 @@ export async function saveForm(
 		});
 
 		revalidatePath("/dashboard/[event]/form-builder", "page");
+		publicPageChanged(eventId);
 		return { ok: true, version: next };
 	} catch (error) {
 		if (error instanceof Refused) return error.result;

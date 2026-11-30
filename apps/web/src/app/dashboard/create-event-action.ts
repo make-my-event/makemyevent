@@ -9,6 +9,7 @@ import {
 } from "@makemyevent/core";
 import { Prisma } from "@makemyevent/db";
 import { redirect } from "next/navigation";
+import { BUSINESS } from "@/lib/business";
 import { asUser } from "@/lib/db";
 import { limited } from "@/lib/rate-limit";
 import { requireUser } from "@/lib/require-user";
@@ -20,6 +21,17 @@ export type CreateEventState = {
 	field: "title" | "host" | null;
 	message: string;
 } | null;
+
+/**
+ * The signed-in account has no user record of its own because its email
+ * still belongs to an earlier one: that sign-in account was deleted in
+ * Supabase, and signing in again made a new one. The earlier record keeps
+ * the person's events, so it isn't taken over here; someone moves it to
+ * the new account by hand.
+ */
+class AccountNotLinked extends Error {}
+
+const NOT_LINKED = `Your email belongs to an earlier account that was removed, so this sign-in can't create events yet. Email ${BUSINESS.email} and we'll move your events to it.`;
 
 /** Numbered addresses tried before falling back to a random ending. */
 const NUMBERED_ATTEMPTS = 20;
@@ -69,12 +81,28 @@ export async function createEvent(
 
 	const base = slugFromTitle(title);
 	let slug: string | null = null;
-	for (let attempt = 1; attempt <= NUMBERED_ATTEMPTS + 1 && !slug; attempt++) {
-		const candidate =
-			attempt <= NUMBERED_ATTEMPTS
-				? numberedSlug(base, attempt)
-				: numberedSlug(base, 1000 + Math.floor(Math.random() * 9000));
-		slug = await insertDraft(user, title, timeZone, candidate);
+	try {
+		for (
+			let attempt = 1;
+			attempt <= NUMBERED_ATTEMPTS + 1 && !slug;
+			attempt++
+		) {
+			const candidate =
+				attempt <= NUMBERED_ATTEMPTS
+					? numberedSlug(base, attempt)
+					: numberedSlug(base, 1000 + Math.floor(Math.random() * 9000));
+			slug = await insertDraft(user, title, timeZone, candidate);
+		}
+	} catch (error) {
+		if (!(error instanceof AccountNotLinked)) throw error;
+		// For whoever answers the email: which sign-in, never the address.
+		console.error(
+			JSON.stringify({
+				event: "create_event.account_not_linked",
+				user: user.id,
+			}),
+		);
+		return { field: null, message: NOT_LINKED };
 	}
 	if (!slug)
 		return {
@@ -111,6 +139,13 @@ async function insertDraft(
 				],
 				skipDuplicates: true,
 			});
+			// Skipped above when the email is already another record's: then
+			// this sign-in has none, and the event below would have no host.
+			const own = await tx.user.findUnique({
+				where: { id: user.id },
+				select: { id: true },
+			});
+			if (!own) throw new AccountNotLinked();
 			await tx.event.create({
 				data: {
 					hostUserId: user.id,

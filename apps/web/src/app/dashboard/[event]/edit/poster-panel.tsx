@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { TrashIcon, UploadIcon } from "@/components/icons";
+import { type PosterShape, posterShape, shapeOfSize } from "@/lib/poster-shape";
 import styles from "./event-page.module.css";
 
 type Kind = "poster" | "logo";
@@ -16,12 +17,13 @@ export type Media = {
 };
 
 /**
- * The poster, 4:5 like a social post, with the logo over its corner.
+ * The poster, square or 4:5 like a social post, with the logo over its
+ * corner. The frame takes the poster's own shape.
  *
  * Images save the moment they are chosen (they are files, not form fields):
  * a preview shows at once from the file itself while it uploads, and the
- * server's processed copy replaces it when it is stored. Anything but a
- * 4:5 image is cropped to 4:5 around its most eye-catching part.
+ * server's processed copy replaces it when it is stored. A square (or
+ * wider) image stays square, a taller one becomes 4:5 (lib/poster-shape.ts).
  */
 export function PosterPanel({
 	eventId,
@@ -125,6 +127,15 @@ export function PosterPanel({
 
 	const posterSrc =
 		preview?.kind === "poster" ? preview.url : (media.poster?.large ?? null);
+	// A stored poster's shape is in its name; a just-chosen file's, in its
+	// pixels once it has loaded. With none, the frame waits as 4:5.
+	const [previewShape, setPreviewShape] = useState<PosterShape | null>(null);
+	const shape: PosterShape =
+		preview?.kind === "poster"
+			? (previewShape ?? "portrait")
+			: media.poster
+				? posterShape(media.poster.large)
+				: "portrait";
 	const logoSrc = preview?.kind === "logo" ? preview.url : media.logo;
 
 	return (
@@ -132,6 +143,7 @@ export function PosterPanel({
 			{/* biome-ignore lint/a11y/noStaticElementInteractions: dropping a file is a pointer shortcut; the keyboard way is the Add poster / Replace poster buttons */}
 			<div
 				className={styles.poster}
+				data-shape={shape}
 				data-dragging={dragging || undefined}
 				aria-busy={busy === "poster" || undefined}
 				onDragOver={(event) => {
@@ -158,7 +170,12 @@ export function PosterPanel({
 						sizes="(min-width: 1024px) 360px, 100vw"
 						alt={alt}
 						width={1080}
-						height={1350}
+						height={shape === "square" ? 1080 : 1350}
+						onLoad={(event) => {
+							if (preview?.kind !== "poster") return;
+							const img = event.currentTarget;
+							setPreviewShape(shapeOfSize(img.naturalWidth, img.naturalHeight));
+						}}
 					/>
 				) : (
 					<button
@@ -171,7 +188,7 @@ export function PosterPanel({
 							<UploadIcon />
 						</span>
 						<span className={styles.posterTitle}>Upload event poster</span>
-						<span className={styles.posterChip}>1080 × 1350 · 4:5</span>
+						<span className={styles.posterChip}>Square or 4:5 · 1080 wide</span>
 						<span className={styles.srOnly}>
 							Or drop an image here. JPG, PNG or WebP, up to 4 MB.
 						</span>

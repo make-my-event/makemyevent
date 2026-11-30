@@ -1,12 +1,15 @@
-import { zoneShort } from "@makemyevent/core";
+import { managesEvent, zoneShort } from "@makemyevent/core";
 import Link from "next/link";
 import { CalendarIcon, RightIcon } from "@/components/icons";
+import { env } from "@/lib/env";
 import { imageUrl } from "@/lib/storage";
 import { initialsOf } from "../organized-events";
 import { PHASE_LABELS } from "../types";
 import { daysUntil, eventPhase } from "./event-phase";
 import styles from "./event-header.module.css";
 import { findManagedEvent, type ManagedEvent } from "./load-event";
+import { publishNeeds } from "./publish-check";
+import { PublishControl } from "./publish-control";
 
 const relative = new Intl.RelativeTimeFormat("en-US", { numeric: "auto" });
 
@@ -26,19 +29,36 @@ const relative = new Intl.RelativeTimeFormat("en-US", { numeric: "auto" });
  */
 export async function EventHeader({ slug }: { slug: string }) {
 	const event = await findManagedEvent(slug);
-	return event ? <EventHeaderView event={event} now={new Date()} /> : null;
+	if (!event) return null;
+	// Volunteers see the header, not Publish: the database would refuse them.
+	const publish = managesEvent(event.role) ? (
+		<PublishControl
+			eventId={event.id}
+			slug={event.slug}
+			published={event.status === "published"}
+			needs={publishNeeds({
+				...event,
+				fileQuestions: event._count.formFields,
+			})}
+			address={`${env.appUrl.replace(/^https?:\/\//, "")}/event/${event.slug}`}
+		/>
+	) : null;
+	return <EventHeaderView event={event} now={new Date()} actions={publish} />;
 }
 
 /** The header itself, from the event; apart from the lookup so it can be seen alone. */
 export function EventHeaderView({
 	event,
 	now,
+	actions = null,
 }: {
 	event: Pick<
 		ManagedEvent,
 		"title" | "status" | "startsAt" | "endsAt" | "timeZone" | "logoPath"
 	>;
 	now: Date;
+	/** At the end of the header: Publish, for those who manage the event. */
+	actions?: React.ReactNode;
 }) {
 	const published = event.status === "published";
 	const phase = eventPhase({ ...event, published }, now);
@@ -96,6 +116,7 @@ export function EventHeaderView({
 					</span>
 				</p>
 			</div>
+			{actions}
 		</header>
 	);
 }

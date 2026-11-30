@@ -633,24 +633,16 @@ function TicketEditor({
 						) : null}
 						{fieldError("capacity")}
 					</SwitchRow>
+					{/* Soon: each email gets one ticket today, so a limit has
+					    nothing to limit. It comes with group booking (one person
+					    getting several), and any number saved before is kept. */}
 					<SwitchRow
 						label="Per-person limit"
-						description="How many of this ticket one person can register for."
-						checked={draft.limitPerPerson}
-						onChange={(limitPerPerson) => set({ limitPerPerson })}
-					>
-						{draft.limitPerPerson ? (
-							<NumberField
-								id={`${id}pp`}
-								label="Most per person"
-								value={draft.maxPerPerson}
-								invalid={invalid("maxPerPerson")}
-								describedBy={describe("maxPerPerson")}
-								onChange={(maxPerPerson) => set({ maxPerPerson })}
-							/>
-						) : null}
-						{fieldError("maxPerPerson")}
-					</SwitchRow>
+						description="How many of this ticket one person can get at once. Comes with group booking; today everyone gets one."
+						checked={false}
+						onChange={() => {}}
+						soon
+					/>
 					<SwitchRow
 						label="Waitlist"
 						hint="when full"
@@ -818,6 +810,7 @@ function SwitchRow({
 	checked,
 	onChange,
 	disabled = false,
+	soon = false,
 	children,
 }: {
 	label: string;
@@ -826,6 +819,8 @@ function SwitchRow({
 	checked: boolean;
 	onChange: (value: boolean) => void;
 	disabled?: boolean;
+	/** Not built yet: shown with a Soon tag, its switch off and inert. */
+	soon?: boolean;
 	children?: React.ReactNode;
 }) {
 	const labelId = useId();
@@ -836,6 +831,7 @@ function SwitchRow({
 				<p className={styles.rowLabel} id={labelId}>
 					{label}
 					{hint ? <span className={styles.rowHint}> ({hint})</span> : null}
+					{soon ? <span className={styles.soonTag}>Soon</span> : null}
 				</p>
 				<span className={styles.srOnly} id={descriptionId}>
 					{description}
@@ -847,7 +843,7 @@ function SwitchRow({
 					aria-labelledby={labelId}
 					aria-describedby={descriptionId}
 					className={styles.switch}
-					disabled={disabled}
+					disabled={disabled || soon}
 					onClick={() => onChange(!checked)}
 				>
 					<span className={styles.switchThumb} />

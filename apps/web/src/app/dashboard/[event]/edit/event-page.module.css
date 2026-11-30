@@ -45,8 +45,8 @@
 	gap: var(--space-xs);
 }
 
-/* 4:5, the shape of an Instagram portrait post, so the host's poster goes
-   in as it is. */
+/* The poster's own shape, square or 4:5 (Instagram's two post shapes),
+   so it shows as it was made; 4:5 until there is one. */
 .poster {
 	position: relative;
 	aspect-ratio: 4 / 5;
@@ -55,6 +55,10 @@
 	border-radius: var(--radius-l);
 	background: var(--surface);
 	transition: border-color var(--motion);
+}
+
+.poster[data-shape="square"] {
+	aspect-ratio: 1;
 }
 
 /* A file held over it: the whole frame says "drop here". */
@@ -489,9 +493,10 @@
 	flex: 1 1 auto;
 	flex-direction: column;
 	padding: var(--space-2xs) var(--space-m) var(--space-m);
-	border: 1px solid var(--perforation);
+	border: 1px solid var(--card-edge);
 	border-radius: var(--radius-l);
 	background: var(--surface);
+	box-shadow: var(--shadow-card);
 }
 
 /* Full width at the foot of the card, like the mockup. Present but not yet

@@ -1,0 +1,465 @@
+import { PLATFORMS } from "@makemyevent/core";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { LinkKindIcon } from "@/app/dashboard/[event]/edit/link-icons";
+import backdrop from "@/app/dashboard/backdrop.module.css";
+import { Brand } from "@/components/brand";
+import { env } from "@/lib/env";
+import { posterShape } from "@/lib/poster-shape";
+import {
+	draftFor,
+	type PublicEvent,
+	placesTaken,
+	publicEvent,
+} from "@/lib/public-event";
+import { imageUrl } from "@/lib/storage";
+import { getCurrentUser } from "@/lib/supabase/identity";
+import { turnstileSiteKey } from "@/lib/turnstile";
+import { AboutView } from "./about-view";
+import styles from "./event-page.module.css";
+import { LocationMap } from "./location-map";
+import { Poster } from "./poster";
+import { type CardTicket, RegistrationCard } from "./registration-card";
+import { eventState, ticketState } from "./registration-state";
+import { eventJsonLd } from "./structured-data";
+import { eventWhen, shortWhen } from "./when";
+
+/**
+ * An event's public page: /event/{slug}. Nothing of the site around it, only
+ * the event: someone who opened a shared link came to register.
+ *
+ *   wide    [ ticket strip ]  [ Register ]
+ *           [ About        ]
+ *           [ Location     ]
+ *   phone   ticket strip, Register, About, Location
+ *
+ * The ticket strip is a ticket on its side: the poster, small and whole
+ * (square or 4:5, never cropped), a notched tear line, then the title, who
+ * hosts it, when and where side by side, and the event's links. On a phone
+ * the poster sits beside the title instead. Each column grows on its own,
+ * so a long form or a long About never stretches the other side.
+ *
+ * Anyone sees a published event (and a cancelled one, saying so). A draft is
+ * "not found" to everyone except its team, who see it as a preview with a
+ * bar saying only they can. The page reads as a visitor (row-level
+ * security), from a cache every edit clears; only the team's preview reads
+ * as the signed-in person, and only after the visitor read found nothing.
+ */
+
+type Props = { params: Promise<{ slug: string }> };
+
+async function load(
+	slug: string,
+): Promise<{ event: PublicEvent; preview: boolean } | null> {
+	const found = await publicEvent(slug);
+	if (found) return { event: found, preview: false };
+	const user = await getCurrentUser();
+	if (!user) return null;
+	const draft = await draftFor({ id: user.id, aal: user.aal }, slug);
+	return draft ? { event: draft, preview: true } : null;
+}
+
+const pageUrl = (slug: string) =>
+	`${env.appUrl}/event/${encodeURIComponent(slug)}`;
+
+function posterOf(event: PublicEvent) {
+	if (!event.posterPath) return null;
+	const shape = posterShape(event.posterPath);
+	return {
+		shape,
+		height: shape === "square" ? 1080 : 1350,
+		small: imageUrl(`${event.posterPath}-540.webp`),
+		large: imageUrl(`${event.posterPath}-1080.webp`),
+	};
+}
+
+/** The first words of the About text, for search results and link previews. */
+function summary(event: PublicEvent): string {
+	const words: string[] = [];
+	const walk = (node: unknown): void => {
+		if (words.join(" ").length > 200 || typeof node !== "object" || !node)
+			return;
+		const n = node as { type?: string; text?: string; content?: unknown[] };
+		if (n.type === "text" && n.text) words.push(n.text);
+		for (const child of n.content ?? []) walk(child);
+	};
+	walk(event.about);
+	const text = words.join(" ").replace(/\s+/g, " ").trim();
+	return text.length > 160 ? `${text.slice(0, 157).trimEnd()}…` : text;
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+	const { slug } = await params;
+	const found = await load(slug);
+	if (!found) return { title: "Event not found", robots: { index: false } };
+	const { event, preview } = found;
+	const poster = posterOf(event);
+	const description = summary(event) || `${event.title} on MakeMyEvent.`;
+	return {
+		title: event.title,
+		description,
+		alternates: { canonical: pageUrl(event.slug) },
+		// Only a listed, published event is for search engines; one shared by
+		// link alone, or a draft, is not.
+		robots:
+			!preview && event.listed && event.status === "published"
+				? { index: true, follow: true }
+				: { index: false, follow: false },
+		openGraph: {
+			type: "website",
+			title: event.title,
+			description,
+			url: pageUrl(event.slug),
+			...(poster
+				? {
+						images: [
+							{
+								url: poster.large,
+								width: 1080,
+								height: poster.height,
+								alt: event.posterAlt ?? "",
+							},
+						],
+					}
+				: {}),
+		},
+		twitter: { card: poster ? "summary_large_image" : "summary" },
+	};
+}
+
+function initials(name: string): string {
+	return (
+		name
+			.split(/\s+/)
+			.filter(Boolean)
+			.slice(0, 2)
+			.map((part) => part[0]?.toUpperCase() ?? "")
+			.join("") || "?"
+	);
+}
+
+function money(priceMinor: string, currency: string | null): string {
+	const amount = Number(priceMinor) / 100;
+	try {
+		return new Intl.NumberFormat("en-IN", {
+			style: "currency",
+			currency: currency ?? "INR",
+			maximumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+		}).format(amount);
+	} catch {
+		return amount.toFixed(2);
+	}
+}
+
+const priceText = (priceMinor: string, currency: string | null) =>
+	priceMinor === "0" ? "Free" : money(priceMinor, currency);
+
+/** Beside "Register": "Free", "₹500", or "From ₹200" when tickets differ. */
+function priceSummary(event: PublicEvent): string {
+	const prices = [...new Set(event.tickets.map((t) => t.priceMinor))];
+	if (prices.length === 0) return "";
+	if (prices.length === 1)
+		return priceText(prices[0] as string, event.currency);
+	const lowest = prices.reduce((a, b) => (BigInt(a) <= BigInt(b) ? a : b));
+	return lowest === "0" ? "From free" : `From ${money(lowest, event.currency)}`;
+}
+
+/** "Asha Krishnan", "Asha and Ravi", "Asha and 2 others". */
+function hostLine(names: string[]): string {
+	if (names.length <= 1) return names[0] ?? "";
+	if (names.length === 2) return `${names[0]} and ${names[1]}`;
+	return `${names[0]} and ${names.length - 1} others`;
+}
+
+export default async function EventPage({ params }: Props) {
+	const { slug } = await params;
+	const found = await load(slug);
+	if (!found) notFound();
+	const { event, preview } = found;
+	const now = new Date();
+	const url = pageUrl(event.slug);
+	const places = preview
+		? { total: 0, byTicket: {} as Record<string, number> }
+		: await placesTaken(event.id);
+
+	const state = eventState(event, now);
+	const tickets: CardTicket[] = event.tickets.map((t) => ({
+		id: t.id,
+		name: t.name,
+		description: t.description,
+		price: priceText(t.priceMinor, event.currency),
+		state: ticketState(t, event, {
+			total: places.total,
+			ticket: places.byTicket[t.id] ?? 0,
+		}),
+	}));
+	const when = event.startsAt
+		? eventWhen(event.startsAt, event.endsAt, event.timeZone, now)
+		: null;
+	const opens =
+		state.kind === "not_open"
+			? `${shortWhen(state.opensAt, event.timeZone)} ${when?.zone ?? ""}`.trim()
+			: null;
+	const poster = posterOf(event);
+	const price = priceSummary(event);
+	const inPerson = event.format !== "online";
+	const hasMap = inPerson && event.venueLat !== null && event.venueLng !== null;
+	const hasPlace = inPerson && Boolean(event.venueName || event.venueAddress);
+	const mapsHref = hasMap
+		? `https://www.google.com/maps/search/?api=1&query=${event.venueLat},${event.venueLng}`
+		: hasPlace
+			? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+					[event.venueName, event.venueAddress].filter(Boolean).join(", "),
+				)}`
+			: null;
+	const host = event.hosts[0];
+	const going = places.total;
+
+	return (
+		<>
+			<div className={backdrop.backdrop} aria-hidden="true" />
+			<main className={styles.page} id="main">
+				{preview ? (
+					<p className={styles.previewBar}>
+						<span>
+							<strong>Not published.</strong> Only your team can see this page.
+						</span>
+						<Link
+							href={`/dashboard/${encodeURIComponent(event.slug)}/overview`}
+						>
+							Back to the dashboard
+						</Link>
+					</p>
+				) : null}
+
+				{event.startsAt && !preview ? (
+					<script
+						type="application/ld+json"
+						// biome-ignore lint/security/noDangerouslySetInnerHtml: JSON with every "<" escaped (eventJsonLd), not markup
+						dangerouslySetInnerHTML={{
+							__html: eventJsonLd({
+								slug: event.slug,
+								title: event.title,
+								startsAt: event.startsAt,
+								endsAt: event.endsAt,
+								format: event.format,
+								venueName: event.venueName,
+								venueAddress: event.venueAddress,
+								url,
+								image: poster?.large ?? null,
+								cancelled: event.status === "cancelled",
+								organizer: host?.name ?? null,
+							}),
+						}}
+					/>
+				) : null}
+
+				<div
+					className={styles.layout}
+					data-about={event.about ? "" : undefined}
+				>
+					<article
+						className={styles.ticket}
+						data-poster={poster ? "" : undefined}
+						aria-labelledby="event-title"
+					>
+						{poster ? (
+							<>
+								<div className={styles.ticketPoster}>
+									<Poster
+										small={poster.small}
+										large={poster.large}
+										shape={poster.shape}
+										alt={event.posterAlt ?? `Poster for ${event.title}`}
+										title={event.title}
+									/>
+								</div>
+								<div className={styles.perf} aria-hidden="true">
+									<span className={styles.notch} data-side="start" />
+									<span className={styles.notch} data-side="end" />
+								</div>
+							</>
+						) : null}
+
+						<div className={styles.ticketBody}>
+							<div className={styles.ticketHead}>
+								{event.status === "cancelled" ? (
+									<p className={styles.cancelled}>Cancelled</p>
+								) : null}
+								<h1 className={styles.title} id="event-title">
+									{event.title}
+								</h1>
+								{host || going > 0 ? (
+									<p className={styles.hosted}>
+										{host ? (
+											<>
+												<span>Hosted by</span>
+												<span className={styles.hostMark} aria-hidden="true">
+													{initials(host.name)}
+												</span>
+												<span className={styles.hostName}>
+													{hostLine(event.hosts.map((h) => h.name))}
+												</span>
+											</>
+										) : null}
+										{going > 0 ? (
+											<span className={styles.going}>{going} going</span>
+										) : null}
+									</p>
+								) : null}
+							</div>
+
+							<div className={styles.cells}>
+								{when ? (
+									<div className={styles.cell}>
+										<p className={styles.cellLabel}>{when.day}</p>
+										<p className={styles.cellValue}>
+											<time dateTime={event.startsAt ?? undefined}>
+												{when.time}
+											</time>
+										</p>
+										<p className={styles.cellSub}>{when.zone}</p>
+									</div>
+								) : null}
+								{hasPlace ? (
+									<a className={styles.cell} href="#location">
+										<span className={styles.cellLabel}>
+											{event.format === "hybrid"
+												? "Location · also online"
+												: "Location"}
+										</span>
+										<span className={styles.cellValue}>
+											{event.venueName ?? event.venueAddress}
+										</span>
+										{event.venueName && event.venueAddress ? (
+											<span className={styles.cellSub}>
+												{event.venueAddress}
+											</span>
+										) : null}
+									</a>
+								) : (
+									<div className={styles.cell}>
+										<p className={styles.cellLabel}>
+											{inPerson ? "Location" : "Online"}
+										</p>
+										<p className={styles.cellValue}>
+											{inPerson
+												? "To be announced"
+												: "Link sent when you register"}
+										</p>
+									</div>
+								)}
+							</div>
+
+							{event.links.length > 0 ? (
+								<div className={styles.links}>
+									<ul className={styles.linkRow} aria-label="Links">
+										{event.links.map((link) => (
+											<li key={link.url}>
+												<a
+													className={styles.iconLink}
+													href={link.url}
+													target={
+														link.url.startsWith("https:") ? "_blank" : undefined
+													}
+													rel="noopener noreferrer nofollow"
+													title={PLATFORMS[link.kind].label}
+												>
+													<LinkKindIcon kind={link.kind} />
+													<span className={styles.srOnly}>
+														{PLATFORMS[link.kind].label}
+													</span>
+												</a>
+											</li>
+										))}
+									</ul>
+								</div>
+							) : null}
+						</div>
+					</article>
+
+					<div className={styles.registerSlot}>
+						<RegistrationCard
+							eventId={event.id}
+							eventTitle={event.title}
+							eventState={state}
+							opensText={opens}
+							tickets={tickets}
+							form={event.form}
+							siteKey={turnstileSiteKey()}
+							price={price}
+						/>
+					</div>
+
+					{/* Nothing written, nothing shown: an empty card says nothing. */}
+					{event.about ? (
+						<section
+							className={`${styles.card} ${styles.about}`}
+							aria-labelledby="about-label"
+						>
+							<h2 className={styles.label} id="about-label">
+								About event
+							</h2>
+							<div className={styles.prose}>
+								<AboutView
+									doc={event.about}
+									imagePrefix={imageUrl(`events/${event.id}/`)}
+								/>
+							</div>
+						</section>
+					) : null}
+
+					{hasPlace ? (
+						<section
+							className={`${styles.card} ${styles.location}`}
+							id="location"
+							aria-labelledby="location-label"
+						>
+							<h2 className={styles.label} id="location-label">
+								Location
+							</h2>
+							{/* The ticket's Location box already names the venue and
+							    shows the address cut short: here, the whole address
+							    once, then the map. */}
+							<p className={styles.placeAddress}>
+								{event.venueAddress ?? event.venueName}
+							</p>
+							{hasMap ? (
+								<LocationMap
+									lat={event.venueLat as number}
+									lng={event.venueLng as number}
+									label={event.venueName ?? "the venue"}
+								/>
+							) : null}
+							{mapsHref ? (
+								<div className={styles.mapLink}>
+									<a
+										className={styles.secondary}
+										href={mapsHref}
+										target="_blank"
+										rel="noopener noreferrer"
+									>
+										Open in Maps <span aria-hidden="true">↗</span>
+										<span className={styles.srOnly}> (opens in a new tab)</span>
+									</a>
+								</div>
+							) : null}
+						</section>
+					) : null}
+				</div>
+
+				<footer className={styles.foot}>
+					<Link href="/" className={styles.footBrand}>
+						<Brand />
+					</Link>
+					<nav aria-label="Legal" className={styles.footLinks}>
+						<Link href="/terms-of-service">Terms</Link>
+						<Link href="/privacy-policy">Privacy</Link>
+						<Link href="/refund-policy">Refunds</Link>
+					</nav>
+				</footer>
+			</main>
+		</>
+	);
+}
