@@ -21,7 +21,20 @@ import { z } from "zod";
  * email or a phone number.
  */
 
-const API_VERSION = "2025-01-01";
+/**
+ * 2026-01-01: the first version that keeps order_meta.upi_app_priority
+ * (2025-01-01 accepts it and drops it; both checked in sandbox on
+ * 2026-12-01, with Get Order and Get Payments unchanged for what we read).
+ */
+const API_VERSION = "2026-01-01";
+
+/**
+ * The UPI apps shown as buttons on a phone, in this order. Cashfree's
+ * mobile-web checkout always shows the top three of this list, installed or
+ * not, so a guest can tap Google Pay rather than scan a QR on the phone
+ * they're paying with (Cashfree docs: UPI app reordering).
+ */
+const UPI_APP_PRIORITY = ["gpay", "phonepe", "paytm"] as const;
 const TIMEOUT_MS = 10_000;
 
 const HOSTS = {
@@ -200,6 +213,7 @@ export async function createOrder(order: NewOrder): Promise<string> {
 			order_meta: {
 				return_url: order.returnUrl,
 				...(config.notifyUrl ? { notify_url: config.notifyUrl } : {}),
+				upi_app_priority: UPI_APP_PRIORITY,
 			},
 			order_expiry_time: order.expiresAt.toISOString(),
 			order_note: order.note.slice(0, 200).padEnd(3, " "),
