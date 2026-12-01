@@ -1,0 +1,84 @@
+/* The page a guest returns to from Cashfree: one card saying where their
+   order stands. Tokens from globals.css, colours from design-spec.md. */
+
+.page {
+	width: 100%;
+	max-width: 36rem;
+	margin: 0 auto;
+	padding: var(--space-l) var(--space-s) var(--space-2xl);
+}
+
+.card {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--space-s);
+	padding: var(--space-m);
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-l);
+	background: var(--surface);
+}
+
+.kicker {
+	margin: 0;
+	color: var(--muted);
+	font-family: var(--font-mono);
+	font-size: var(--text-caption);
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+.title {
+	margin: 0;
+	font-size: var(--text-h2);
+	line-height: 1.25;
+	text-wrap: balance;
+}
+
+.text,
+.hint {
+	margin: 0;
+	line-height: 1.5;
+}
+
+.hint {
+	color: var(--muted);
+	font-size: var(--text-small);
+}
+
+.notice {
+	margin: 0;
+	padding: var(--space-s);
+	border-radius: var(--radius-m);
+	background: var(--tint);
+	font-weight: 500;
+}
+
+.error {
+	margin: 0;
+	color: var(--alert);
+	font-size: var(--text-small);
+}
+
+.actions {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--space-xs);
+}
+
+.primary {
+	composes: primary from "../../../components/ui/ui.module.css";
+	text-decoration: none;
+}
+
+.secondary {
+	composes: secondary from "../../../components/ui/ui.module.css";
+	text-decoration: none;
+}
+
+.primary:focus-visible,
+.secondary:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}

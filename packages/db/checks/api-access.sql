@@ -72,14 +72,30 @@ BEGIN
         rolcreaterole, rolcreatedb, rolreplication]) AS t(what, yes)
     WHERE rolname = 'app_login' AND yes
     UNION ALL
+    -- app_user for every request; app_payments for Cashfree's webhook only
+    -- (paid_checkout). Each only by SET ROLE, never inherited.
     SELECT format('app_login must not be a member of %s', pg_get_userbyid(roleid))
     FROM pg_auth_members
-    WHERE member = to_regrole('app_login') AND roleid IS DISTINCT FROM to_regrole('app_user')
+    WHERE member = to_regrole('app_login')
+      AND roleid NOT IN (to_regrole('app_user'), to_regrole('app_payments'))
     UNION ALL
-    SELECT format('app_login must not %s app_user', what)
+    SELECT format('app_login must not %s %s', what, pg_get_userbyid(roleid))
     FROM pg_auth_members, unnest(ARRAY['inherit from', 'be unable to become', 'grant'],
       ARRAY[inherit_option, NOT set_option, admin_option]) AS t(what, yes)
-    WHERE member = to_regrole('app_login') AND roleid = to_regrole('app_user') AND yes
+    WHERE member = to_regrole('app_login')
+      AND roleid IN (to_regrole('app_user'), to_regrole('app_payments')) AND yes
+    UNION ALL
+    SELECT format('app_payments must not %s', what)
+    FROM pg_roles, unnest(ARRAY['log in', 'bypass row security', 'be superuser', 'create roles'],
+      ARRAY[rolcanlogin, rolbypassrls, rolsuper, rolcreaterole]) AS t(what, yes)
+    WHERE rolname = 'app_payments' AND yes
+    UNION ALL
+    SELECT format('app_payments must not be a member of %s', pg_get_userbyid(roleid))
+    FROM pg_auth_members WHERE member = to_regrole('app_payments')
+    UNION ALL
+    -- Nothing but EXECUTE on functions: no table, sequence or view.
+    SELECT format('app_payments must not hold %s on %s', privilege_type, table_name)
+    FROM information_schema.role_table_grants WHERE grantee = 'app_payments'
     UNION ALL
     SELECT 'app_login is not a member of app_user'
     WHERE to_regrole('app_login') IS NOT NULL AND NOT EXISTS (
@@ -95,7 +111,8 @@ BEGIN
       WHEN 'o' THEN 'own anything' ELSE 'be granted anything itself' END)
     FROM pg_shdepend d JOIN pg_roles r ON r.oid = d.refobjid
     WHERE d.refclassid = 'pg_authid'::regclass
-      AND (r.rolname = 'app_login' OR r.rolname = 'app_user' AND d.deptype = 'o')
+      AND (r.rolname = 'app_login'
+        OR r.rolname IN ('app_user', 'app_payments') AND d.deptype = 'o')
     UNION ALL
     SELECT format('app_login has no %s', setting)
     FROM pg_roles, unnest(ARRAY['statement_timeout',

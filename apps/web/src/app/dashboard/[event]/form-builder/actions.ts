@@ -203,6 +203,17 @@ export async function saveForm(
 		return { ok: true, version: next };
 	} catch (error) {
 		if (error instanceof Refused) return error.result;
+		// The database's rule for paid tickets (paid_checkout migration).
+		if (
+			error instanceof Error &&
+			/paid ticket needs a phone question/.test(error.message)
+		)
+			return {
+				ok: false,
+				reason: "invalid",
+				message:
+					"This event has a paid ticket, so the form needs a required phone question that every guest sees: the payment gateway asks for a mobile number. Keep one, or make the tickets free first.",
+			};
 		// A new field's id already taken (by another event's field): only a
 		// forged draft does that.
 		if (

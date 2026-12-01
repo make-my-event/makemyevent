@@ -1270,9 +1270,13 @@ a.cardItem:hover .cardGo {
 	border-top: 1px dashed var(--perforation);
 }
 
-.danger {
-	composes: secondary discard from "../../../../components/ui/ui.module.css";
-	gap: var(--space-xs);
+.deleteAction {
+	color: var(--alert);
+}
+
+.deleteAction:hover:not(:disabled) {
+	border-color: var(--alert);
+	color: var(--alert);
 }
 
 .cancelledNote {
@@ -1551,17 +1555,14 @@ a.cardItem:hover .cardGo {
 }
 
 /* Near the right edge, a tip opens leftward so it stays on screen. */
-.toolIcon:last-child .tip,
-.tipHost .tip {
+.toolIcon:last-child .tip {
 	left: auto;
 	right: 0;
 	translate: 0 2px;
 }
 
 .toolIcon:last-child:hover .tip,
-.toolIcon:last-child:focus-visible .tip,
-.tipHost:hover .tip,
-.tipHost:focus-visible .tip {
+.toolIcon:last-child:focus-visible .tip {
 	translate: 0 0;
 }
 
@@ -1570,10 +1571,30 @@ a.cardItem:hover .cardGo {
 	position: relative;
 }
 
-.toolIcon {
-	justify-content: center;
-	width: var(--control);
-	padding-inline: 0;
+.tipHost .tip {
+	transition: none;
+}
+
+.tipStart .tip {
+	left: 0;
+	right: auto;
+	translate: 0 2px;
+}
+
+.tipStart:hover .tip,
+.tipStart:focus-visible .tip {
+	translate: 0 0;
+}
+
+.tipEnd .tip {
+	left: auto;
+	right: 0;
+	translate: 0 2px;
+}
+
+.tipEnd:hover .tip,
+.tipEnd:focus-visible .tip {
+	translate: 0 0;
 }
 
 /* ---- Bulk upload, offered at the top of Invite ----------------------- */

@@ -20,6 +20,7 @@ import { ErrorIcon } from "@/components/error-icon";
 import { TickIcon } from "@/components/icons";
 import { PreviewField } from "@/app/dashboard/[event]/form-builder/form-preview";
 import { type RegisterState, register } from "./actions";
+import { openCheckout } from "./checkout";
 import type { EventState, TicketState } from "./registration-state";
 import styles from "./registration-card.module.css";
 
@@ -43,9 +44,11 @@ export type CardTicket = {
 	id: string;
 	name: string;
 	description: string;
-	/** "Free", or "₹500.00". */
+	/** "Free", or "₹500", or "₹500 + ₹20 fee" when the guest pays the fee. */
 	price: string;
 	state: TicketState;
+	/** A paid ticket: what the guest pays, shown above Pay. Null when free. */
+	pay: { price: string; fee: string | null; total: string } | null;
 };
 
 const IDLE: RegisterState = { status: "idle" };
@@ -170,6 +173,23 @@ export function RegistrationCard({
 	const [waitlist, setWaitlist] = useState(false);
 
 	const ticket = tickets.find((t) => t.id === ticketId) ?? null;
+	const pay = ticket?.pay ?? null;
+	const [leaving, setLeaving] = useState(false);
+	const [payError, setPayError] = useState<string | null>(null);
+
+	// A place held: off to Cashfree's page. Whatever happens there, the
+	// webhook decides; the page it returns to only shows the outcome.
+	useEffect(() => {
+		if (state.status !== "paying" || !state.pay) return;
+		setLeaving(true);
+		setPayError(null);
+		openCheckout(state.pay).catch(() => {
+			setLeaving(false);
+			setPayError(
+				"The payment page couldn't open. Check your connection, or turn off a content blocker for this site, and try again.",
+			);
+		});
+	}, [state]);
 	const joining =
 		waitlist || (ticket?.state.kind === "full" && ticket.state.waitlist);
 
@@ -218,6 +238,7 @@ export function RegistrationCard({
 	// After each answer: focus where the person should look next. A problem
 	// with an answer takes them back to the questions.
 	useEffect(() => {
+		if (state.status === "paying") return;
 		if (state.status !== "idle") {
 			doneRef.current?.focus();
 			return;
@@ -230,7 +251,7 @@ export function RegistrationCard({
 		} else if (state.error) errorRef.current?.focus();
 	}, [state, later]);
 
-	if (state.status !== "idle")
+	if (state.status !== "idle" && state.status !== "paying")
 		return (
 			<section
 				className={styles.card}
@@ -429,7 +450,7 @@ export function RegistrationCard({
 						spent={state.at}
 						before={
 							<>
-								{state.error ? (
+								{state.error || payError ? (
 									<p
 										className={styles.error}
 										role="alert"
@@ -437,7 +458,7 @@ export function RegistrationCard({
 										tabIndex={-1}
 									>
 										<ErrorIcon />
-										<span>{state.error}</span>
+										<span>{payError ?? state.error}</span>
 									</p>
 								) : null}
 
@@ -481,6 +502,25 @@ export function RegistrationCard({
 									</>
 								)}
 
+								{pay && (step === "tickets" || !choosing) ? (
+									<dl className={styles.total} aria-label="To pay">
+										<div className={styles.totalLine}>
+											<dt>Ticket</dt>
+											<dd>{pay.price}</dd>
+										</div>
+										{pay.fee ? (
+											<div className={styles.totalLine}>
+												<dt>Booking fee</dt>
+												<dd>{pay.fee}</dd>
+											</div>
+										) : null}
+										<div className={`${styles.totalLine} ${styles.totalSum}`}>
+											<dt>Total</dt>
+											<dd>{pay.total}</dd>
+										</div>
+									</dl>
+								) : null}
+
 								{!online ? (
 									<p className={styles.offline} role="status">
 										You&rsquo;re offline. Registering needs a connection; your
@@ -512,14 +552,25 @@ export function RegistrationCard({
 									type="submit"
 									className={styles.submit}
 									disabled={
-										sending || waiting || !online || preview || !ticketId
+										sending ||
+										waiting ||
+										leaving ||
+										!online ||
+										preview ||
+										!ticketId
 									}
 								>
-									{sending || waiting
-										? "Registering…"
-										: joining
-											? "Join the waiting list"
-											: "Register"}
+									{leaving
+										? "Opening payment…"
+										: sending || waiting
+											? pay
+												? "Holding your place…"
+												: "Registering…"
+											: pay
+												? `Pay ${pay.total}`
+												: joining
+													? "Join the waiting list"
+													: "Register"}
 								</button>
 							)
 						}

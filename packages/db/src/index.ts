@@ -85,3 +85,22 @@ export function asUser<T>(
 		return work(tx);
 	}, limits);
 }
+
+/**
+ * Runs `work` in one transaction as `app_payments`: the role that may record
+ * a Cashfree webhook and settle its order, and nothing else (paid_checkout
+ * migration). Called by the webhook route, once the webhook's signature is
+ * verified, to record it; and by the settling code (apps/web
+ * lib/settle-order.ts) with what Cashfree's own API answered. Never with
+ * anything a person sent: user traffic runs through `asUser`.
+ */
+export function asPayments<T>(
+	db: PrismaClient,
+	work: (tx: Tx) => Promise<T>,
+	limits: Limits = USUAL_LIMITS,
+): Promise<T> {
+	return db.$transaction(async (tx) => {
+		await tx.$executeRawUnsafe("SET LOCAL ROLE app_payments");
+		return work(tx);
+	}, limits);
+}

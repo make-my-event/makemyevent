@@ -674,3 +674,72 @@
 		transition: none;
 	}
 }
+
+/* Under Paid: the price, then its two choices, indented as the switch's. */
+.paid {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-xs);
+}
+
+.subRules {
+	display: flex;
+	flex-direction: column;
+	margin-inline-start: var(--space-s);
+	padding-inline-start: var(--space-s);
+	border-inline-start: 2px solid var(--perforation);
+}
+
+.inlineLink {
+	color: var(--ink);
+	text-decoration-line: underline;
+	text-underline-offset: 3px;
+	border-radius: var(--radius-s);
+}
+
+.inlineLink:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+/* The fee's two parts, then what each side ends up with. */
+.feeLines {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2xs);
+	margin: 0;
+	padding: var(--space-xs) var(--space-s);
+	border-radius: var(--radius-s);
+	background: var(--stamp-tint);
+	font-size: var(--text-small);
+}
+
+.feeLine {
+	display: flex;
+	justify-content: space-between;
+	gap: var(--space-s);
+}
+
+.feeLine dt {
+	color: var(--muted);
+}
+
+.feeLine dd {
+	margin: 0;
+	font-family: var(--font-mono);
+	font-variant-numeric: tabular-nums;
+}
+
+.feeTotal {
+	font-weight: 500;
+}
+
+.feeTotal dt {
+	color: var(--ink);
+}
+
+.feeLine:not(.feeTotal) + .feeTotal {
+	margin-block-start: var(--space-2xs);
+	padding-block-start: var(--space-2xs);
+	border-top: 1px solid var(--perforation);
+}

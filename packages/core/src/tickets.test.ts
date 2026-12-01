@@ -14,6 +14,9 @@ const form = (over: Partial<TicketInput> = {}): TicketInput => ({
 	days: [],
 	transferable: false,
 	waitlist: false,
+	paid: false,
+	price: "",
+	feeOnGuest: true,
 	...over,
 });
 const days = ["2026-12-10", "2026-12-11", "2026-12-12"];
@@ -127,4 +130,22 @@ test("what a ticket shows", () => {
 		),
 		"sold_out",
 	);
+});
+
+test("a paid ticket's price: ₹10 to ₹10,00,000, in paise", () => {
+	const paid = (price: string) =>
+		checkTicket(form({ paid: true, price }), context);
+	const ok = paid("499.50");
+	assert.ok(ok.ok && ok.values.priceMinor === 49_950n);
+	assert.ok(ok.ok && ok.values.feePaidBy === "guest");
+	for (const bad of ["", "9.99", "0", "abc", "10000000.01", "-20"])
+		assert.equal(field(form({ paid: true, price: bad })), "price", bad);
+	const absorbed = checkTicket(
+		form({ paid: true, price: "10", feeOnGuest: false }),
+		context,
+	);
+	assert.ok(absorbed.ok && absorbed.values.feePaidBy === "organizer");
+	// Off, the price typed is kept in the form but the ticket is free.
+	const free = checkTicket(form({ paid: false, price: "500" }), context);
+	assert.ok(free.ok && free.values.priceMinor === 0n);
 });

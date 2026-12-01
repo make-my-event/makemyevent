@@ -362,3 +362,43 @@
 		transition: none;
 	}
 }
+
+/* ---- What a paid ticket costs, above Pay --------------------------------- */
+
+.total {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2xs);
+	margin: 0;
+	padding: var(--space-xs) var(--space-s);
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-m);
+	font-size: var(--text-small);
+}
+
+.totalLine {
+	display: flex;
+	justify-content: space-between;
+	gap: var(--space-s);
+}
+
+.totalLine dt {
+	color: var(--muted);
+}
+
+.totalLine dd {
+	margin: 0;
+	font-family: var(--font-mono);
+	font-variant-numeric: tabular-nums;
+}
+
+.totalSum {
+	margin-block-start: var(--space-2xs);
+	padding-block-start: var(--space-2xs);
+	border-top: 1px solid var(--perforation);
+	font-weight: 700;
+}
+
+.totalSum dt {
+	color: var(--ink);
+}

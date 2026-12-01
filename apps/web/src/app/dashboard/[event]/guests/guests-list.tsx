@@ -369,6 +369,7 @@ export function GuestsList({
 									<option value="self">Registering</option>
 									<option value="invite">Invite</option>
 									<option value="bulk">Import</option>
+									<option value="paid">Paid</option>
 								</select>
 							</FilterField>
 							<label className={styles.check}>
@@ -426,9 +427,12 @@ export function GuestsList({
 						{query.source !== "all" ? (
 							<FilterChip
 								label={
-									{ self: "Registered", invite: "Invited", bulk: "Imported" }[
-										query.source
-									]
+									{
+										self: "Registered",
+										invite: "Invited",
+										bulk: "Imported",
+										paid: "Paid",
+									}[query.source]
 								}
 								onClear={() => go({ source: "all" })}
 							/>

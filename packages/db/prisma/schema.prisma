@@ -57,6 +57,7 @@ model User {
   recoveryCodes RecoveryCode[]
   twoStepTries  TwoStepTries?
   ticketDesigns TicketDesign[]   @relation("ticketDesigns")
+  orders        Order[]
 
   @@map("users")
 }
@@ -143,6 +144,7 @@ model Event {
   blocked       BlockedContact[]
   auditLog      AuditLog[]
   addresses     EventAddress[]
+  orders        Order[]
 
   @@index([hostUserId, startsAt])
   @@map("events")
@@ -243,6 +245,9 @@ model TicketType {
   // Confirmed registrations, kept by a trigger on registrations, so counts
   // are a read of one row rather than a count of many. No one writes it.
   registeredCount BigInt    @default(0) @map("registered_count")
+  // A paid ticket's fee: "guest" pays it on top, or the "organizer" absorbs
+  // it from their share (packages/core fees.ts).
+  feePaidBy       String    @default("guest") @map("fee_paid_by")
 
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz
@@ -253,6 +258,7 @@ model TicketType {
   registrations Registration[]
   // At most one: the design's key is the ticket's.
   designs       TicketDesign[]
+  orders        Order[]
 
   @@unique([id, eventId])
   @@index([eventId, position])
@@ -360,6 +366,8 @@ model Registration {
   invitedBy  User?                @relation("invitedGuests", fields: [invitedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
   answers    RegistrationAnswer[]
   checkIns   CheckIn[]
+  // The paid order that gave this place, if any.
+  order      Order?
 
   @@unique([id, eventId])
   // The newest-first lists: Overview and Guests, keyset-paged.
@@ -591,4 +599,81 @@ model DoorAssignment {
   @@index([doorId, eventId])
   @@index([eventId])
   @@map("door_assignments")
+}
+
+// One paid ticket for one person, from checkout to Cashfree's confirmation
+// (paid_checkout migration). Written only by the database's own functions:
+// app.begin_checkout starts one and holds a place, app.settle_payment (the
+// webhook, as app_payments) confirms it. Amounts in paise, worked out by the
+// database from the ticket; the browser never sends one.
+model Order {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventId             String    @map("event_id") @db.Uuid
+  ticketTypeId        String    @map("ticket_type_id") @db.Uuid
+  userId              String?   @map("user_id") @db.Uuid
+  purchaserName       String    @map("purchaser_name")
+  purchaserEmail      String    @map("purchaser_email")
+  purchaserPhone      String    @map("purchaser_phone")
+  answers             Json      @default("[]")
+  currency            String
+  feePaidBy           String    @map("fee_paid_by")
+  priceMinor          BigInt    @map("price_minor")
+  gatewayFeeMinor     BigInt    @map("gateway_fee_minor")
+  platformFeeMinor    BigInt    @map("platform_fee_minor")
+  totalMinor          BigInt    @map("total_minor")
+  organizerShareMinor BigInt    @map("organizer_share_minor")
+  // pending, paid, expired or paid_no_place.
+  status              String    @default("pending")
+  expiresAt           DateTime  @map("expires_at") @db.Timestamptz
+  paymentSessionId    String?   @map("payment_session_id")
+  lastAttempt         String?   @map("last_attempt")
+  cfPaymentId         String?   @unique(map: "orders_cf_payment_id_key") @map("cf_payment_id")
+  registrationId      String?   @unique(map: "orders_registration_id_key") @map("registration_id") @db.Uuid
+  paidAt              DateTime? @map("paid_at") @db.Timestamptz
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime  @default(now()) @map("updated_at") @db.Timestamptz
+
+  event        Event          @relation(fields: [eventId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "orders_event_fkey")
+  ticketType   TicketType     @relation(fields: [ticketTypeId, eventId], references: [id, eventId], onDelete: Restrict, onUpdate: NoAction, map: "orders_ticket_fkey")
+  user         User?          @relation(fields: [userId], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "orders_user_fkey")
+  registration Registration?  @relation(fields: [registrationId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "orders_registration_fkey")
+  ledger       LedgerEntry[]
+
+  @@index([eventId, status, expiresAt])
+  @@index([eventId, purchaserEmail])
+  @@index([eventId, createdAt(sort: Desc)])
+  @@index([userId])
+  @@map("orders")
+}
+
+// Each signature-verified Cashfree webhook, once: the key is the SHA-256 of
+// its body, so a retry changes nothing. Not readable by app_user.
+model PaymentEvent {
+  id         String   @id
+  type       String
+  orderId    String?  @map("order_id") @db.Uuid
+  payload    Json
+  receivedAt DateTime @default(now()) @map("received_at") @db.Timestamptz
+
+  @@index([orderId])
+  @@map("payment_events")
+}
+
+// Money movement, append-only (a trigger refuses changes). Each paid order
+// writes rows that sum to zero: cashfree_receivable, gateway_fee,
+// platform_fee and organizer_payable.
+model LedgerEntry {
+  id          BigInt   @id @default(autoincrement())
+  orderId     String   @map("order_id") @db.Uuid
+  eventId     String   @map("event_id") @db.Uuid
+  account     String
+  amountMinor BigInt   @map("amount_minor")
+  currency    String
+  at          DateTime @default(now()) @db.Timestamptz
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "ledger_entries_order_fkey")
+
+  @@index([orderId])
+  @@index([eventId, at])
+  @@map("ledger_entries")
 }

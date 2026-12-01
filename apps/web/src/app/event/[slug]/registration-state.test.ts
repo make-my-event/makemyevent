@@ -95,3 +95,14 @@ test("full tickets say whether a waiting list is kept", () => {
 		{ kind: "full", waitlist: true },
 	);
 });
+
+test("a paid ticket opens once payments are on, with no waiting list", () => {
+	const paid = { ...free, priceMinor: "50000", waitlistEnabled: true };
+	const taken = { total: 0, ticket: 0 };
+	assert.equal(ticketState(paid, open, taken).kind, "paid");
+	assert.equal(ticketState(paid, open, taken, true).kind, "available");
+	assert.deepEqual(
+		ticketState({ ...paid, capacity: 2 }, open, { total: 2, ticket: 2 }, true),
+		{ kind: "full", waitlist: false },
+	);
+});

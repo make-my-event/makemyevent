@@ -24,7 +24,7 @@ import { phoneDigits } from "./phone.ts";
 export const GUEST_PAGE_SIZE = 50;
 
 export type CheckedFilter = "all" | "in" | "out";
-export type SourceFilter = "all" | "self" | "invite" | "bulk";
+export type SourceFilter = "all" | "self" | "invite" | "bulk" | "paid";
 
 export type GuestQuery = {
 	/** What was searched for, trimmed; empty for none. */
@@ -66,7 +66,10 @@ export function readGuestQuery(
 		ticket: UUID.test(ticket) ? ticket.toLowerCase() : null,
 		checked: checked === "in" || checked === "out" ? checked : "all",
 		source:
-			source === "self" || source === "invite" || source === "bulk"
+			source === "self" ||
+			source === "invite" ||
+			source === "bulk" ||
+			source === "paid"
 				? source
 				: "all",
 		cancelled: one(params.cancelled) === "1",

@@ -5,10 +5,12 @@ import { useEffect, useId, useState, useTransition } from "react";
 import {
 	CloseIcon,
 	CopyIcon,
+	EditIcon,
 	MailIcon,
 	QrIcon,
 	RightIcon,
 	TickIcon,
+	TrashIcon,
 	UndoIcon,
 } from "@/components/icons";
 import {
@@ -494,35 +496,39 @@ export function GuestPanel({
 									<>
 										<button
 											type="button"
-											className={styles.secondary}
+											className={`${styles.iconButton} ${styles.tipHost} ${styles.tipStart}`}
 											disabled={pending || shown.status !== "confirmed"}
 											onClick={emailPass}
+											aria-label={mailing ? "Sending pass" : "Send pass"}
+											aria-busy={mailing}
 										>
 											<MailIcon />
-											{mailing
-												? "Sending…"
-												: shown.ticketSentAt
-													? "Email pass again"
-													: "Email pass"}
+											<span className={styles.tip}>
+												{mailing ? "Sending…" : "Send pass"}
+											</span>
 										</button>
 										<button
 											type="button"
-											className={styles.secondary}
+											className={`${styles.iconButton} ${styles.tipHost}`}
+											aria-label="Edit submission"
 											onClick={() => {
 												const guestId = shown.id;
 												ref.current?.close();
 												onEdit(guestId);
 											}}
 										>
-											Edit submission
+											<EditIcon />
+											<span className={styles.tip}>Edit submission</span>
 										</button>
 										<button
 											type="button"
-											className={styles.danger}
+											className={`${styles.iconButton} ${styles.deleteAction} ${styles.tipHost} ${styles.tipEnd}`}
 											disabled={pending}
 											onClick={() => setConfirmCancel(true)}
+											aria-label="Delete submission"
 										>
-											Cancel registration
+											<TrashIcon />
+											<span className={styles.tip}>Delete submission</span>
 										</button>
 									</>
 								)}

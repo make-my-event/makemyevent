@@ -31,6 +31,8 @@ export type PublicTicket = {
 	description: string;
 	/** Minor units, as a string: a bigint doesn't survive the cache. */
 	priceMinor: string;
+	/** A paid ticket's fee: "guest" pays it on top, or the "organizer". */
+	feePaidBy: string;
 	capacity: number | null;
 	waitlistEnabled: boolean;
 	inviteOnly: boolean;
@@ -126,6 +128,7 @@ async function read(
 			name: true,
 			description: true,
 			priceMinor: true,
+			feePaidBy: true,
 			capacity: true,
 			waitlistEnabled: true,
 			inviteOnly: true,
@@ -184,6 +187,7 @@ async function read(
 			name: t.name,
 			description: t.description,
 			priceMinor: t.priceMinor.toString(),
+			feePaidBy: t.feePaidBy,
 			capacity: t.capacity === null ? null : Number(t.capacity),
 			waitlistEnabled: t.waitlistEnabled,
 			inviteOnly: t.inviteOnly,

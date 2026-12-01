@@ -88,6 +88,41 @@ export const LIMITS = {
 		withoutRedis: "local",
 		says: "Too many registrations from here just now.",
 	},
+	/**
+	 * Starting a payment on the event page. Each start reaches Cashfree, so
+	 * it is limited per inbox and per network, like registering. A second
+	 * start for the same email resumes its order rather than making another,
+	 * but still counts here.
+	 */
+	"event.checkout": {
+		rules: [
+			{ by: "email", count: 10, per: HOUR },
+			{ by: "ip", count: 30, per: 10 * MINUTE },
+			{ by: "site", count: 10_000, per: HOUR },
+		],
+		withoutRedis: "local",
+		says: "Too many payments started from here just now.",
+	},
+	/**
+	 * Cashfree's webhooks, before their signature is checked: wide enough for
+	 * any real burst of payments, narrow enough that a flood of forgeries
+	 * can't keep the server busy. A refused one is retried by Cashfree.
+	 */
+	"cashfree.webhook": {
+		rules: [{ by: "ip", count: 1_200, per: 10 * MINUTE }],
+		withoutRedis: "local",
+		says: "Too many webhooks from this network.",
+	},
+	/**
+	 * QStash's scheduled payment checks, before their signature is checked.
+	 * QStash calls from a handful of addresses: wide enough for every open
+	 * order, narrow enough that forgeries can't keep the server busy.
+	 */
+	"payments.sync": {
+		rules: [{ by: "ip", count: 1_200, per: 10 * MINUTE }],
+		withoutRedis: "local",
+		says: "Too many payment checks from this network.",
+	},
 	"event.create": {
 		rules: [
 			{ by: "user", count: 20, per: HOUR },

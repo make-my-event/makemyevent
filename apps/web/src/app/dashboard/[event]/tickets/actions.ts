@@ -48,8 +48,18 @@ function failure(error: unknown): TicketResult | null {
 			field: "capacity",
 			message: "A ticket can't have more places than the whole event.",
 		};
-	if (/ticket_types_free_until_payments/.test(text))
-		return refused("Every ticket is free until payments are available.");
+	if (/paid ticket needs a phone question/.test(text))
+		return {
+			ok: false,
+			field: "price",
+			message: PHONE_NEEDED,
+		};
+	if (/ticket_types_paid_price/.test(text))
+		return {
+			ok: false,
+			field: "price",
+			message: "Enter a price from ₹10 to ₹10,00,000.",
+		};
 	if (/row-level security|permission denied/.test(text)) return refused();
 	if (
 		error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -62,6 +72,9 @@ function failure(error: unknown): TicketResult | null {
 }
 
 const ISO_DAY = (d: Date) => d.toISOString().slice(0, 10);
+
+const PHONE_NEEDED =
+	"A paid ticket needs a required phone question that every guest sees: the payment gateway asks for a mobile number. Add one in Form builder.";
 
 /** A new ticket at the end of the list, ready to be named. */
 export async function createTicket(eventId: string): Promise<TicketResult> {
@@ -119,6 +132,7 @@ export async function saveTicket(
 					event: {
 						select: {
 							capacity: true,
+							currency: true,
 							days: { select: { id: true, day: true } },
 						},
 					},
@@ -142,6 +156,16 @@ export async function saveTicket(
 					message: checked.message,
 				} as const;
 			const v = checked.values;
+			if (
+				v.priceMinor > 0n &&
+				found.event.currency !== null &&
+				found.event.currency !== "INR"
+			)
+				return {
+					ok: false,
+					field: "price",
+					message: "Paid tickets are priced in rupees (INR) for now.",
+				} as const;
 			const { count } = await tx.ticketType.updateMany({
 				where: { id: ticketId, eventId },
 				data: {
@@ -153,6 +177,8 @@ export async function saveTicket(
 					multiDay: v.multiDay,
 					transferable: v.transferable,
 					waitlistEnabled: v.waitlistEnabled,
+					priceMinor: v.priceMinor,
+					feePaidBy: v.feePaidBy,
 				},
 			});
 			if (count === 0) return refused();

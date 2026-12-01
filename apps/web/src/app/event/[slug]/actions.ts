@@ -9,8 +9,12 @@ import {
 } from "@makemyevent/core";
 import type { Person, Tx } from "@makemyevent/db";
 import { z } from "zod";
+import { CashfreeError, cashfreeConfig, createOrder } from "@/lib/cashfree";
 import { asUser, asVisitor } from "@/lib/db";
 import { emailConfigured } from "@/lib/email";
+import { env } from "@/lib/env";
+import { signOrder } from "@/lib/order-token";
+import { scheduleSync } from "@/lib/payment-sync";
 import { emailPass } from "@/lib/pass-mail";
 import { masterKey, signView } from "@/lib/pass-token";
 import { forget } from "@/lib/shared-cache";
@@ -42,8 +46,14 @@ import { verifyTurnstile } from "@/lib/turnstile-verify";
  */
 
 export type RegisterState = {
-	/** exists: the email already had a place; its pass was emailed again. */
-	status: "idle" | "registered" | "waitlisted" | "exists";
+	/**
+	 * exists: the email already had a place; its pass was emailed again.
+	 * paying: a paid ticket's place is held; the page opens Cashfree's
+	 * checkout with `pay`.
+	 */
+	status: "idle" | "registered" | "waitlisted" | "exists" | "paying";
+	/** For paying: Cashfree's session, and its mode. Nothing else. */
+	pay?: { session: string; mode: "sandbox" | "production" };
 	/** Where the pass went. */
 	email?: string;
 	/**
@@ -95,6 +105,13 @@ function refusal(text: string): string | null {
 		[/registration: ticket closed/, "This ticket is closed."],
 		[/registration: invite only/, "This ticket is by invitation only."],
 		[/registration: paid/, "Payments for this ticket open soon."],
+		[/registration: not paid/, TRY_AGAIN],
+		[/registration: no phone/, "Give a mobile number: the payment needs one."],
+		[/registration: currency/, "Payments for this ticket open soon."],
+		[
+			/registration: in progress/,
+			"A payment for this email is already in progress. Finish it, or try again in 20 minutes.",
+		],
 		[/registration: no waitlist/, "This ticket has no waiting list."],
 		[/registration: bad input/, TRY_AGAIN],
 		// Not "blocked": that would tell anyone typing an address whether it is.
@@ -160,7 +177,7 @@ export async function register(
 		// One at a time, on the transaction's one connection.
 		const ticketTypes = await tx.ticketType.findMany({
 			where: { id: parsed.ticketId, eventId },
-			select: { name: true, waitlistEnabled: true },
+			select: { name: true, waitlistEnabled: true, priceMinor: true },
 		});
 		const formFields = await tx.formField.findMany({
 			where: { eventId, archivedAt: null },
@@ -206,7 +223,10 @@ export async function register(
 			at,
 		};
 
-	const slow = await limited("event.register", { email: submission.email });
+	const paid = ticket.priceMinor > 0n;
+	const slow = await limited(paid ? "event.checkout" : "event.register", {
+		email: submission.email,
+	});
 	if (slow) return { status: "idle", error: slow.message, at };
 
 	// Signed in: the place becomes theirs if the account's email is this one
@@ -218,6 +238,26 @@ export async function register(
 		value: row.value,
 		other_text: row.otherText,
 	}));
+
+	if (paid) {
+		if (parsed.waitlist)
+			return {
+				status: "idle",
+				error: "This ticket has no waiting list.",
+				at,
+			};
+		return startCheckout({
+			event,
+			ticketId: parsed.ticketId,
+			ticketName: ticket.name,
+			name: submission.name,
+			email: submission.email,
+			answers,
+			person,
+			owner: user?.email?.toLowerCase() === submission.email,
+			at,
+		});
+	}
 
 	let result: Registered;
 	try {
@@ -299,4 +339,177 @@ export async function register(
 		return { status, mailFailed: true, ...done };
 	}
 	return { status, ...done };
+}
+
+type CheckoutRow = {
+	order_id: string | null;
+	outcome: "created" | "resumed" | "exists";
+	total_minor: bigint | null;
+	currency: string | null;
+	purchaser_phone: string | null;
+	expires_at: Date | null;
+	payment_session_id: string | null;
+	registration_id: string | null;
+	ticket_code: string | null;
+	send_pass: boolean;
+};
+
+const PAYMENT_DOWN =
+	"Payment can't be started just now. Try again in a few minutes.";
+
+/** Cashfree's own expiry: four minutes inside the hold, so a payment it
+ * accepts always lands while the place is still held. */
+const GATEWAY_MARGIN_MS = 4 * 60 * 1000;
+
+/**
+ * A paid ticket: holds the place (app.begin_checkout, which works out what
+ * is owed from the ticket itself), makes the order with Cashfree, and hands
+ * the page Cashfree's session to open. Nothing here confirms a payment:
+ * only Cashfree's own record does, read by lib/settle-order.ts.
+ */
+async function startCheckout(input: {
+	event: {
+		id: string;
+		title: string;
+		startsAt: Date | null;
+		timeZone: string | null;
+		format: string;
+		venueName: string | null;
+		venueAddress: string | null;
+		ticketKeyVersion: number;
+	};
+	ticketId: string;
+	ticketName: string;
+	name: string;
+	email: string;
+	answers: { field_id: string; value: unknown; other_text: string | null }[];
+	person: Person | null;
+	owner: boolean;
+	at: number;
+}): Promise<RegisterState> {
+	const { event, at } = input;
+	let mode: "sandbox" | "production";
+	try {
+		const config = cashfreeConfig();
+		if (!config)
+			return {
+				status: "idle",
+				error: "Payments for this ticket open soon.",
+				at,
+			};
+		mode = config.mode;
+	} catch (error) {
+		console.error(
+			JSON.stringify({
+				event: "checkout.misconfigured",
+				detail: error instanceof Error ? error.message : "",
+			}),
+		);
+		return { status: "idle", error: PAYMENT_DOWN, at };
+	}
+	const master = masterKey();
+	if (!master) {
+		console.error(JSON.stringify({ event: "checkout.no_signing_key" }));
+		return { status: "idle", error: PAYMENT_DOWN, at };
+	}
+
+	let row: CheckoutRow;
+	try {
+		const begin = (tx: Tx) =>
+			tx.$queryRaw<CheckoutRow[]>`
+				SELECT * FROM app.begin_checkout(
+					${event.id}::uuid, ${input.ticketId}::uuid,
+					${input.name}, ${input.email},
+					${JSON.stringify(input.answers)}::jsonb
+				)`;
+		const rows = await (input.person
+			? asUser(input.person, begin)
+			: asVisitor(begin));
+		const first = rows[0];
+		if (!first) return { status: "idle", error: TRY_AGAIN, at };
+		row = first;
+	} catch (error) {
+		const text = error instanceof Error ? error.message : "";
+		if (/event full|ticket full/.test(text))
+			return {
+				status: "idle",
+				error:
+					"Every place is taken or being paid for right now. If someone doesn't finish paying, a place opens again within 20 minutes.",
+				at,
+			};
+		const words = refusal(text);
+		if (words) return { status: "idle", error: words, at };
+		throw error;
+	}
+
+	if (row.outcome === "exists") {
+		// The same as a free ticket's: the pass goes to the inbox, never here.
+		const done = {
+			status: "exists" as const,
+			email: input.email,
+			...(input.owner && row.registration_id
+				? { ticketHref: `/dashboard/attending/${row.registration_id}` }
+				: {}),
+			at,
+		};
+		if (!row.send_pass || !row.registration_id || !row.ticket_code) return done;
+		const inbox = await limited("passes.recipient", { email: input.email });
+		if (!emailConfigured() || inbox) return { ...done, mailFailed: true };
+		const sent = await emailPass(master, event, {
+			id: row.registration_id,
+			attendeeName: input.name,
+			attendeeEmail: input.email,
+			ticketCode: row.ticket_code,
+			ticketName: input.ticketName,
+		});
+		return sent.ok ? done : { ...done, mailFailed: true };
+	}
+
+	const orderId = row.order_id;
+	if (!orderId || row.total_minor === null || !row.currency || !row.expires_at)
+		return { status: "idle", error: TRY_AGAIN, at };
+	if (row.payment_session_id)
+		return {
+			status: "paying",
+			pay: { session: row.payment_session_id, mode },
+			at,
+		};
+
+	let session: string;
+	try {
+		session = await createOrder({
+			orderId,
+			totalMinor: row.total_minor,
+			currency: row.currency,
+			name: input.name,
+			email: input.email,
+			phone: row.purchaser_phone ?? "",
+			returnUrl: `${env.appUrl}/orders/${signOrder(master, orderId)}`,
+			expiresAt: new Date(row.expires_at.getTime() - GATEWAY_MARGIN_MS),
+			note: `${event.title} · ${input.ticketName}`,
+		});
+	} catch (error) {
+		console.error(
+			JSON.stringify({
+				event: "checkout.order_failed",
+				order: orderId,
+				code: error instanceof CashfreeError ? error.code : null,
+				status: error instanceof CashfreeError ? error.status : null,
+			}),
+		);
+		// The place goes back at once, rather than in 20 minutes.
+		await asVisitor(
+			(tx) => tx.$executeRaw`SELECT app.release_hold(${orderId}::uuid)`,
+		).catch(() => undefined);
+		return { status: "idle", error: PAYMENT_DOWN, at };
+	}
+	await asVisitor(
+		(tx) =>
+			tx.$executeRaw`SELECT app.attach_payment_session(${orderId}::uuid, ${session})`,
+	);
+	// The safety net, for a guest who never comes back and a webhook that
+	// never arrives: checks of Cashfree's record over the next hour and a
+	// half. Never holds up the guest: it can't throw.
+	await scheduleSync(orderId, 1);
+	return { status: "paying", pay: { session, mode }, at };
 }

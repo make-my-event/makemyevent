@@ -1,10 +1,11 @@
-import { PLATFORMS } from "@makemyevent/core";
+import { feeFor, formatRupees, PLATFORMS } from "@makemyevent/core";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LinkKindIcon } from "@/app/dashboard/[event]/edit/link-icons";
 import backdrop from "@/app/dashboard/backdrop.module.css";
 import { Brand } from "@/components/brand";
+import { cashfreeMode } from "@/lib/cashfree";
 import { env } from "@/lib/env";
 import { posterShape } from "@/lib/poster-shape";
 import {
@@ -155,6 +156,36 @@ function money(priceMinor: string, currency: string | null): string {
 const priceText = (priceMinor: string, currency: string | null) =>
 	priceMinor === "0" ? "Free" : money(priceMinor, currency);
 
+/** Whether paid tickets can be bought here: Cashfree set up, and rightly. */
+function paymentsOn(): boolean {
+	try {
+		return cashfreeMode() !== null;
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * A paid ticket's sums, from its price and who pays the fee (feeFor in
+ * packages/core). Only shown: checkout works them out again in the
+ * database, and those are the ones charged.
+ */
+function payOf(
+	t: PublicEvent["tickets"][number],
+	currency: string | null,
+): CardTicket["pay"] {
+	if (t.priceMinor === "0" || (currency ?? "INR") !== "INR") return null;
+	const fee = feeFor(
+		BigInt(t.priceMinor),
+		t.feePaidBy === "organizer" ? "organizer" : "guest",
+	);
+	return {
+		price: formatRupees(fee.price),
+		fee: t.feePaidBy === "organizer" ? null : formatRupees(fee.fee),
+		total: formatRupees(fee.total),
+	};
+}
+
 /** Beside "Register": "Free", "₹500", or "From ₹200" when tickets differ. */
 function priceSummary(event: PublicEvent): string {
 	const prices = [...new Set(event.tickets.map((t) => t.priceMinor))];
@@ -184,16 +215,26 @@ export default async function EventPage({ params }: Props) {
 		: await placesTaken(event.id);
 
 	const state = eventState(event, now);
-	const tickets: CardTicket[] = event.tickets.map((t) => ({
-		id: t.id,
-		name: t.name,
-		description: t.description,
-		price: priceText(t.priceMinor, event.currency),
-		state: ticketState(t, event, {
-			total: places.total,
-			ticket: places.byTicket[t.id] ?? 0,
-		}),
-	}));
+	const payments = paymentsOn();
+	const tickets: CardTicket[] = event.tickets.map((t) => {
+		const pay = payments ? payOf(t, event.currency) : null;
+		return {
+			id: t.id,
+			name: t.name,
+			description: t.description,
+			// The fee beside the price from the start: never a surprise at Pay.
+			price: pay?.fee
+				? `${pay.price} + ${pay.fee} fee`
+				: priceText(t.priceMinor, event.currency),
+			state: ticketState(
+				t,
+				event,
+				{ total: places.total, ticket: places.byTicket[t.id] ?? 0 },
+				payments,
+			),
+			pay,
+		};
+	});
 	const when = event.startsAt
 		? eventWhen(event.startsAt, event.endsAt, event.timeZone, now)
 		: null;

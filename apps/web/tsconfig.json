@@ -1,6 +1,11 @@
 {
 	"extends": "../../tsconfig.base.json",
-	"include": [".next/types/**/*.ts", "src", ".next-quality/types/**/*.ts"],
+	"include": [
+		".next-quality/types/**/*.ts",
+		".next/types/**/*.ts",
+		"src",
+		".next-prodcheck/types/**/*.ts"
+	],
 	"compilerOptions": {
 		"allowJs": true,
 		"noEmit": true,

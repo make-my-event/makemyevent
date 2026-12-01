@@ -1,5 +1,6 @@
 import "server-only";
 import {
+	asPayments as runAsPayments,
 	asUser as runAsUser,
 	createClient,
 	type Limits,
@@ -64,4 +65,17 @@ export function asVisitor<T>(
 	limits?: Limits,
 ): Promise<T> {
 	return runAsUser(database(), null, work, limits);
+}
+
+/**
+ * Runs `work` as the payments role: for recording a verified Cashfree
+ * webhook, and for settling an order with what Cashfree's own API answered
+ * (lib/settle-order.ts). Nothing a visitor or a signed-in person sends is
+ * ever written through it.
+ */
+export function asPayments<T>(
+	work: (tx: Tx) => Promise<T>,
+	limits?: Limits,
+): Promise<T> {
+	return runAsPayments(database(), work, limits);
 }

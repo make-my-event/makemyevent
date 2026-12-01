@@ -1,12 +1,15 @@
 "use client";
 
 import {
+	feeFor,
+	formatRupees,
 	type PassDesign,
 	type PassValues,
 	renderPass,
 	SAMPLE_CODE,
 	TICKET_DESCRIPTION_MAX,
 	TICKET_NAME_MAX,
+	rupeesToMinor,
 	type TicketField,
 	type TicketInput,
 	ticketStatus,
@@ -53,7 +56,29 @@ export type TicketRow = {
 	days: string[];
 	/** Its pass design, or the default. */
 	design: PassDesign;
+	/** In paise, as text; "0" is free. */
+	priceMinor: string;
+	/** Paid: the guest pays the fee on top, or the organizer absorbs it. */
+	feeOnGuest: boolean;
 };
+
+/** What selling a paid ticket needs, known to the page. */
+export type Payments = {
+	/** The form has a required phone question every guest sees. */
+	phoneReady: boolean;
+	/** Form builder, to add one. */
+	formHref: string;
+};
+
+/** Paise as the price field shows it: "500", "499.50". */
+function priceText(minor: string): string {
+	const paise = BigInt(minor);
+	if (paise === 0n) return "";
+	const fraction = paise % 100n;
+	return fraction === 0n
+		? (paise / 100n).toString()
+		: `${paise / 100n}.${fraction.toString().padStart(2, "0")}`;
+}
 
 /** What every pass preview shares: the event's words, a sample guest, and where each ticket's design editor is. */
 export type PassDetails = {
@@ -98,6 +123,9 @@ function inputOf(t: TicketRow): TicketInput {
 		days: t.days,
 		transferable: t.transferable,
 		waitlist: t.waitlist,
+		paid: t.priceMinor !== "0",
+		price: priceText(t.priceMinor),
+		feeOnGuest: t.feeOnGuest,
 	};
 }
 
@@ -129,6 +157,7 @@ export function TicketsView({
 	checkedIn,
 	checkedInToday,
 	capacityHref,
+	payments,
 	pass,
 	tickets,
 }: {
@@ -138,6 +167,7 @@ export function TicketsView({
 	checkedIn: number;
 	checkedInToday: boolean;
 	capacityHref: string;
+	payments: Payments;
 	pass: PassDetails;
 	tickets: TicketRow[];
 }) {
@@ -378,7 +408,11 @@ export function TicketsView({
 											</span>
 										) : null}
 										<span className={styles.tags}>
-											<span className={styles.tag}>Free</span>
+											<span className={styles.tag}>
+												{ticket.priceMinor === "0"
+													? "Free"
+													: formatRupees(BigInt(ticket.priceMinor))}
+											</span>
 											{ticket.inviteOnly ? (
 												<span className={styles.tag}>Invite only</span>
 											) : null}
@@ -407,6 +441,7 @@ export function TicketsView({
 							eventCapacity={eventCapacity}
 							eventDays={eventDays}
 							pass={pass}
+							payments={payments}
 							onDirty={(dirty) => {
 								dirtyRef.current = dirty;
 								if (!dirty) setNotice(null);
@@ -431,6 +466,7 @@ function TicketEditor({
 	eventCapacity,
 	eventDays,
 	pass,
+	payments,
 	onDirty,
 	onDeleted,
 }: {
@@ -440,6 +476,7 @@ function TicketEditor({
 	eventCapacity: number | null;
 	eventDays: string[];
 	pass: PassDetails;
+	payments: Payments;
 	onDirty: (dirty: boolean) => void;
 	onDeleted: () => void;
 }) {
@@ -598,12 +635,29 @@ function TicketEditor({
 					<legend className={styles.srOnly}>Rules</legend>
 					<SwitchRow
 						label="Paid"
-						hint="soon"
-						description="Free for now. Paid tickets come with payments."
-						checked={false}
-						disabled
-						onChange={() => {}}
-					/>
+						hint={draft.paid ? undefined : "free"}
+						description={
+							draft.paid
+								? "Guests pay for this ticket at registration."
+								: "Off: this ticket is free."
+						}
+						checked={draft.paid}
+						onChange={(paid) => set({ paid })}
+					>
+						{draft.paid ? (
+							<PaidFields
+								id={id}
+								price={draft.price}
+								feeOnGuest={draft.feeOnGuest}
+								payments={payments}
+								invalid={invalid("price")}
+								describedBy={describe("price")}
+								error={fieldError("price")}
+								onPrice={(price) => set({ price })}
+								onFeeOnGuest={(feeOnGuest) => set({ feeOnGuest })}
+							/>
+						) : null}
+					</SwitchRow>
 					<SwitchRow
 						label="Limit places"
 						hint={
@@ -941,6 +995,126 @@ function NumberField({
 					{hint}
 				</p>
 			) : null}
+		</div>
+	);
+}
+
+/**
+ * Under Paid: the price, then two choices. Collect GST is not built yet.
+ * Include platform fee: on, the guest pays it on top; off, it comes out of
+ * the organizer's share. Its two parts and what each side ends up with
+ * follow the price as it is typed (packages/core feeFor; the database works
+ * the same sums out when a guest checks out, and those are the ones
+ * charged).
+ *
+ *   Price (₹)                                   [   500 ]
+ *   Collect GST  Soon                                 ( )
+ *   Include platform fee                              (•)
+ *     Gateway fee (2.36%)                         ₹11.80
+ *     Platform fee (0.64% + ₹5)                    ₹8.20
+ *     Guest pays                                    ₹520
+ *     You receive                                   ₹500
+ */
+function PaidFields({
+	id,
+	price,
+	feeOnGuest,
+	payments,
+	invalid,
+	describedBy,
+	error,
+	onPrice,
+	onFeeOnGuest,
+}: {
+	id: string;
+	price: string;
+	feeOnGuest: boolean;
+	payments: Payments;
+	invalid: true | undefined;
+	describedBy: string | undefined;
+	error: React.ReactNode;
+	onPrice: (price: string) => void;
+	onFeeOnGuest: (value: boolean) => void;
+}) {
+	const typed = rupeesToMinor(price);
+	const fee =
+		typed !== null && typed >= 1_000n
+			? feeFor(typed, feeOnGuest ? "guest" : "organizer")
+			: null;
+	const shown = (minor: bigint | undefined) =>
+		minor === undefined ? "–" : formatRupees(minor);
+	return (
+		<div className={styles.paid}>
+			<div className={styles.numberRow}>
+				<label className={styles.numberLabel} htmlFor={`${id}price`}>
+					Price (₹)
+				</label>
+				<input
+					id={`${id}price`}
+					className={`${styles.input} ${styles.number}`}
+					inputMode="decimal"
+					autoComplete="off"
+					placeholder="500"
+					value={price}
+					maxLength={12}
+					onChange={(e) => onPrice(e.target.value.replace(/[^\d.,]/g, ""))}
+					aria-invalid={invalid}
+					aria-describedby={[describedBy, `${id}priceHint`]
+						.filter(Boolean)
+						.join(" ")}
+				/>
+				<p className={styles.hint} id={`${id}priceHint`}>
+					₹10 or more.
+				</p>
+			</div>
+			{error}
+			{payments.phoneReady ? null : (
+				<p className={styles.hint}>
+					Guests need to give a mobile number to pay.{" "}
+					<Link className={styles.inlineLink} href={payments.formHref}>
+						Add a required phone question
+					</Link>{" "}
+					that every guest sees, then save this ticket.
+				</p>
+			)}
+			<div className={styles.subRules}>
+				<SwitchRow
+					label="Collect GST"
+					description="Adding your own GST to the ticket price is coming soon."
+					checked={false}
+					soon
+					onChange={() => {}}
+				/>
+				<SwitchRow
+					label="Include platform fee"
+					description={
+						feeOnGuest
+							? "On: guests pay the platform fee on top of the price."
+							: "Off: the platform fee comes out of what you receive."
+					}
+					checked={feeOnGuest}
+					onChange={onFeeOnGuest}
+				>
+					<dl className={styles.feeLines} aria-live="polite">
+						<div className={styles.feeLine}>
+							<dt>Gateway fee (2.36%)</dt>
+							<dd>{shown(fee?.gateway)}</dd>
+						</div>
+						<div className={styles.feeLine}>
+							<dt>Platform fee (0.64% + ₹5)</dt>
+							<dd>{shown(fee?.platform)}</dd>
+						</div>
+						<div className={`${styles.feeLine} ${styles.feeTotal}`}>
+							<dt>Guest pays</dt>
+							<dd>{shown(fee?.total)}</dd>
+						</div>
+						<div className={`${styles.feeLine} ${styles.feeTotal}`}>
+							<dt>You receive</dt>
+							<dd>{shown(fee?.organizerShare)}</dd>
+						</div>
+					</dl>
+				</SwitchRow>
+			</div>
 		</div>
 	);
 }

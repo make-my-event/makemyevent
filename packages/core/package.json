@@ -12,6 +12,7 @@
 		"zod": "4.6.7"
 	},
 	"exports": {
-		".": "./src/index.ts"
+		".": "./src/index.ts",
+		"./fees": "./src/fees.ts"
 	}
 }

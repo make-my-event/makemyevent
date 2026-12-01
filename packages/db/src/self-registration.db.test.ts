@@ -225,17 +225,13 @@ test("each closed state refuses", { skip }, async () => {
 	);
 });
 
-test("a paid ticket is refused, once prices exist", { skip }, async () => {
-	// Every ticket is free until payments exist (ticket_types_free_until_
-	// payments). This lifts that rule for one transaction, rolled back, to
-	// show the function refuses a price on its own.
+test("a paid ticket goes through checkout", { skip }, async () => {
+	// Rolled back before commit, where a paid ticket's phone-question rule
+	// is checked: only register_self's own refusal is under test here.
 	const e = await event();
 	const c = await pool.connect();
 	try {
 		await c.query("BEGIN");
-		await c.query(
-			"ALTER TABLE ticket_types DROP CONSTRAINT ticket_types_free_until_payments",
-		);
 		await c.query("UPDATE ticket_types SET price_minor = 50000 WHERE id = $1", [
 			e.ticket,
 		]);

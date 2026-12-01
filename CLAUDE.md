@@ -9,7 +9,7 @@ Phases narrow **scope**, never **quality**. Nothing ships as a temporary shortcu
 ## Security gates (enforced in CI and review)
 
 - Card data never touches our servers. Cashfree hosted checkout / Drop-in only (PCI SAQ-A).
-- Every money-affecting write: idempotency key + single DB transaction + confirmed only by a signature-verified Cashfree webhook. Never by client callback or redirect.
+- Every money-affecting write: idempotency key + single DB transaction + confirmed only by Cashfree's server-side record: a signature-verified webhook, or our server's authenticated Get Order / Get Payments check for the exact amount and currency. Never by anything the browser sends, a client callback or a redirect. The webhook, the return page and a scheduled sync all call one idempotent settle step (Stripe's and Juspay Hyperswitch's pattern).
 - Webhook events deduplicated via `payment_events(id UNIQUE)`.
 - Postgres RLS on every tenant-scoped table. User traffic runs under a per-request role, never a superuser/service connection.
 - The session is verified once per request, in the middleware. It hands the display name to the render through a request header the middleware always rewrites, so a browser cannot supply one. Anything that gates access calls `getCurrentUser` instead, which verifies and is wrapped in `cache()`.

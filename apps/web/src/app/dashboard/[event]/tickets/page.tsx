@@ -47,6 +47,8 @@ export default async function TicketsPage({ params }: Props) {
 						multiDay: true,
 						transferable: true,
 						registeredCount: true,
+						priceMinor: true,
+						feePaidBy: true,
 						days: { select: { eventDay: { select: { day: true } } } },
 						designs: { select: { base: true, accent: true, layers: true } },
 					},
@@ -67,7 +69,17 @@ export default async function TicketsPage({ params }: Props) {
 				_count: { _all: true },
 			}),
 		]);
-		return { full, checkedIn, today: Boolean(day), waiting };
+		// Whether a paid ticket can be sold: the payment gateway needs a
+		// mobile number, from a required phone question every guest sees.
+		const phone = await tx.$queryRaw<{ id: string | null }[]>`
+			SELECT app.checkout_phone_field(${event.id}::uuid)::text AS id`;
+		return {
+			full,
+			checkedIn,
+			today: Boolean(day),
+			waiting,
+			phoneReady: Boolean(phone[0]?.id),
+		};
 	});
 
 	const waiting = new Map(
@@ -87,6 +99,8 @@ export default async function TicketsPage({ params }: Props) {
 		registered: Number(t.registeredCount),
 		waiting: waiting.get(t.id) ?? 0,
 		days: t.days.map((d) => ISO_DAY(d.eventDay.day)).sort(),
+		priceMinor: t.priceMinor.toString(),
+		feeOnGuest: t.feePaidBy === "guest",
 		design: designOf(t.designs[0]),
 	}));
 
@@ -102,6 +116,10 @@ export default async function TicketsPage({ params }: Props) {
 				checkedIn={data.checkedIn}
 				checkedInToday={data.today}
 				capacityHref={`/dashboard/${encodeURIComponent(event.slug)}/edit#capacity`}
+				payments={{
+					phoneReady: data.phoneReady,
+					formHref: `/dashboard/${encodeURIComponent(event.slug)}/form-builder`,
+				}}
 				pass={{
 					values: {
 						...eventPassValues({ ...event, ...data.full }),

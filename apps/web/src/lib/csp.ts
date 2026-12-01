@@ -7,6 +7,22 @@ const MAP_TILES = "https://tiles.openfreemap.org";
 const isProduction = process.env.NODE_ENV === "production";
 
 /**
+ * Cashfree's hosts, for the mode this server is set to only (CASHFREE_ENV,
+ * see lib/cashfree.ts): the SDK reaches them, and Redirect Checkout leaves
+ * for them. Its script, sdk.cashfree.com, needs no allowance: our own code
+ * loads it, which strict-dynamic covers; but it frames its own pages, so
+ * they are allowed as frames too. Empty when payments are off.
+ */
+function cashfreeHosts(): string {
+	const mode = process.env.CASHFREE_ENV;
+	if (mode === "sandbox")
+		return " https://sdk.cashfree.com https://sandbox.cashfree.com";
+	if (mode === "production")
+		return " https://sdk.cashfree.com https://api.cashfree.com";
+	return "";
+}
+
+/**
  * Builds the Content-Security-Policy for one request.
  *
  * Every script must carry the request's nonce. That rules out injected
@@ -32,7 +48,7 @@ export function contentSecurityPolicy(nonce: string): string {
 		// The venue map's tiles come from OpenFreeMap.
 		`img-src 'self' data: blob: ${new URL(env.supabaseUrl).origin} ${MAP_TILES}`,
 		"font-src 'self'",
-		`connect-src 'self' ${MAP_TILES}${isProduction ? "" : " ws: http://localhost:*"}`,
+		`connect-src 'self' ${MAP_TILES}${cashfreeHosts()}${isProduction ? "" : " ws: http://localhost:*"}`,
 		// The map draws in a worker it creates from a blob.
 		"worker-src 'self' blob:",
 		"manifest-src 'self'",
@@ -40,13 +56,20 @@ export function contentSecurityPolicy(nonce: string): string {
 		// allowance: strict-dynamic covers what our own scripts load). On every
 		// page, because moving to sign-in inside the site keeps the policy of the
 		// page it started from.
-		`frame-src ${turnstileSiteKey() ? TURNSTILE_ORIGIN : "'none'"}`,
+		// And Cashfree's, whose checkout script frames its own pages even
+		// when it then leaves for them (Redirect Checkout).
+		`frame-src ${
+			[turnstileSiteKey() ? TURNSTILE_ORIGIN : "", cashfreeHosts().trim()]
+				.filter(Boolean)
+				.join(" ") || "'none'"
+		}`,
 		// Nothing may embed us: clickjacking is impossible.
 		"frame-ancestors 'none'",
 		"object-src 'none'",
 		// Forms may only post back to this site. Sign-in posts to our own server
 		// actions, which then redirect onward to Google.
-		"form-action 'self'",
+		// Paying leaves for Cashfree's own page.
+		`form-action 'self'${cashfreeHosts()}`,
 		// A stolen page cannot rewrite relative URLs to point somewhere else.
 		"base-uri 'none'",
 		...(isProduction ? ["upgrade-insecure-requests"] : []),

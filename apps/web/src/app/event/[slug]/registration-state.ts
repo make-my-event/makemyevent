@@ -20,6 +20,7 @@ export type TicketState =
 	| { kind: "full"; waitlist: boolean }
 	| { kind: "closed" }
 	| { kind: "invite_only" }
+	/** Paid, but payments aren't set up on this server. */
 	| { kind: "paid" };
 
 export type StateFacts = {
@@ -63,15 +64,18 @@ export function ticketState(
 	ticket: TicketFacts,
 	event: Pick<StateFacts, "capacity">,
 	taken: { total: number; ticket: number },
+	paymentsOn = false,
 ): TicketState {
 	if (ticket.closed) return { kind: "closed" };
 	if (ticket.inviteOnly) return { kind: "invite_only" };
-	if (ticket.priceMinor !== "0") return { kind: "paid" };
+	const paid = ticket.priceMinor !== "0";
+	if (paid && !paymentsOn) return { kind: "paid" };
 	const left = [
 		ticket.capacity === null ? null : ticket.capacity - taken.ticket,
 		event.capacity === null ? null : event.capacity - taken.total,
 	].filter((n): n is number => n !== null);
 	if (left.some((n) => n <= 0))
-		return { kind: "full", waitlist: ticket.waitlistEnabled };
+		// A paid ticket has no waiting list: a place would need paying for.
+		return { kind: "full", waitlist: ticket.waitlistEnabled && !paid };
 	return { kind: "available" };
 }

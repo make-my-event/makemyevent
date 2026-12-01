@@ -1,4 +1,10 @@
 import { z } from "zod";
+import {
+	type FeePaidBy,
+	PAID_PRICE_MAX_MINOR,
+	PAID_PRICE_MIN_MINOR,
+	rupeesToMinor,
+} from "./fees.ts";
 
 /**
  * A ticket's settings as the Tickets section edits them, checked the same
@@ -25,6 +31,10 @@ export const ticketInput = z.object({
 	days: z.array(z.string()).max(400),
 	transferable: z.boolean(),
 	waitlist: z.boolean(),
+	/** Paid: the price in rupees as typed, and whether the guest pays the fee. */
+	paid: z.boolean(),
+	price: z.string().max(20),
+	feeOnGuest: z.boolean(),
 });
 export type TicketInput = z.infer<typeof ticketInput>;
 
@@ -33,7 +43,8 @@ export type TicketField =
 	| "description"
 	| "capacity"
 	| "maxPerPerson"
-	| "days";
+	| "days"
+	| "price";
 
 export type TicketValues = {
 	name: string;
@@ -46,6 +57,9 @@ export type TicketValues = {
 	days: string[];
 	transferable: boolean;
 	waitlistEnabled: boolean;
+	/** In paise; 0 is free. */
+	priceMinor: bigint;
+	feePaidBy: FeePaidBy;
 };
 
 type Checked =
@@ -116,6 +130,18 @@ export function checkTicket(
 			return fail("maxPerPerson", `Enter a number from 1 to ${most}.`);
 	}
 
+	let priceMinor = 0n;
+	if (input.paid) {
+		const typed = rupeesToMinor(input.price);
+		if (
+			typed === null ||
+			typed < PAID_PRICE_MIN_MINOR ||
+			typed > PAID_PRICE_MAX_MINOR
+		)
+			return fail("price", "Enter a price from ₹10 to ₹10,00,000.");
+		priceMinor = typed;
+	}
+
 	const known = new Set(context.eventDays);
 	const days = [...new Set(input.days)].sort();
 	if (input.multiDay && days.some((day) => !known.has(day)))
@@ -135,6 +161,8 @@ export function checkTicket(
 				input.multiDay && days.length < context.eventDays.length ? days : [],
 			transferable: input.transferable,
 			waitlistEnabled: input.waitlist,
+			priceMinor,
+			feePaidBy: input.feeOnGuest ? "guest" : "organizer",
 		},
 	};
 }
