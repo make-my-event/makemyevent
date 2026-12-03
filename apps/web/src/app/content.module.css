@@ -164,24 +164,11 @@
 }
 
 .btn {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
+	composes: button from "../components/ui/ui.module.css";
 	gap: var(--space-xs);
-	min-height: var(--control);
-	padding-inline: var(--space-m);
-	border: 1px solid transparent;
-	border-radius: var(--radius-s);
 	font-size: var(--text-body);
-	font-weight: 500;
 	line-height: 1.5;
 	white-space: nowrap;
-	cursor: pointer;
-	touch-action: manipulation;
-	transition:
-		background-color var(--motion),
-		border-color var(--motion),
-		color var(--motion);
 }
 
 .btnPrimary {

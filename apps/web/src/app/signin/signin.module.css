@@ -285,24 +285,13 @@
    Buttons
    --------------------------------------------------------------- */
 .btn {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
+	composes: button from "../../components/ui/ui.module.css";
 	gap: var(--space-xs);
-	min-height: var(--control);
 	width: 100%;
 	padding: 0 var(--space-s);
-	font-weight: 500;
 	font-size: var(--text-body);
 	line-height: 1.5;
 	text-align: center;
-	border: 1px solid transparent;
-	border-radius: var(--radius-s);
-	cursor: pointer;
-	transition:
-		background-color var(--motion),
-		border-color var(--motion),
-		color var(--motion);
 }
 
 .btnPrimary {

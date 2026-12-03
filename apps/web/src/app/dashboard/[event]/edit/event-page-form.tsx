@@ -73,6 +73,7 @@ const same = (a: Values, b: Values) =>
 	a.format === b.format &&
 	a.venueAddress.trim() === b.venueAddress.trim() &&
 	a.venueName.trim() === b.venueName.trim() &&
+	a.venueCity === b.venueCity &&
 	a.lat === b.lat &&
 	a.lng === b.lng &&
 	a.onlineUrl.trim() === b.onlineUrl.trim() &&

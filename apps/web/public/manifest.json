@@ -1,7 +1,7 @@
 {
 	"name": "MakeMyEvent",
 	"short_name": "MakeMyEvent",
-	"description": "Open-source event management and ticketing platform for tech communities, meetups, hackathons, and open-source clubs.",
+	"description": "Event pages, registration, QR passes and check-in for colleges, clubs and independent organisers.",
 	"start_url": "/",
 	"display": "standalone",
 	"background_color": "#F7F6F2",

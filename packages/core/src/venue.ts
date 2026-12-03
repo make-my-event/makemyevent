@@ -23,6 +23,8 @@ export type VenueInput = {
 	format: string;
 	venueAddress: string;
 	venueName: string;
+	/** The town or city the address search named; empty when typed by hand. */
+	venueCity?: string;
 	lat: number | null;
 	lng: number | null;
 	onlineUrl: string;
@@ -31,6 +33,7 @@ export type VenueValues = {
 	format: EventFormat;
 	venueAddress: string | null;
 	venueName: string | null;
+	venueCity: string | null;
 	venueLat: number | null;
 	venueLng: number | null;
 	onlineUrl: string | null;
@@ -66,6 +69,12 @@ export function checkVenue(
 			field: "venueName",
 			message: "Keep the name under 200 characters.",
 		};
+
+	// Filled by the address search, not typed, so it is tidied rather than
+	// refused, and kept only with the address it came from.
+	const venueCity = venueAddress
+		? (input.venueCity ?? "").replace(/\s+/g, " ").trim().slice(0, 100)
+		: "";
 
 	let lat = inPerson ? input.lat : null;
 	let lng = inPerson ? input.lng : null;
@@ -107,6 +116,7 @@ export function checkVenue(
 			format,
 			venueAddress: venueAddress || null,
 			venueName: venueName || null,
+			venueCity: venueCity || null,
 			venueLat: lat,
 			venueLng: lng,
 			onlineUrl,

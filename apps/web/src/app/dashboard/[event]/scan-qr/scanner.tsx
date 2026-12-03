@@ -35,6 +35,7 @@ import { ago, clock } from "./door-time";
 import { makeReader, type Reader } from "./qr-reader";
 import styles from "./scanner.module.css";
 import { TypeCode } from "./type-code";
+import { useOnline } from "@/components/ui/use-online";
 
 /** How long each answer holds the camera before it reads again. */
 const HOLD_MS: Record<ScanKind, number> = {
@@ -135,7 +136,7 @@ export function Scanner({
 	const [picking, setPicking] = useState<"start" | "change" | null>(null);
 	const [setting, setSetting] = useState(false);
 	const [torch, setTorch] = useState<boolean | null>(null);
-	const [online, setOnline] = useState(true);
+	const online = useOnline();
 	const [version, setVersion] = useState(0);
 	const [adding, setAdding] = useState(false);
 	const [undoing, setUndoing] = useState(false);
@@ -185,17 +186,6 @@ export function Scanner({
 		});
 		return true;
 	}
-
-	useEffect(() => {
-		const update = () => setOnline(navigator.onLine);
-		update();
-		window.addEventListener("online", update);
-		window.addEventListener("offline", update);
-		return () => {
-			window.removeEventListener("online", update);
-			window.removeEventListener("offline", update);
-		};
-	}, []);
 
 	const refreshCount = useCallback(async () => {
 		if (document.visibilityState !== "visible" || !navigator.onLine) return;

@@ -5,15 +5,7 @@ import { useId } from "react";
 import { useDisclosure } from "@/components/use-disclosure";
 import styles from "./create-event.module.css";
 import type { Workspace } from "./types";
-
-/** Up to two initials: first and last words. */
-function initials(name: string): string {
-	const words = name.trim().split(/\s+/).filter(Boolean);
-	const first = Array.from(words[0] ?? "?")[0] ?? "?";
-	const last =
-		words.length > 1 ? (Array.from(words.at(-1) ?? "")[0] ?? "") : "";
-	return `${first}${last}`.toUpperCase();
-}
+import { initials } from "@/lib/initials";
 
 /**
  * Who hosts the new event: the person themselves, or one of their

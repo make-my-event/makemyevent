@@ -56,12 +56,8 @@ export default function AboutPage() {
 								register.
 							</li>
 							<li>
-								Check-in from any phone, which keeps working when the venue
-								network does not.
-							</li>
-							<li>
-								Certificates of participation for workshops and courses, once
-								the event is over.
+								Check-in from any phone, at one door or several, with no app to
+								install.
 							</li>
 						</ul>
 

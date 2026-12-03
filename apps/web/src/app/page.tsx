@@ -1,4 +1,11 @@
 import Link from "next/link";
+import {
+	graph,
+	JsonLd,
+	ORGANIZATION,
+	SOFTWARE,
+	WEBSITE,
+} from "@/components/json-ld";
 import { QrPattern } from "@/components/qr-pattern";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -8,13 +15,16 @@ import { CheckInDemo } from "./_landing/check-in-demo";
 import { CreateCta } from "./_landing/create-cta";
 import { CopyLink } from "./_landing/copy-link";
 import { PassDeck, type SamplePass } from "./_landing/pass-deck";
+import { UpcomingEvents } from "./_landing/upcoming-events";
 import styles from "./landing.module.css";
 
 export const metadata = publicPageMetadata({
 	path: "/",
-	title: { absolute: "MakeMyEvent — event pages, QR passes and certificates" },
+	title: {
+		absolute: "MakeMyEvent — event pages, registration and QR passes",
+	},
 	description:
-		"Free event pages, QR passes and certificates for your community. From the first registration to the last scan at the door.",
+		"Free event pages, registration and QR passes for your community. From the first registration to the last scan at the door.",
 });
 
 const PASSES: SamplePass[] = [
@@ -50,111 +60,14 @@ const PASSES: SamplePass[] = [
 	},
 ];
 
-const COMMUNITIES = [
-	{
-		title: "College festivals",
-		description:
-			"One page for the fest, and a QR pass for everyone who registers.",
-		rows: [
-			{
-				day: "12",
-				month: "Feb",
-				name: "Spandan ’27 cultural fest",
-				where: "Main Quad, Sahyadri College of Arts",
-				count: "4,200",
-				unit: "passes",
-			},
-			{
-				day: "13",
-				month: "Feb",
-				name: "Battle of the Bands",
-				where: "Amphitheatre stage",
-				count: "860",
-				unit: "passes",
-			},
-		],
-	},
-	{
-		title: "Community meetups",
-		description: "Share one link and see who is coming.",
-		rows: [
-			{
-				day: "23",
-				month: "Jan",
-				name: "Pune Design Meetup #41",
-				where: "Baner Co-work Hall",
-				count: "74",
-				unit: "going",
-			},
-		],
-	},
-	{
-		title: "Workshops",
-		description: "Track who registered, then send certificates when it ends.",
-		rows: [
-			{
-				day: "30",
-				month: "Jan",
-				name: "Intro to linocut printing",
-				where: "Studio 4, Kala Ghar",
-				count: "24",
-				unit: "seats",
-			},
-		],
-	},
-	{
-		title: "Conferences",
-		description: "QR check-in keeps the entrance queue moving.",
-		rows: [
-			{
-				day: "06",
-				month: "Mar",
-				name: "State of Frontend 2027",
-				where: "Riverside Convention Hall",
-				count: "650",
-				unit: "passes",
-			},
-		],
-	},
-	{
-		title: "Clubs and interest groups",
-		description: "A shareable page for each event your club runs.",
-		rows: [
-			{
-				day: "07",
-				month: "Feb",
-				name: "Sunday Trail Runners",
-				where: "Vetal Hill, east gate, 6:00 am",
-				count: "38",
-				unit: "going",
-			},
-		],
-	},
-];
-
-function CalendarIcon() {
-	return (
-		<svg
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="1.5"
-			strokeLinecap="round"
-			strokeLinejoin="round"
-			aria-hidden="true"
-		>
-			<rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
-			<path d="M3.5 10h17M8 3v4M16 3v4" />
-		</svg>
-	);
-}
-
 export default function LandingPage() {
 	return (
 		<>
 			<a className={styles.skipLink} href="#main">
 				Skip to content
 			</a>
+
+			<JsonLd data={graph(ORGANIZATION, WEBSITE, SOFTWARE)} />
 
 			<SiteHeader />
 
@@ -168,11 +81,13 @@ export default function LandingPage() {
 								<span>We handle the tickets.</span>
 							</h1>
 							<p className={styles.heroSub}>
-								Free event pages, QR passes and certificates for your community.
+								Free event pages, registration and QR passes for your community.
 							</p>
 							<p className={styles.heroNote}>
-								Everything you need to bring people together, from registration
-								to the final certificate.
+								MakeMyEvent is an event registration and ticketing platform for
+								colleges, clubs and independent organisers: an event page, your
+								own registration form, free or paid tickets, a QR pass for every
+								guest and check-in from any phone.
 							</p>
 							<div className={styles.ctaRow}>
 								<CreateCta
@@ -210,6 +125,9 @@ export default function LandingPage() {
 					</div>
 				</section>
 
+				{/* Real events, for whoever came to find one */}
+				<UpcomingEvents />
+
 				{/* Features */}
 				<section className={styles.section} id="features">
 					<div className={styles.inner}>
@@ -218,8 +136,8 @@ export default function LandingPage() {
 								Everything your event needs. In one place.
 							</h2>
 							<p className={styles.lede}>
-								From the first registration to the final certificate, manage the
-								whole event journey without juggling several tools.
+								From the first registration to the last scan at the door, manage
+								the whole event journey without juggling several tools.
 							</p>
 						</div>
 
@@ -334,9 +252,13 @@ export default function LandingPage() {
 							</article>
 
 							<article className={styles.card}>
-								<h3 className={styles.h3}>Recognition, made simple.</h3>
+								<h3 className={`${styles.h3} ${styles.soonHead}`}>
+									Recognition, made simple.
+									<span className={styles.soonTag}>Coming soon</span>
+								</h3>
 								<p className={styles.desc}>
-									Issue certificates to participants once the event is over.
+									Certificates for participants once the event is over. Not
+									available yet.
 								</p>
 								<div className={styles.visual}>
 									<div className={styles.certificate}>
@@ -444,7 +366,7 @@ export default function LandingPage() {
 											<sup>₹</sup>0
 										</span>
 										<span className={styles.priceLine}>
-											for free events, QR passes and certificates
+											for free events, registration and QR passes
 										</span>
 									</p>
 									<p className={styles.price}>
@@ -616,54 +538,6 @@ export default function LandingPage() {
 								</p>
 							</div>
 						</article>
-					</div>
-				</section>
-
-				{/* Communities */}
-				<section
-					className={`${styles.section} ${styles.ruleTop}`}
-					id="communities"
-				>
-					<div className={styles.inner}>
-						<div className={styles.sectionHead}>
-							<h2 className={styles.h2}>
-								Built for communities, not just conferences.
-							</h2>
-							<p className={styles.lede}>
-								A college fest, a meetup, a workshop or a large gathering — the
-								same tools carry all of them.
-							</p>
-						</div>
-
-						<div className={styles.kinds}>
-							{COMMUNITIES.map((kind) => (
-								<article key={kind.title} className={styles.card}>
-									<h3 className={styles.h3}>{kind.title}</h3>
-									<p className={styles.desc}>{kind.description}</p>
-									<ul className={styles.rows}>
-										{kind.rows.map((row) => (
-											<li key={row.name} className={styles.eventRow}>
-												<span className={styles.eventDate} aria-hidden="true">
-													<strong>{row.day}</strong>
-													<small>{row.month}</small>
-												</span>
-												<span className={styles.eventInfo}>
-													<strong>{row.name}</strong>
-													<small>
-														<CalendarIcon />
-														{row.day} {row.month} · {row.where}
-													</small>
-												</span>
-												<span className={styles.eventCount}>
-													<strong className={styles.count}>{row.count}</strong>
-													{row.unit}
-												</span>
-											</li>
-										))}
-									</ul>
-								</article>
-							))}
-						</div>
 					</div>
 				</section>
 

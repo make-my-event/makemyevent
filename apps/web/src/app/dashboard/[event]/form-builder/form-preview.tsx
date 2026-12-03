@@ -12,14 +12,9 @@ import { useId, useMemo, useState } from "react";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { AlertIcon } from "./kind-icon";
 import styles from "./form-builder.module.css";
+import { localToday } from "@/lib/days";
 
 type Ticket = { id: string; name: string };
-
-function localToday(): string {
-	const now = new Date();
-	const pad = (n: number) => String(n).padStart(2, "0");
-	return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
 
 /**
  * The form as a guest meets it, from the draft, unsaved edits included.

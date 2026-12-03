@@ -874,7 +874,7 @@ span.gate {
 	width: var(--control);
 	height: var(--control);
 	border: 1px solid var(--perforation);
-	border-radius: var(--radius-compact);
+	border-radius: var(--radius-m);
 	background: var(--surface);
 	color: var(--alert);
 	cursor: pointer;

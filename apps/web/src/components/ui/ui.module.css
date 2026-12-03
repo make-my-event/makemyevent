@@ -46,7 +46,8 @@
 	touch-action: manipulation;
 	transition:
 		background-color var(--motion),
-		border-color var(--motion);
+		border-color var(--motion),
+		color var(--motion);
 }
 
 .button:focus-visible {

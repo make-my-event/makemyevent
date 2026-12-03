@@ -13,7 +13,7 @@
 	padding-inline: var(--space-s);
 	background: var(--ink);
 	color: var(--paper);
-	border-radius: var(--radius-s);
+	border-radius: var(--radius-m);
 	font-size: var(--text-small);
 	font-weight: 500;
 	transform: translateY(-200%);
@@ -128,24 +128,11 @@
    Buttons
    --------------------------------------------------------------- */
 .btn {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
+	composes: button from "../components/ui/ui.module.css";
 	gap: var(--space-xs);
-	min-height: var(--control);
-	padding-inline: var(--space-m);
-	border: 1px solid transparent;
-	border-radius: var(--radius-s);
 	font-size: var(--text-body);
-	font-weight: 500;
 	line-height: 1.5;
 	white-space: nowrap;
-	cursor: pointer;
-	touch-action: manipulation;
-	transition:
-		background-color var(--motion),
-		border-color var(--motion),
-		color var(--motion);
 }
 
 .btnPrimary {
@@ -579,7 +566,7 @@
 	padding-inline: var(--space-s);
 	background: none;
 	border: 1px solid var(--border-strong);
-	border-radius: var(--radius-s);
+	border-radius: var(--radius-m);
 	font-size: var(--text-small);
 	font-weight: 500;
 	color: var(--ink);
@@ -633,16 +620,14 @@
 /* ---------------------------------------------------------------
    Cards
    --------------------------------------------------------------- */
-.bento,
-.kinds {
+.bento {
 	display: grid;
 	gap: var(--space-s);
 	grid-template-columns: repeat(1, minmax(0, 1fr));
 }
 
 @media (min-width: 640px) {
-	.bento,
-	.kinds {
+	.bento {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: var(--space-m);
 	}
@@ -650,11 +635,6 @@
 
 @media (min-width: 1024px) {
 	.bento {
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: var(--space-l);
-	}
-
-	.kinds {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: var(--space-l);
 	}
@@ -919,6 +899,21 @@
 	flex: none;
 	width: 16px;
 	height: 16px;
+}
+
+/* A feature that isn't built yet says so beside its name. */
+.soonHead {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: var(--space-xs);
+}
+
+.soonTag {
+	composes: soonTag from "../components/ui/ui.module.css";
+	margin-inline-start: 0;
+	font-family: var(--font-body);
+	letter-spacing: normal;
 }
 
 .certificate {
@@ -1369,90 +1364,70 @@
 }
 
 /* ---------------------------------------------------------------
-   Community rows
+   Upcoming events: one row of the directory's own cards, as many as
+   fit across (5 wide, 3 on a tablet, 2 by 2 on a phone), and the way
+   to the rest.
    --------------------------------------------------------------- */
-.rows {
+.eventsBox {
+	padding: var(--space-m);
+	border: 1px solid var(--card-edge);
+	border-radius: var(--radius-l);
+	background: var(--surface);
+	box-shadow: var(--shadow-card);
+}
+
+@media (min-width: 640px) {
+	.eventsBox {
+		padding: var(--space-l);
+	}
+}
+
+.eventsHead {
 	display: flex;
-	flex-direction: column;
-	gap: var(--space-xs);
-	margin: var(--space-m) 0 0;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: var(--space-s) var(--space-l);
+	margin-bottom: var(--space-l);
+}
+
+.eventsRow {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--space-s);
+	margin: 0;
 	padding: 0;
 	list-style: none;
 }
 
-.eventRow {
+.eventsRow > li {
 	display: flex;
-	align-items: center;
-	gap: var(--space-s);
-	min-width: 0;
-	padding: var(--space-xs) 0;
-	border-top: 1px solid var(--perforation);
-}
-
-.eventDate {
-	flex: none;
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	width: 40px;
-	line-height: 1.2;
-}
-
-.eventDate strong {
-	font-family: var(--font-display);
-	font-size: var(--text-h3);
-	font-variant-numeric: tabular-nums;
-}
-
-.eventDate small {
-	font-size: var(--text-small);
-	color: var(--muted);
-}
-
-.eventInfo {
-	flex: 1;
-	display: flex;
-	flex-direction: column;
 	min-width: 0;
 }
 
-.eventInfo strong {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-	font-weight: 500;
-	font-size: var(--text-small);
+.eventsRow > li:nth-child(n + 5) {
+	display: none;
 }
 
-.eventInfo small {
-	display: flex;
-	align-items: center;
-	gap: var(--space-2xs);
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-	font-size: var(--text-small);
-	color: var(--muted);
+@media (min-width: 640px) {
+	.eventsRow {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+
+	.eventsRow > li:nth-child(n + 4) {
+		display: none;
+	}
 }
 
-.eventInfo svg {
-	flex: none;
-	width: 16px;
-	height: 16px;
-}
+@media (min-width: 1024px) {
+	.eventsRow {
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		gap: var(--space-m);
+	}
 
-.eventCount {
-	flex: none;
-	display: flex;
-	flex-direction: column;
-	align-items: flex-end;
-	font-size: var(--text-small);
-	color: var(--muted);
-	line-height: 1.2;
-}
-
-.eventCount strong {
-	color: var(--ink);
+	.eventsRow > li:nth-child(n + 4) {
+		display: flex;
+	}
 }
 
 /* ---------------------------------------------------------------

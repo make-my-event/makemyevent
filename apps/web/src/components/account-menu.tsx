@@ -6,6 +6,7 @@ import { useId } from "react";
 import { ACCOUNT_LINKS, DASHBOARD, type NavLink } from "./nav-links";
 import styles from "./site-header.module.css";
 import { useDisclosure } from "./use-disclosure";
+import { initials } from "@/lib/initials";
 
 /**
  * The account control in the header band: a framed button with the
@@ -22,18 +23,6 @@ import { useDisclosure } from "./use-disclosure";
  * URL. Fetching a Google profile picture would tell Google who is reading
  * which page of ours, and would need its host in the image CSP.
  */
-
-/**
- * Up to two initials, as a reader sees them: the first character of the first
- * and last words, uppercased: two words give two letters, one word gives one.
- */
-function initials(name: string): string {
-	const words = name.trim().split(/\s+/).filter(Boolean);
-	const first = Array.from(words[0] ?? "?")[0] ?? "?";
-	const last =
-		words.length > 1 ? (Array.from(words.at(-1) ?? "")[0] ?? "") : "";
-	return `${first}${last}`.toUpperCase();
-}
 
 /**
  * What the button calls them: the first word of their name, or, when the

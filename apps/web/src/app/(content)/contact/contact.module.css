@@ -133,24 +133,13 @@
 }
 
 .btn {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
+	composes: button from "../../../components/ui/ui.module.css";
 	align-self: flex-start;
-	min-height: var(--control);
 	padding: 0 var(--space-m);
-	font-weight: 500;
 	font-size: var(--text-body);
 	line-height: 1.5;
 	color: var(--paper);
 	background: var(--ink);
-	border: 1px solid transparent;
-	border-radius: var(--radius-s);
-	cursor: pointer;
-	transition:
-		background-color var(--motion),
-		border-color var(--motion),
-		color var(--motion);
 }
 
 .btn:hover:not(:disabled) {

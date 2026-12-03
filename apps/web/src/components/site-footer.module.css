@@ -22,10 +22,18 @@
 	gap: var(--space-l);
 }
 
+/* Five link columns: three to a row on tablets under the brand, all in one
+   row beside it on desktop. */
 @media (min-width: 640px) {
 	.grid {
-		grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: var(--space-xl);
+	}
+}
+
+@media (min-width: 1024px) {
+	.grid {
+		grid-template-columns: minmax(0, 1.5fr) repeat(5, minmax(0, 1fr));
 	}
 }
 
@@ -34,7 +42,7 @@
 	max-width: 36ch;
 }
 
-@media (min-width: 640px) {
+@media (min-width: 1024px) {
 	.about {
 		grid-column: auto;
 	}

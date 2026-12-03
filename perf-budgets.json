@@ -36,6 +36,14 @@
 				"total-blocking-time": 300,
 				"speed-index": 2500
 			},
+			"/events": {
+				"name": "Events directory",
+				"largest-contentful-paint": 1500,
+				"first-contentful-paint": 1200,
+				"cumulative-layout-shift": 0.1,
+				"total-blocking-time": 300,
+				"speed-index": 2500
+			},
 			"/about": {
 				"name": "About",
 				"largest-contentful-paint": 1500,

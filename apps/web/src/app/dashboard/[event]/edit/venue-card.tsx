@@ -22,13 +22,21 @@ export type VenueValues = {
 	format: string;
 	venueAddress: string;
 	venueName: string;
+	/** From the address search; cleared when the address is typed by hand. */
+	venueCity: string;
 	lat: number | null;
 	lng: number | null;
 	onlineUrl: string;
 };
 
 type Field = "format" | "venueAddress" | "venueName" | "onlineUrl" | "pin";
-type Place = { name: string; label: string; lat: number; lng: number };
+type Place = {
+	name: string;
+	label: string;
+	city: string;
+	lat: number;
+	lng: number;
+};
 
 /**
  * Venue: how people attend, then where. In person and hybrid get a place:
@@ -75,6 +83,7 @@ export function VenueCard({
 		);
 		onChange({
 			venueAddress: place.label,
+			venueCity: place.city,
 			...(follows ? { venueName: place.name } : {}),
 			lat: place.lat,
 			lng: place.lng,
@@ -115,6 +124,7 @@ export function VenueCard({
 		const follows = nameFollowsPlace(value.venueName, autoName.current);
 		onChange({
 			venueAddress: "",
+			venueCity: "",
 			lat: null,
 			lng: null,
 			...(follows ? { venueName: "" } : {}),
@@ -166,7 +176,9 @@ export function VenueCard({
 								error={errorFor("venueAddress")}
 								onType={(venueAddress) => {
 									setLookup("idle");
-									onChange({ venueAddress });
+									// Typed by hand: the search's city no longer
+									// matches what the address says.
+									onChange({ venueAddress, venueCity: "" });
 								}}
 								onPick={(place) => {
 									lookupRef.current?.abort();

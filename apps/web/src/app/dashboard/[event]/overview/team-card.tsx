@@ -24,6 +24,7 @@ import {
 	type TeamFormState,
 } from "./team-actions";
 import styles from "./team-card.module.css";
+import { initialOf } from "@/lib/initials";
 
 export type TeamMember = {
 	/** Null for the owner, who is the event's host rather than a team row. */
@@ -498,12 +499,6 @@ function RemoveMemberButton({
 			</Popup>
 		</>
 	);
-}
-
-/** The first letter of the name, for the avatar: "amal" → "A". */
-function initialOf(name: string): string {
-	const first = name.trim().match(/[\p{L}\p{N}]/u)?.[0];
-	return first ? first.toLocaleUpperCase() : "?";
 }
 
 /** The card while it loads: header, and rows for the owner and two more. */

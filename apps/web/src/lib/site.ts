@@ -25,15 +25,33 @@ export const isProductionSite = new URL(env.appUrl).origin === SITE_ORIGIN;
 /** Pages that are public and worth finding in search, for the sitemap. */
 export const PUBLIC_PATHS = [
 	"/",
+	"/events",
 	"/about",
 	"/contact",
 	"/pricing",
 	"/privacy-policy",
 	"/terms-of-service",
 	"/refund-policy",
+	"/use-cases",
+	"/compare",
 ] as const;
 
-type PublicPath = (typeof PUBLIC_PATHS)[number];
+/** The guide pages under /use-cases and /compare, one per entry in lib/guides.ts. */
+type GuidePath = `/use-cases/${string}` | `/compare/${string}`;
+
+type PublicPath = (typeof PUBLIC_PATHS)[number] | GuidePath;
+
+/**
+ * The share card every public page shows when its link is posted in a chat
+ * or on social media: the route in app/social-card renders it once, at build.
+ * Event pages set their own poster instead.
+ */
+export const SOCIAL_CARD = {
+	url: "/social-card",
+	width: 1200,
+	height: 630,
+	alt: "MakeMyEvent — event pages, registration, QR passes and check-in",
+} as const;
 
 /**
  * Metadata for an indexable page: its title and description, the address
@@ -61,7 +79,13 @@ export function publicPageMetadata({
 			url: path,
 			title: shareTitle,
 			description,
+			images: [{ ...SOCIAL_CARD, type: "image/png" }],
 		},
-		twitter: { card: "summary", title: shareTitle, description },
+		twitter: {
+			card: "summary_large_image",
+			title: shareTitle,
+			description,
+			images: [SOCIAL_CARD.url],
+		},
 	};
 }

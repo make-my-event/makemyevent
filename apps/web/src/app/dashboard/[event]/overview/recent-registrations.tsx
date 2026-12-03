@@ -3,6 +3,7 @@ import type { Tone } from "./glance-data";
 import glanceStyles from "./glance.module.css";
 import styles from "./recent-registrations.module.css";
 import { exactTime, timeAgo } from "./time-ago";
+import { initialOf } from "@/lib/initials";
 
 /** How many the Overview lists; the Guests section has the rest. */
 export const RECENT_LIMIT = 10;
@@ -147,12 +148,6 @@ function TicketChip({ row }: { row: RecentRegistration }) {
 			<span className={styles.chipName}>{row.ticketName}</span>
 		</span>
 	);
-}
-
-/** The first letter of the name, for the avatar: "albin" → "A". */
-function initialOf(name: string): string {
-	const first = name.trim().match(/[\p{L}\p{N}]/u)?.[0];
-	return first ? first.toLocaleUpperCase() : "?";
 }
 
 /** The card while it loads: its header and five rows. */

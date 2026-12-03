@@ -7,14 +7,7 @@ import {
 	visibleFields,
 } from "@makemyevent/core";
 import Link from "next/link";
-import {
-	useActionState,
-	useEffect,
-	useMemo,
-	useRef,
-	useState,
-	useSyncExternalStore,
-} from "react";
+import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { CheckedForm } from "@/components/checked-form";
 import { ErrorIcon } from "@/components/error-icon";
 import { TickIcon } from "@/components/icons";
@@ -23,6 +16,8 @@ import { type RegisterState, register } from "./actions";
 import { openCheckout } from "./checkout";
 import type { EventState, TicketState } from "./registration-state";
 import styles from "./registration-card.module.css";
+import { useOnline } from "@/components/ui/use-online";
+import { localToday } from "@/lib/days";
 
 /**
  * Registration, on the event's page.
@@ -56,30 +51,6 @@ const IDLE: RegisterState = { status: "idle" };
 const WITHOUT_SCRIPT = "Registering needs JavaScript. Turn it on to register.";
 const CHECK_FAILED =
 	"We couldn't check that you're not a bot. A content blocker or your network may be stopping it. Try again.";
-
-function localToday(): string {
-	const now = new Date();
-	const pad = (n: number) => String(n).padStart(2, "0");
-	return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
-
-function subscribeOnline(change: () => void) {
-	window.addEventListener("online", change);
-	window.addEventListener("offline", change);
-	return () => {
-		window.removeEventListener("online", change);
-		window.removeEventListener("offline", change);
-	};
-}
-
-/** Online until the browser says otherwise; the server render assumes so. */
-function useOnline(): boolean {
-	return useSyncExternalStore(
-		subscribeOnline,
-		() => navigator.onLine,
-		() => true,
-	);
-}
 
 /** The first input of a question, by its field id. */
 function focusField(card: HTMLElement | null, fieldId: string) {

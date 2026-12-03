@@ -636,7 +636,7 @@
 	min-height: var(--control-compact);
 	padding: 0 var(--space-2xs);
 	border: 0;
-	border-radius: var(--radius-s);
+	border-radius: var(--radius-compact);
 	background: none;
 	color: var(--stamp);
 	font: inherit;

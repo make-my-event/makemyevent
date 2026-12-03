@@ -298,6 +298,48 @@ export function ColumnsIcon({ className }: IconProps) {
 	);
 }
 
+/** A map pin: where something happens. */
+export function PinIcon({ className }: IconProps) {
+	return (
+		<Icon className={className}>
+			<path d="M8 14s4.5-4.1 4.5-7.5a4.5 4.5 0 0 0-9 0C3.5 9.9 8 14 8 14Z" />
+			<circle cx="8" cy="6.5" r="1.5" />
+		</Icon>
+	);
+}
+
+/** A globe: happens online. */
+export function GlobeIcon({ className }: IconProps) {
+	return (
+		<Icon className={className}>
+			<circle cx="8" cy="8" r="5.75" />
+			<path d="M2.25 8h11.5M8 2.25c1.6 1.6 2.4 3.5 2.4 5.75S9.6 12.15 8 13.75C6.4 12.15 5.6 10.25 5.6 8S6.4 3.85 8 2.25Z" />
+		</Icon>
+	);
+}
+
+/** Four tiles: show as a grid of cards. */
+export function GridIcon({ className }: IconProps) {
+	return (
+		<Icon className={className}>
+			<rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1" />
+			<rect x="9" y="2.5" width="4.5" height="4.5" rx="1" />
+			<rect x="2.5" y="9" width="4.5" height="4.5" rx="1" />
+			<rect x="9" y="9" width="4.5" height="4.5" rx="1" />
+		</Icon>
+	);
+}
+
+/** Stacked rows: show as a compact list. */
+export function RowsIcon({ className }: IconProps) {
+	return (
+		<Icon className={className}>
+			<rect x="2.5" y="2.5" width="11" height="4.5" rx="1" />
+			<rect x="2.5" y="9" width="11" height="4.5" rx="1" />
+		</Icon>
+	);
+}
+
 /** An envelope: send to someone. */
 export function MailIcon({ className }: IconProps) {
 	return (

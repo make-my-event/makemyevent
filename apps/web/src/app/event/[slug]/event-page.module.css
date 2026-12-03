@@ -428,7 +428,7 @@ a.cell:focus-visible {
 	height: var(--control);
 	padding: 0;
 	border: 1px solid var(--perforation);
-	border-radius: var(--radius-compact);
+	border-radius: var(--radius-m);
 	background: var(--tint);
 	color: var(--ink);
 	cursor: pointer;

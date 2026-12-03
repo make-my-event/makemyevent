@@ -9,6 +9,7 @@ import {
 import type { Person, Tx } from "@makemyevent/db";
 import { revalidateTag, unstable_cache } from "next/cache";
 import { asUser, asVisitor } from "./db";
+import { directoryChanged } from "./event-directory";
 import { remembered } from "./shared-cache";
 
 /**
@@ -251,6 +252,8 @@ export function draftFor(
  */
 export function publicPageChanged(eventId: string, ...slugs: string[]): void {
 	revalidateTag(eventTag(eventId));
+	// Its card in the events directory, too.
+	directoryChanged();
 	for (const slug of slugs) revalidateTag(slugTag(slug));
 }
 
@@ -258,6 +261,7 @@ export function publicPageChanged(eventId: string, ...slugs: string[]): void {
 export async function publicPageChangedAt(slug: string): Promise<void> {
 	const id = await publicId(slug);
 	if (id) revalidateTag(eventTag(id));
+	directoryChanged();
 }
 
 export type PlacesTaken = {

@@ -25,6 +25,8 @@ import { type CardTicket, RegistrationCard } from "./registration-card";
 import { eventState, ticketState } from "./registration-state";
 import { eventJsonLd } from "./structured-data";
 import { eventWhen, shortWhen } from "./when";
+import { formatMoney } from "@/lib/money";
+import { initials } from "@/lib/initials";
 
 /**
  * An event's public page: /event/{slug}. Nothing of the site around it, only
@@ -129,32 +131,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	};
 }
 
-function initials(name: string): string {
-	return (
-		name
-			.split(/\s+/)
-			.filter(Boolean)
-			.slice(0, 2)
-			.map((part) => part[0]?.toUpperCase() ?? "")
-			.join("") || "?"
-	);
-}
-
-function money(priceMinor: string, currency: string | null): string {
-	const amount = Number(priceMinor) / 100;
-	try {
-		return new Intl.NumberFormat("en-IN", {
-			style: "currency",
-			currency: currency ?? "INR",
-			maximumFractionDigits: Number.isInteger(amount) ? 0 : 2,
-		}).format(amount);
-	} catch {
-		return amount.toFixed(2);
-	}
-}
-
 const priceText = (priceMinor: string, currency: string | null) =>
-	priceMinor === "0" ? "Free" : money(priceMinor, currency);
+	priceMinor === "0" ? "Free" : formatMoney(priceMinor, currency);
 
 /** Whether paid tickets can be bought here: Cashfree set up, and rightly. */
 function paymentsOn(): boolean {
@@ -193,7 +171,9 @@ function priceSummary(event: PublicEvent): string {
 	if (prices.length === 1)
 		return priceText(prices[0] as string, event.currency);
 	const lowest = prices.reduce((a, b) => (BigInt(a) <= BigInt(b) ? a : b));
-	return lowest === "0" ? "From free" : `From ${money(lowest, event.currency)}`;
+	return lowest === "0"
+		? "From free"
+		: `From ${formatMoney(lowest, event.currency)}`;
 }
 
 /** "Asha Krishnan", "Asha and Ravi", "Asha and 2 others". */

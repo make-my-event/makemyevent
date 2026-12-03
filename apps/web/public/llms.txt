@@ -1,0 +1,31 @@
+# MakeMyEvent
+
+> MakeMyEvent is an event registration and ticketing platform from India for colleges, clubs, communities and independent organisers. Organisers publish an event page, collect registrations through their own form, sell free or paid tickets, email every guest a signed QR pass, and check guests in at the door by scanning passes with any phone. Free events cost nothing; paid tickets cost 3% + ₹5 each, payment gateway fee included.
+
+## Product
+
+- [Home](https://www.makemyevent.org/): What MakeMyEvent does and who it is for
+- [Pricing](https://www.makemyevent.org/pricing): Free events at ₹0; paid tickets at 3% + ₹5, with a worked example
+- [Upcoming events](https://www.makemyevent.org/events): Public events hosted on MakeMyEvent
+
+## Use cases
+
+- [All use cases](https://www.makemyevent.org/use-cases)
+- [College fest ticketing](https://www.makemyevent.org/use-cases/college-fest-ticketing)
+- [Hackathon registration](https://www.makemyevent.org/use-cases/hackathon-registration)
+- [College club events](https://www.makemyevent.org/use-cases/college-club-events)
+
+## Comparisons
+
+- [All alternatives](https://www.makemyevent.org/compare)
+- [MakeMyEvent vs Google Forms + UPI](https://www.makemyevent.org/compare/google-forms-upi)
+- [MakeMyEvent vs Eventbrite](https://www.makemyevent.org/compare/eventbrite)
+- [MakeMyEvent vs Luma](https://www.makemyevent.org/compare/luma)
+
+## Company
+
+- [About](https://www.makemyevent.org/about): Who runs MakeMyEvent
+- [Contact](https://www.makemyevent.org/contact): Support email, phone and hours
+- [Terms of Service](https://www.makemyevent.org/terms-of-service)
+- [Privacy Policy](https://www.makemyevent.org/privacy-policy)
+- [Refund & Cancellation Policy](https://www.makemyevent.org/refund-policy)

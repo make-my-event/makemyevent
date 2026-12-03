@@ -217,7 +217,7 @@
 	min-height: var(--control-compact);
 	padding: 0 var(--space-2xs);
 	border: 0;
-	border-radius: var(--radius-badge);
+	border-radius: var(--radius-compact);
 	background: none;
 	/* On the tint strip, stamp falls under 4.5:1; ink with its underline
 	   still reads as a link. */

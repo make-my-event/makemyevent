@@ -263,7 +263,7 @@
 	height: var(--control);
 	padding: 0;
 	border: 1px solid transparent;
-	border-radius: var(--radius-s);
+	border-radius: var(--radius-m);
 	background: none;
 	color: var(--muted);
 	cursor: pointer;

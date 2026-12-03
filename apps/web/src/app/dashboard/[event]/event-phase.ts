@@ -1,4 +1,5 @@
 import type { EventPhase } from "../types";
+import { dayIn } from "../../../lib/days.ts";
 
 export type PhaseInput = {
 	published: boolean;
@@ -6,16 +7,6 @@ export type PhaseInput = {
 	endsAt: Date | null;
 	timeZone: string | null;
 };
-
-/** The calendar day an instant falls on, in a given zone: "2026-11-24". */
-export function dayIn(instant: Date, timeZone: string): string {
-	return new Intl.DateTimeFormat("en-CA", {
-		timeZone,
-		year: "numeric",
-		month: "2-digit",
-		day: "2-digit",
-	}).format(instant);
-}
 
 /**
  * The same phases the Organized list's status tabs use, so an event is called

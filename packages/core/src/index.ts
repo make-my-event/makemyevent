@@ -15,3 +15,4 @@ export * from "./pass-design";
 export * from "./scan";
 export * from "./contact";
 export * from "./fees";
+export * from "./directory";

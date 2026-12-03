@@ -122,6 +122,7 @@ test("venue: format decides what is kept; links and pins are checked", () => {
 		format: "offline",
 		venueAddress: " Fort Kochi ",
 		venueName: "Pepper House",
+		venueCity: "  Kochi ",
 		lat: 9.9658,
 		lng: 76.2421,
 		onlineUrl: "https://meet.example/x",
@@ -132,6 +133,7 @@ test("venue: format decides what is kept; links and pins are checked", () => {
 		format: "offline",
 		venueAddress: "Fort Kochi",
 		venueName: "Pepper House",
+		venueCity: "Kochi",
 		venueLat: 9.9658,
 		venueLng: 76.2421,
 		onlineUrl: null,
@@ -142,6 +144,7 @@ test("venue: format decides what is kept; links and pins are checked", () => {
 		format: "online",
 		venueAddress: null,
 		venueName: null,
+		venueCity: null,
 		venueLat: null,
 		venueLng: null,
 		onlineUrl: "https://meet.example/x",
@@ -162,6 +165,9 @@ test("venue: format decides what is kept; links and pins are checked", () => {
 		const r = checkVenue({ ...base, format: "online", onlineUrl });
 		assert.equal(r.ok ? "ok" : r.field, "onlineUrl", onlineUrl);
 	}
+	// The city goes with the address it came from.
+	const noAddress = checkVenue({ ...base, venueAddress: "" });
+	assert.equal(noAddress.ok && noAddress.values.venueCity, null);
 	const badPin = checkVenue({ ...base, lat: 120 });
 	assert.equal(badPin.ok ? "ok" : badPin.field, "pin");
 	assert.equal(checkVenue({ ...base, format: "teleport" }).ok, false);

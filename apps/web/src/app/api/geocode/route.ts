@@ -22,7 +22,17 @@ type PhotonFeature = {
 	properties?: Record<string, unknown>;
 };
 
-export type Place = { name: string; label: string; lat: number; lng: number };
+/** city: the town or city it is in ("Kochi"), for the events directory; "" when Photon names none. */
+export type Place = {
+	name: string;
+	label: string;
+	city: string;
+	lat: number;
+	lng: number;
+};
+
+/** A place that is itself a settlement names its own city. */
+const SETTLEMENTS = new Set(["city", "town", "village"]);
 
 function text(value: unknown): string {
 	return typeof value === "string" ? value.trim().slice(0, 200) : "";
@@ -52,9 +62,12 @@ function toPlace(feature: PhotonFeature): Place | null {
 	].filter(Boolean);
 	const unique = parts.filter((part, i) => parts.indexOf(part) === i);
 	if (unique.length === 0) return null;
+	const city =
+		text(p.city) || (SETTLEMENTS.has(text(p.type)) ? text(p.name) : "");
 	return {
 		name: unique[0] ?? "",
 		label: unique.join(", "),
+		city: city.slice(0, 100),
 		lat: Math.round(lat * 1e6) / 1e6,
 		lng: Math.round(lng * 1e6) / 1e6,
 	};

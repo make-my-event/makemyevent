@@ -94,6 +94,7 @@ export async function saveEventPage(
 		format: string;
 		venueAddress: string;
 		venueName: string;
+		venueCity: string;
 		lat: number | null;
 		lng: number | null;
 		onlineUrl: string;
@@ -140,6 +141,7 @@ export async function saveEventPage(
 		format: String(input.format),
 		venueAddress: String(input.venueAddress ?? ""),
 		venueName: String(input.venueName ?? ""),
+		venueCity: String(input.venueCity ?? ""),
 		lat: typeof input.lat === "number" ? input.lat : null,
 		lng: typeof input.lng === "number" ? input.lng : null,
 		onlineUrl: String(input.onlineUrl ?? ""),

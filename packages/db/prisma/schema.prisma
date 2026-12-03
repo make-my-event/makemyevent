@@ -83,6 +83,9 @@ model Event {
   format       String  @default("offline")
   venueName    String? @map("venue_name")
   venueAddress String? @map("venue_address")
+  // The venue's town or city from the address search ("Kochi"), for the
+  // events directory. Empty for an address typed by hand.
+  venueCity    String? @map("venue_city")
   // Where the pin sits on the map, from the address search or a click on
   // the map. Both or neither.
   venueLat     Float?  @map("venue_lat")
@@ -147,6 +150,8 @@ model Event {
   orders        Order[]
 
   @@index([hostUserId, startsAt])
+  // The events directory: listed events in date order.
+  @@index([listed, startsAt])
   @@map("events")
 }
 

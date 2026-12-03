@@ -1,28 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { openCheckout } from "@/app/event/[slug]/checkout";
 import styles from "./order.module.css";
+import { useOnline } from "@/components/ui/use-online";
 
 type Pay = { session: string; mode: "sandbox" | "production"; total: string };
-
-function subscribeOnline(change: () => void) {
-	window.addEventListener("online", change);
-	window.addEventListener("offline", change);
-	return () => {
-		window.removeEventListener("online", change);
-		window.removeEventListener("offline", change);
-	};
-}
-
-function useOnline(): boolean {
-	return useSyncExternalStore(
-		subscribeOnline,
-		() => navigator.onLine,
-		() => true,
-	);
-}
 
 /** Back to Cashfree's page for the same order: its place is still held. */
 export function PayAgain({ session, mode, total }: Pay) {

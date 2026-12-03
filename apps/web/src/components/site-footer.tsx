@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ADDRESS_LINE, BUSINESS } from "@/lib/business";
+import { COMPARISONS, USE_CASES } from "@/lib/guides";
 import { Brand } from "./brand";
 import styles from "./site-footer.module.css";
 
@@ -10,6 +11,27 @@ const COLUMNS = [
 			{ label: "Features", href: "/#features" },
 			{ label: "How it works", href: "/#how-it-works" },
 			{ label: "Pricing", href: "/pricing" },
+			{ label: "Upcoming events", href: "/events" },
+		],
+	},
+	{
+		heading: "Use cases",
+		links: [
+			...USE_CASES.map((page) => ({
+				label: page.label,
+				href: `/use-cases/${page.slug}`,
+			})),
+			{ label: "All use cases", href: "/use-cases" },
+		],
+	},
+	{
+		heading: "Compare",
+		links: [
+			...COMPARISONS.map((page) => ({
+				label: page.label,
+				href: `/compare/${page.slug}`,
+			})),
+			{ label: "All alternatives", href: "/compare" },
 		],
 	},
 	{

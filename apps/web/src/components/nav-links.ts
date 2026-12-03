@@ -7,11 +7,14 @@
 
 export type NavLink = { label: string; href: string };
 
-/** The sections of the marketing page, in the order they appear on it. */
+/**
+ * The events directory, then the sections of the marketing page in the
+ * order they appear on it.
+ */
 export const PRIMARY_LINKS: readonly NavLink[] = [
+	{ label: "Events", href: "/events" },
 	{ label: "Features", href: "/#features" },
 	{ label: "How it works", href: "/#how-it-works" },
-	{ label: "For communities", href: "/#communities" },
 ];
 
 /**

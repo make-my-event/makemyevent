@@ -19,7 +19,6 @@ import {
 	useMemo,
 	useRef,
 	useState,
-	useSyncExternalStore,
 	useTransition,
 } from "react";
 import {
@@ -46,6 +45,7 @@ import {
 	LockIcon,
 } from "./kind-icon";
 import styles from "./form-builder.module.css";
+import { useOnline } from "@/components/ui/use-online";
 
 type Ticket = { id: string; name: string };
 
@@ -57,15 +57,6 @@ function move<T>(list: readonly T[], from: number, to: number): T[] {
 	const [item] = next.splice(from, 1);
 	if (item !== undefined) next.splice(to, 0, item);
 	return next;
-}
-
-function subscribeOnline(onChange: () => void) {
-	window.addEventListener("online", onChange);
-	window.addEventListener("offline", onChange);
-	return () => {
-		window.removeEventListener("online", onChange);
-		window.removeEventListener("offline", onChange);
-	};
 }
 
 /**
@@ -116,11 +107,7 @@ export function FormBuilder({
 	>(null);
 	const [announcement, setAnnouncement] = useState("");
 	const [pending, startTransition] = useTransition();
-	const online = useSyncExternalStore(
-		subscribeOnline,
-		() => navigator.onLine,
-		() => true,
-	);
+	const online = useOnline();
 
 	const answeredSet = useMemo(() => new Set(answered), [answered]);
 	const context = useMemo(() => ({ tickets }), [tickets]);

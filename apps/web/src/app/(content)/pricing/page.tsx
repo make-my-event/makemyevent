@@ -74,11 +74,7 @@ export default function PricingPage() {
 							</li>
 							<li>
 								<Tick />
-								Check-in from any phone, even offline
-							</li>
-							<li>
-								<Tick />
-								Certificates of participation
+								Check-in from any phone
 							</li>
 						</ul>
 					</section>

@@ -350,27 +350,16 @@
 }
 
 /* Buttons. Primary is an ink fill; stamp stays reserved for
-   confirmation and focus. The base radius is radius-s, which is what the
-   menu panel's buttons keep; only the band's own buttons go full. */
+   confirmation and focus. The base radius is radius-m, the corner every
+   full-size button has; only the band's own buttons go full, to match the
+   pill they sit in. */
 .btn {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
+	composes: button from "./ui/ui.module.css";
 	gap: var(--space-xs);
-	min-height: var(--control);
 	padding-inline: var(--space-s);
-	border: 1px solid transparent;
-	border-radius: var(--radius-s);
 	font-size: var(--text-small);
-	font-weight: 500;
 	line-height: 1.4;
 	white-space: nowrap;
-	cursor: pointer;
-	touch-action: manipulation;
-	transition:
-		background-color var(--motion),
-		border-color var(--motion),
-		color var(--motion);
 }
 
 .actions > .btn {

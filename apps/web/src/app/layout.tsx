@@ -40,7 +40,7 @@ export const metadata: Metadata = {
 	metadataBase: new URL(SITE_ORIGIN),
 	title: { default: "MakeMyEvent", template: "%s — MakeMyEvent" },
 	description:
-		"Free event pages, QR passes and certificates for your community. From the first registration to the last scan at the door.",
+		"Free event pages, registration and QR passes for your community. From the first registration to the last scan at the door.",
 	manifest: "/manifest.json",
 	icons: {
 		icon: [

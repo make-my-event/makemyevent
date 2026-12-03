@@ -33,7 +33,7 @@
 	--footer-height: 28px;
 	--manage-width: 85px;
 	--manage-height: 27px;
-	--manage-radius: 7px;
+	--manage-radius: var(--radius-compact);
 	--action-icon: 15px;
 	/* Each bare 15px action icon sits in a 24px target (WCAG 2.5.8). */
 	--action-target: 24px;

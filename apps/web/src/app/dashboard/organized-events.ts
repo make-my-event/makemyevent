@@ -1,14 +1,5 @@
 import type { EventPhase, OrganizedEvent } from "./types";
-
-/** The calendar day an instant falls on, in a given zone: "2026-11-24". */
-function dayIn(instant: Date, timeZone: string): string {
-	return new Intl.DateTimeFormat("en-CA", {
-		timeZone,
-		year: "numeric",
-		month: "2-digit",
-		day: "2-digit",
-	}).format(instant);
-}
+import { eventPhase } from "./[event]/event-phase";
 
 /**
  * Which status tab an event belongs to. A draft is a draft whatever its date;
@@ -18,14 +9,15 @@ function dayIn(instant: Date, timeZone: string): string {
  * it began yesterday.
  */
 export function phaseOf(event: OrganizedEvent, now: Date): EventPhase {
-	if (!event.published || !event.startsAt || !event.endsAt) return "draft";
-
-	const starts = new Date(event.startsAt);
-	const ends = new Date(event.endsAt);
-	const zone = event.timeZone ?? "UTC";
-	if (now > ends) return "completed";
-	if (now >= starts) return "today";
-	return dayIn(starts, zone) === dayIn(now, zone) ? "today" : "upcoming";
+	return eventPhase(
+		{
+			published: event.published,
+			startsAt: event.startsAt ? new Date(event.startsAt) : null,
+			endsAt: event.endsAt ? new Date(event.endsAt) : null,
+			timeZone: event.timeZone,
+		},
+		now,
+	);
 }
 
 /** Matches the search box: the event's name or its code, case ignored. */

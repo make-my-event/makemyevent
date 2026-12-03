@@ -50,7 +50,7 @@
 	min-height: var(--control);
 	padding-inline: var(--space-m);
 	border: 1px solid transparent;
-	border-radius: var(--radius-s);
+	border-radius: var(--radius-m);
 	background: var(--ink);
 	color: var(--paper);
 	font-family: inherit;
