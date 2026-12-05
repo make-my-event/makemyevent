@@ -55,22 +55,24 @@
 
 	/* The H1 steps, named so a screen with less room can hold an earlier
 	   one instead of inventing a size. */
-	--step-h1-s: 32px;
-	--step-h1-m: 48px;
-	--step-h1-l: 60px;
+	--step-h1-s: 28px;
+	--step-h1-m: 32px;
+	--step-h1-l: 36px;
 	/* H3's tablet step, for card titles that hold it at every width. */
-	--step-h3-m: 20px;
+	--step-h3-m: 18px;
 
 	/* Type scale (design-spec.md). Mobile values; stepped up at the breakpoints below. */
 	--text-h1: var(--step-h1-s);
-	--text-h2: 24px;
-	--text-h3: 20px;
-	--text-large: 18px;
-	--text-body: 16px;
-	--text-small: 14px;
-	--text-card-title: 16px;
+	--text-h2: 22px;
+	--text-h3: 17px;
+	--text-large: 16px;
+	--text-body: 15px;
+	--text-small: 13px;
+	--text-card-title: 15px;
 	--text-caption: 12px;
 	--text-micro: 11px;
+	/* Typed text: 16px where a phone would zoom into anything smaller. */
+	--text-input: 16px;
 
 	/* Spacing */
 	--space-2xs: 4px;
@@ -150,9 +152,8 @@
 @media (min-width: 640px) {
 	:root {
 		--text-h1: var(--step-h1-m);
-		--text-h2: 32px;
-		--text-h3: 20px;
-		--text-large: 18px;
+		--text-h2: 24px;
+		--text-h3: 18px;
 	}
 }
 
@@ -160,9 +161,8 @@
 @media (min-width: 1024px) {
 	:root {
 		--text-h1: var(--step-h1-l);
-		--text-h2: 36px;
-		--text-h3: 24px;
-		--text-large: 20px;
+		--text-h2: 26px;
+		--text-h3: 18px;
 	}
 }
 
@@ -170,6 +170,7 @@
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
 	:root {
 		--control: 40px;
+		--text-input: var(--text-body);
 	}
 }
 

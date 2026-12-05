@@ -60,3 +60,12 @@ export function imageUrl(path: string): string {
 		.map(encodeURIComponent)
 		.join("/")}`;
 }
+
+/**
+ * Copies a stored image to a new address, for a duplicated event's poster,
+ * logo and About images. Never overwrites.
+ */
+export async function copyImage(from: string, to: string): Promise<void> {
+	const { error } = await client().storage.from(MEDIA_BUCKET).copy(from, to);
+	if (error) throw new Error(`Storage copy failed: ${error.message}`);
+}

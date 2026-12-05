@@ -70,7 +70,7 @@ function isAddressTaken(error: unknown): boolean {
  * Saves the whole tab in one transaction, all or nothing: the address, the
  * poster's description, the About text, how guests get in (invite-only for
  * every ticket, listing, the pause, capacity), the schedule, the venue and
- * the social links.
+ * the social links, and the two switches beside them.
  */
 export async function saveEventPage(
 	eventId: string,
@@ -100,6 +100,9 @@ export async function saveEventPage(
 		onlineUrl: string;
 		/** As typed: each row is turned into its address below. */
 		links: { kind: string; value: string }[];
+		/** Guests choose a ticket first; Scan QR scans people out too. */
+		ticketsFirst: boolean;
+		checkoutEnabled: boolean;
 	},
 ): Promise<EventPageResult> {
 	const user = await actingUser();
@@ -185,6 +188,8 @@ export async function saveEventPage(
 					registrationOpensAt: schedule.values.opensAt,
 					registrationClosesAt: schedule.values.closesAt,
 					...venue.values,
+					ticketsFirst: input.ticketsFirst === true,
+					checkoutEnabled: input.checkoutEnabled === true,
 					capacity: values.capacity === null ? null : BigInt(values.capacity),
 					// Kept when already paused, so "since when" stays true.
 					registrationPausedAt: values.registrationClosed

@@ -13,6 +13,7 @@ import { OrganizedList } from "../../organized-list";
 import {
 	type OrganizedEvent,
 	organizedHref,
+	parseHost,
 	parsePhase,
 	parseQuery,
 } from "../../types";
@@ -27,6 +28,7 @@ type Props = {
 	searchParams: Promise<{
 		q?: string | string[];
 		status?: string | string[];
+		host?: string | string[];
 	}>;
 };
 
@@ -39,14 +41,20 @@ export default async function OrganizedPage({ searchParams }: Props) {
 	const params = await searchParams;
 	const query = parseQuery(params.q);
 	const phase = parsePhase(params.status);
+	// Their own id is their own workspace, not someone else's.
+	const named = parseHost(params.host);
+	const host = named === user.id ? null : named;
 
 	return (
 		<main className={styles.main}>
-			<h1 className={styles.srOnly}>Events you organize</h1>
+			<h1 className={styles.srOnly}>
+				{host ? "Events you were invited to" : "Events you organize"}
+			</h1>
 			<OrganizedList
-				events={await workspaceEvents(user)}
+				events={await workspaceEvents(user, host)}
 				query={query}
 				phase={phase}
+				host={host}
 				now={new Date()}
 				createAction={
 					<CreateEventButton
@@ -63,15 +71,17 @@ export default async function OrganizedPage({ searchParams }: Props) {
 }
 
 /**
- * The events this person hosts or is on the team of, drafts included: the
- * personal workspace is the only one so far. Read under their row-level security, found through
- * the (host_user_id, starts_at) index; newest first, which is the order
- * events without a date keep in the list.
+ * One workspace's events, drafts included. With no host, the person's own:
+ * the events they host. With a host, that person's events this one is on
+ * the team of, in any role. Read under their row-level security, found
+ * through the (host_user_id, starts_at) index; newest first, which is the
+ * order events without a date keep in the list.
  *
  * Registrations are the counts each ticket keeps, summed; never a COUNT(*).
  */
 async function workspaceEvents(
 	user: CurrentUser,
+	host: string | null,
 ): Promise<readonly OrganizedEvent[]> {
 	const userId = user.id;
 	const events = await asUser(user, async (tx) => {
@@ -79,9 +89,9 @@ async function workspaceEvents(
 		// they were added to is in their list on their next visit.
 		await claimInvites(tx, user);
 		return tx.event.findMany({
-			where: {
-				OR: [{ hostUserId: userId }, { members: { some: { userId } } }],
-			},
+			where: host
+				? { hostUserId: host, members: { some: { userId } } }
+				: { hostUserId: userId },
 			orderBy: [{ createdAt: "desc" }, { id: "desc" }],
 			select: {
 				id: true,
@@ -109,7 +119,8 @@ async function workspaceEvents(
 		startsAt: event.startsAt?.toISOString() ?? null,
 		endsAt: event.endsAt?.toISOString() ?? null,
 		timeZone: event.timeZone,
-		published: event.status === "published",
+		published: event.status !== "draft",
+		status: event.status,
 		registrations: Number(
 			event.ticketTypes.reduce((sum, type) => sum + type.registeredCount, 0n),
 		),

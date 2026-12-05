@@ -30,6 +30,26 @@ test("anything altered, or signed elsewhere, is refused", () => {
 	assert.equal(readPass(master, ""), null);
 });
 
+test("a pass has one spelling: spare bits and stray characters are refused", () => {
+	const token = signPass(master, claims);
+	const alphabet =
+		"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+	for (const last of alphabet.replace(token.at(-1) ?? "", ""))
+		assert.equal(readPass(master, token.slice(0, -1) + last), null);
+	const body = token.slice(3);
+	for (const stray of ["!", " ", "=", "."])
+		assert.equal(
+			readPass(master, `M1.${body.slice(0, 20)}${stray}${body.slice(20)}`),
+			null,
+		);
+	assert.equal(readPass(master, `${token}=`), null);
+	const view = signView(master, claims);
+	assert.equal(
+		readView(master, `${view.slice(0, -1)}${view.at(-1) === "A" ? "B" : "A"}`),
+		null,
+	);
+});
+
 test("a new key version retires the old passes, for that event only", () => {
 	const v1 = signPass(master, claims);
 	const v2 = signPass(master, { ...claims, version: 2 });

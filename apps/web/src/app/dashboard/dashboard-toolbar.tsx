@@ -1,6 +1,6 @@
 import { CreateEventButton } from "./create-event-dialog";
 import { DashboardSearch } from "./dashboard-search";
-import type { Workspace } from "./types";
+import type { HostWorkspace, Workspace } from "./types";
 import styles from "./toolbar.module.css";
 import { ViewTabs } from "./view-tabs";
 import { WorkspaceSwitcher } from "./workspace-switcher";
@@ -19,18 +19,15 @@ import { WorkspaceSwitcher } from "./workspace-switcher";
  */
 export function DashboardToolbar({
 	workspaces,
-	activeWorkspaceId,
+	hosts,
 }: {
 	workspaces: readonly Workspace[];
-	activeWorkspaceId: string;
+	hosts: readonly HostWorkspace[];
 }) {
 	return (
 		<div className={styles.toolbar}>
 			<div className={styles.group}>
-				<WorkspaceSwitcher
-					workspaces={workspaces}
-					activeId={activeWorkspaceId}
-				/>
+				<WorkspaceSwitcher workspaces={workspaces} hosts={hosts} />
 
 				<span className={styles.divider} aria-hidden="true" />
 
@@ -64,10 +61,9 @@ export function DashboardToolbar({
 
 			<DashboardSearch />
 
-			<CreateEventButton
-				workspaces={workspaces}
-				activeWorkspaceId={activeWorkspaceId}
-			/>
+			{/* New events are always created in the person's own workspace,
+			    whichever is on screen. */}
+			<CreateEventButton workspaces={workspaces} activeWorkspaceId="me" />
 		</div>
 	);
 }

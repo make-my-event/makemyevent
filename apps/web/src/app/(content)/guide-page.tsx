@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { breadcrumbs, graph, JsonLd } from "@/components/json-ld";
 import type { Guide } from "@/lib/guides";
@@ -18,6 +19,59 @@ export function guideMetadata(section: GuideSection, page: Guide): Metadata {
 		title: page.title,
 		description: page.description,
 	});
+}
+
+/**
+ * Products side by side, MakeMyEvent first. Narrow screens scroll it
+ * sideways, so it is focusable for keyboard users.
+ */
+export function ComparisonTable({
+	caption,
+	products,
+	rows,
+}: {
+	caption: string;
+	products: readonly string[];
+	rows: readonly { label: string; cells: readonly string[] }[];
+}) {
+	return (
+		<div className={guide.tableWrap}>
+			<section
+				className={guide.scroller}
+				aria-labelledby="comparison-caption"
+				// biome-ignore lint/a11y/noNoninteractiveTabindex: a table that scrolls sideways must be reachable by keyboard (WCAG 2.1.1)
+				tabIndex={0}
+			>
+				<table
+					className={`${guide.table} ${products.length > 2 ? guide.wide : ""}`}
+				>
+					<caption id="comparison-caption">{caption}</caption>
+					<thead>
+						<tr>
+							<th scope="col">
+								<span className={guide.srOnly}>Feature</span>
+							</th>
+							{products.map((name) => (
+								<th key={name} scope="col">
+									{name}
+								</th>
+							))}
+						</tr>
+					</thead>
+					<tbody>
+						{rows.map((row) => (
+							<tr key={row.label}>
+								<th scope="row">{row.label}</th>
+								{row.cells.map((cell, i) => (
+									<td key={products[i]}>{cell}</td>
+								))}
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</section>
+		</div>
+	);
 }
 
 const checkedFormat = new Intl.DateTimeFormat("en-IN", {
@@ -96,38 +150,14 @@ export function GuidePage({
 				</div>
 
 				{page.comparison && (
-					<div className={guide.tableWrap}>
-						<section
-							className={guide.scroller}
-							aria-labelledby="comparison-caption"
-							// biome-ignore lint/a11y/noNoninteractiveTabindex: a table that scrolls sideways must be reachable by keyboard (WCAG 2.1.1)
-							tabIndex={0}
-						>
-							<table className={guide.table}>
-								<caption id="comparison-caption">
-									MakeMyEvent and {page.comparison.them}, side by side
-								</caption>
-								<thead>
-									<tr>
-										<th scope="col">
-											<span className={guide.srOnly}>Feature</span>
-										</th>
-										<th scope="col">MakeMyEvent</th>
-										<th scope="col">{page.comparison.them}</th>
-									</tr>
-								</thead>
-								<tbody>
-									{page.comparison.rows.map((row) => (
-										<tr key={row.label}>
-											<th scope="row">{row.label}</th>
-											<td>{row.us}</td>
-											<td>{row.them}</td>
-										</tr>
-									))}
-								</tbody>
-							</table>
-						</section>
-					</div>
+					<ComparisonTable
+						caption={`MakeMyEvent and ${page.comparison.them}, side by side`}
+						products={["MakeMyEvent", page.comparison.them]}
+						rows={page.comparison.rows.map((row) => ({
+							label: row.label,
+							cells: [row.us, row.them],
+						}))}
+					/>
 				)}
 
 				<div className={styles.column}>
@@ -207,11 +237,16 @@ export function GuideIndex({
 	h1,
 	lede,
 	pages,
+	children,
+	cardsHeading,
 }: {
 	section: GuideSection;
 	h1: string;
 	lede: string;
 	pages: readonly Guide[];
+	/** Shown between the lede and the list, such as a summary table. */
+	children?: ReactNode;
+	cardsHeading?: string;
 }) {
 	return (
 		<main className={styles.page}>
@@ -228,6 +263,8 @@ export function GuideIndex({
 					<h1 className={styles.h1}>{h1}</h1>
 					<p className={styles.lede}>{lede}</p>
 				</div>
+				{children}
+				{cardsHeading && <h2 className={guide.cardsHeading}>{cardsHeading}</h2>}
 				<ul className={guide.cards}>
 					{pages.map((page) => (
 						<li key={page.slug} className={guide.card}>

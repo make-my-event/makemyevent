@@ -1,7 +1,7 @@
 "use client";
 
 import { type Answer, type FormField, visibleFields } from "@makemyevent/core";
-import { useEffect, useId, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { CloseIcon, UploadIcon } from "@/components/icons";
 import { ownClose, useModalDialog } from "@/components/ui/use-modal-dialog";
 import { useCloseGuard } from "./close-guard";
@@ -13,10 +13,12 @@ import {
 	inviteGuest,
 } from "./guest-writes";
 import styles from "./guests.module.css";
+import { isPaidTicket, PaymentChoice, paymentAsShown } from "./payment-choice";
 
 export type FormMode = { kind: "invite" } | { kind: "edit"; id: string } | null;
 
-type Ticket = { id: string; name: string };
+/** A ticket to choose; its price in paise ("0" or none for free). */
+type Ticket = { id: string; name: string; priceMinor?: string };
 
 /**
  * What the form holds, written the same way whatever order it was filled
@@ -28,6 +30,7 @@ function fingerprint(
 	other: Record<string, string>,
 	ticketId: string,
 	code: string,
+	payment = "",
 ): string {
 	const kept = (record: Record<string, unknown>) =>
 		Object.keys(record)
@@ -42,7 +45,13 @@ function fingerprint(
 					(Array.isArray(value) && value.length === 0);
 				return empty ? [] : [[key, value]];
 			});
-	return JSON.stringify([kept(answers), kept(other), ticketId, code.trim()]);
+	return JSON.stringify([
+		kept(answers),
+		kept(other),
+		ticketId,
+		code.trim(),
+		payment,
+	]);
 }
 
 /**
@@ -89,6 +98,9 @@ export function GuestFormPanel({
 	const [useCode, setUseCode] = useState(false);
 	const [code, setCode] = useState("");
 	const [emailPass, setEmailPass] = useState(true);
+	// How they paid, on a paid ticket, as changed by the team ("" untouched).
+	const [payHow, setPayHow] = useState("");
+	const [payAmount, setPayAmount] = useState("");
 	const [result, setResult] = useState<Extract<
 		GuestWriteResult,
 		{ ok: false }
@@ -100,14 +112,25 @@ export function GuestFormPanel({
 	const [baseline, setBaseline] = useState<string | null>(null);
 
 	// A fresh form each time it opens; for an edit, the guest's answers.
+	// Keyed by what is open, not by the objects passed in: a page that
+	// refreshes (Scan QR's count, every few seconds) hands over new but equal
+	// ones, and must not wipe what is being typed.
+	const opened =
+		mode === null ? null : mode.kind === "edit" ? `edit:${mode.id}` : "invite";
+	const ticketsRef = useRef(tickets);
+	ticketsRef.current = tickets;
+	// biome-ignore lint/correctness/useExhaustiveDependencies: runs when a different form opens (see above); mode and tickets are read as they are then
 	useEffect(() => {
 		if (!mode) return;
+		const tickets = ticketsRef.current;
 		setResult(null);
 		setUseCode(false);
 		setCode("");
 		if (mode.kind === "invite") {
 			setAnswers({});
 			setOther({});
+			setPayHow("");
+			setPayAmount("");
 			setTicketId(tickets[0]?.id ?? "");
 			setBaseline(fingerprint({}, {}, tickets[0]?.id ?? "", ""));
 			return;
@@ -126,8 +149,18 @@ export function GuestFormPanel({
 				setAnswers(values.answers);
 				setOther(values.other);
 				setTicketId(values.ticketTypeId);
+				setPayHow(values.payment?.how ?? "");
+				setPayAmount(values.payment?.amount ?? "");
 				setBaseline(
-					fingerprint(values.answers, values.other, values.ticketTypeId, ""),
+					fingerprint(
+						values.answers,
+						values.other,
+						values.ticketTypeId,
+						"",
+						values.payment
+							? `${values.payment.how}:${values.payment.amount}`
+							: "",
+					),
 				);
 			})
 			.catch(() => {
@@ -142,13 +175,30 @@ export function GuestFormPanel({
 		return () => {
 			current = false;
 		};
-	}, [mode, eventId, tickets]);
+	}, [opened, eventId]);
 
 	const shown = visibleFields(fields, answers, ticketId || null);
+	const ticket = tickets.find((t) => t.id === ticketId);
+	const paidTicket = isPaidTicket(ticket?.priceMinor);
+	const paymentKey = paidTicket && payHow ? `${payHow}:${payAmount}` : "";
+	// A new guest starts as cash at the ticket's price; an edit shows what was
+	// recorded.
+	const payment = paymentAsShown(
+		payHow,
+		payAmount,
+		ticket?.priceMinor,
+		!editing,
+	);
 
 	function submit(force: boolean, waitlist = false) {
 		startTransition(async () => {
-			const values = { ticketTypeId: ticketId, answers, other, force };
+			const values = {
+				ticketTypeId: ticketId,
+				answers,
+				other,
+				force,
+				payment: paidTicket && payment.how ? payment : null,
+			};
 			const saved = editing
 				? await editGuest(eventId, editing, values)
 				: await inviteGuest(eventId, {
@@ -176,7 +226,8 @@ export function GuestFormPanel({
 	const dirty =
 		mode !== null &&
 		baseline !== null &&
-		fingerprint(answers, other, ticketId, useCode ? code : "") !== baseline;
+		fingerprint(answers, other, ticketId, useCode ? code : "", paymentKey) !==
+			baseline;
 	const guard = useCloseGuard(ref, dirty, {
 		title: editing
 			? "Save your changes?"
@@ -222,14 +273,25 @@ export function GuestFormPanel({
 								? "Add a walk-in"
 								: "Invite a guest"}
 					</h3>
-					<button
-						type="button"
-						className={styles.iconButton}
-						onClick={() => guard.requestClose()}
-					>
-						<CloseIcon />
-						<span className={styles.srOnly}>Close</span>
-					</button>
+					<div className={styles.panelHeadEnd}>
+						{editing || !onImport ? null : (
+							<button
+								type="button"
+								className={styles.headAction}
+								onClick={() => guard.requestClose(onImport)}
+							>
+								<UploadIcon /> Bulk upload
+							</button>
+						)}
+						<button
+							type="button"
+							className={styles.iconButton}
+							onClick={() => guard.requestClose()}
+						>
+							<CloseIcon />
+							<span className={styles.srOnly}>Close</span>
+						</button>
+					</div>
 				</header>
 
 				{loading ? (
@@ -244,24 +306,6 @@ export function GuestFormPanel({
 					</div>
 				) : (
 					<div className={styles.panelBody}>
-						{editing || !onImport ? null : (
-							<div className={styles.bulkOffer}>
-								<p className={styles.bulkOfferText}>
-									Adding many guests?
-									<span className={styles.formHint}>
-										Upload a CSV or a Google Sheet, checked before anyone is
-										added
-									</span>
-								</p>
-								<button
-									type="button"
-									className={styles.secondary}
-									onClick={() => guard.requestClose(onImport)}
-								>
-									<UploadIcon /> Bulk upload
-								</button>
-							</div>
-						)}
 						<label className={styles.formRow}>
 							<span className={styles.formLabel}>Ticket</span>
 							<select
@@ -280,6 +324,24 @@ export function GuestFormPanel({
 								<span className={styles.fieldError}>{problems.ticket}</span>
 							) : null}
 						</label>
+
+						{paidTicket && ticket?.priceMinor ? (
+							<PaymentChoice
+								question="How did they pay?"
+								priceMinor={ticket.priceMinor}
+								how={payment.how}
+								amount={payment.amount}
+								problem={problems.payment ?? null}
+								onHow={(how) => {
+									setPayHow(how);
+									setResult(null);
+								}}
+								onAmount={(amount) => {
+									setPayAmount(amount);
+									setResult(null);
+								}}
+							/>
+						) : null}
 
 						{editing ? null : (
 							<div className={styles.formRow}>
@@ -310,9 +372,10 @@ export function GuestFormPanel({
 											autoCapitalize="characters"
 											spellCheck={false}
 											aria-invalid={problems.code ? true : undefined}
-											onChange={(event) =>
-												setCode(event.target.value.toUpperCase())
-											}
+											// Shown in capitals by style and made so on the
+											// server: changing the value while typing breaks
+											// phone keyboards mid-word (repeated letters).
+											onChange={(event) => setCode(event.target.value)}
 										/>
 										{problems.code ? (
 											<span className={styles.fieldError}>{problems.code}</span>

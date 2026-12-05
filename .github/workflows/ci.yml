@@ -153,6 +153,24 @@ jobs:
       - name: Doors hold their rules, whoever writes
         run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/doors.sql
 
+      - name: Event status moves follow their rules
+        run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/event-status.sql
+
+      - name: Removing an event erases guests' data and keeps the money records
+        run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/remove-event.sql
+
+      - name: Duplicating an event copies it whole and points the copy at itself
+        run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/duplicate-event.sql
+
+      - name: An invited guest on a paid ticket says how they paid
+        run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/offline-payment.sql
+
+      - name: Group booking takes every place together, within limits
+        run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/group-booking.sql
+
+      - name: Teams, unlimited groups and check-out keep their rules
+        run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/advanced-settings.sql
+
       - name: Type check
         run: pnpm typecheck
 

@@ -22,12 +22,18 @@
 	gap: var(--space-l);
 }
 
-/* Five link columns: three to a row on tablets under the brand, all in one
-   row beside it on desktop. */
+/* Five link columns under the brand: three to a row on small tablets, all
+   five from 768px, then all in one row beside the brand on desktop. */
 @media (min-width: 640px) {
 	.grid {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: var(--space-xl);
+		gap: var(--space-xl) var(--space-l);
+	}
+}
+
+@media (min-width: 768px) {
+	.grid {
+		grid-template-columns: repeat(5, minmax(0, 1fr));
 	}
 }
 
@@ -72,7 +78,8 @@
 }
 
 /* The link itself carries the hit target, so the list needs no gap:
-   44px on touch, which the control token already holds. */
+   44px on touch, which the control token already holds; with a mouse, the
+   compact height, so a column of links reads as one list. */
 .link {
 	display: inline-flex;
 	align-items: center;
@@ -81,6 +88,12 @@
 	line-height: 1.4;
 	color: var(--muted);
 	transition: color var(--motion);
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.link {
+		min-height: var(--control-compact);
+	}
 }
 
 .link:hover {

@@ -71,6 +71,7 @@ test("a ticket's state: closed, invite only and paid come before places", () => 
 test("a ticket with room is available, whichever limit is tighter", () => {
 	assert.deepEqual(ticketState(free, open, { total: 50, ticket: 50 }), {
 		kind: "available",
+		most: 1,
 	});
 	assert.deepEqual(
 		ticketState({ ...free, capacity: 20 }, open, { total: 10, ticket: 20 }),
@@ -78,8 +79,43 @@ test("a ticket with room is available, whichever limit is tighter", () => {
 	);
 	assert.deepEqual(
 		ticketState(free, { capacity: null }, { total: 9000, ticket: 9000 }),
-		{ kind: "available" },
+		{ kind: "available", most: 1 },
 	);
+});
+
+test("group booking: up to its limit, never more than are left", () => {
+	const group = { ...free, maxPerPerson: 6 };
+	assert.deepEqual(ticketState(group, open, { total: 0, ticket: 0 }), {
+		kind: "available",
+		most: 6,
+	});
+	assert.deepEqual(ticketState(group, open, { total: 96, ticket: 0 }), {
+		kind: "available",
+		most: 4,
+	});
+	assert.deepEqual(
+		ticketState({ ...group, capacity: 10 }, open, { total: 8, ticket: 8 }),
+		{ kind: "available", most: 2 },
+	);
+});
+
+test("a team: room for its smallest size, no waiting list", () => {
+	const team = {
+		...free,
+		capacity: 10,
+		waitlistEnabled: true,
+		booking: "team" as const,
+		maxPerPerson: 4,
+		teamMin: 3,
+	};
+	assert.deepEqual(ticketState(team, open, { total: 0, ticket: 7 }), {
+		kind: "available",
+		most: 3,
+	});
+	assert.deepEqual(ticketState(team, open, { total: 0, ticket: 8 }), {
+		kind: "full",
+		waitlist: false,
+	});
 });
 
 test("full tickets say whether a waiting list is kept", () => {
@@ -105,4 +141,10 @@ test("a paid ticket opens once payments are on, with no waiting list", () => {
 		ticketState({ ...paid, capacity: 2 }, open, { total: 2, ticket: 2 }, true),
 		{ kind: "full", waitlist: false },
 	);
+});
+
+test("an event marked completed has ended, whatever the clock says", () => {
+	assert.deepEqual(eventState({ ...open, status: "completed" }, now), {
+		kind: "ended",
+	});
 });

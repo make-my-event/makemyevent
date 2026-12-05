@@ -55,6 +55,8 @@ async function paidEvent(
 		capacity?: number | null;
 		eventCapacity?: number | null;
 		paidBy?: "guest" | "organizer";
+		/** Most per booking: group booking on. */
+		perBooking?: number;
 	} = {},
 ): Promise<Paid> {
 	const id = randomUUID();
@@ -75,9 +77,18 @@ async function paidEvent(
 			[id],
 		);
 		await c.query(
-			`INSERT INTO ticket_types (id, event_id, name, price_minor, capacity, fee_paid_by)
-			 VALUES ($1, $2, 'General', $3, $4, $5)`,
-			[ticket, id, o.price ?? 50_000, o.capacity ?? null, o.paidBy ?? "guest"],
+			`INSERT INTO ticket_types (id, event_id, name, price_minor, capacity,
+			   fee_paid_by, max_per_person, booking)
+			 VALUES ($1, $2, 'General', $3, $4, $5, $6,
+			   CASE WHEN $6::int IS NULL THEN 'one' ELSE 'group' END)`,
+			[
+				ticket,
+				id,
+				o.price ?? 50_000,
+				o.capacity ?? null,
+				o.paidBy ?? "guest",
+				o.perBooking ?? null,
+			],
 		);
 		await c.query("UPDATE events SET status = 'published' WHERE id = $1", [id]);
 		await c.query("COMMIT");
@@ -128,7 +139,7 @@ type Checkout = {
 async function checkout(
 	e: Paid,
 	email: string,
-	o: { answers?: unknown[]; userId?: string } = {},
+	o: { answers?: unknown[]; userId?: string; quantity?: number } = {},
 ): Promise<Checkout> {
 	const c = await pool.connect();
 	try {
@@ -140,8 +151,14 @@ async function checkout(
 				[o.userId],
 			);
 		const { rows } = await c.query<Checkout>(
-			"SELECT * FROM app.begin_checkout($1, $2, 'Ananya', $3, $4::jsonb)",
-			[e.id, e.ticket, email, JSON.stringify(o.answers ?? answers(e, email))],
+			"SELECT * FROM app.begin_checkout($1, $2, 'Ananya', $3, $4::jsonb, $5, NULL)",
+			[
+				e.id,
+				e.ticket,
+				email,
+				JSON.stringify(o.answers ?? answers(e, email)),
+				o.quantity ?? 1,
+			],
 		);
 		await c.query("COMMIT");
 		assert.ok(rows[0]);
@@ -394,6 +411,129 @@ test("settling: one place, one balanced ledger, however often", {
 		[order],
 	);
 	assert.deepEqual(audit.rows, [{ action: "order.paid" }]);
+});
+
+test("a group: the amounts times the quantity, ₹5 a ticket", {
+	skip,
+}, async () => {
+	const e = await paidEvent({ price: 50_000, perBooking: 4 });
+	const r = await checkout(e, guest(), { quantity: 3 });
+	assert.equal(r.outcome, "created");
+	// 3 × (₹500 + ₹20 fee).
+	assert.equal(r.total_minor, "156000");
+	const { rows } = await pool.query(
+		`SELECT quantity, price_minor::text, gateway_fee_minor::text,
+		   platform_fee_minor::text, organizer_share_minor::text
+		   FROM orders WHERE id = $1`,
+		[r.order_id],
+	);
+	assert.deepEqual(rows[0], {
+		quantity: 3,
+		price_minor: "50000",
+		gateway_fee_minor: "3540",
+		platform_fee_minor: "2460",
+		organizer_share_minor: "150000",
+	});
+	assert.equal(
+		await outcome(checkout(e, guest(), { quantity: 5 })),
+		"registration: too many",
+	);
+	const single = await paidEvent();
+	assert.equal(
+		await outcome(checkout(single, guest(), { quantity: 2 })),
+		"registration: too many",
+	);
+});
+
+test("a group's hold takes all its places; another number starts afresh", {
+	skip,
+}, async () => {
+	const e = await paidEvent({ capacity: 5, perBooking: 5 });
+	const email = guest();
+	const first = await checkout(e, email, { quantity: 4 });
+	assert.equal(
+		await outcome(checkout(e, guest(), { quantity: 2 })),
+		"registration: only 1 left",
+	);
+	const same = await checkout(e, email, { quantity: 4 });
+	assert.equal(same.outcome, "resumed");
+	assert.equal(same.order_id, first.order_id);
+	const fewer = await checkout(e, email, { quantity: 2 });
+	assert.equal(fewer.outcome, "created");
+	assert.notEqual(fewer.order_id, first.order_id);
+	const { rows } = await pool.query("SELECT status FROM orders WHERE id = $1", [
+		first.order_id,
+	]);
+	assert.equal(rows[0].status, "expired");
+	assert.equal(await outcome(checkout(e, guest(), { quantity: 3 })), "ok");
+});
+
+test("settling a group: every place, one booking, answers once", {
+	skip,
+}, async () => {
+	const e = await paidEvent({ perBooking: 4 });
+	const email = guest();
+	const order = (await checkout(e, email, { quantity: 3 })).order_id;
+	assert.ok(order);
+	const settleAll = async () => {
+		const c = await pool.connect();
+		try {
+			await c.query("BEGIN");
+			await c.query("SET LOCAL ROLE app_payments");
+			const { rows } = await c.query<{
+				outcome: string;
+				registration_id: string;
+			}>("SELECT * FROM app.settle_payment($1, 'cf-group-1', 156000, 'INR')", [
+				order,
+			]);
+			await c.query("COMMIT");
+			return rows;
+		} finally {
+			c.release();
+		}
+	};
+	const paid = await settleAll();
+	assert.equal(paid.length, 3);
+	assert.ok(paid.every((r) => r.outcome === "paid"));
+	const again = await settleAll();
+	assert.deepEqual(
+		again.map((r) => [r.outcome, r.registration_id]),
+		paid.map((r) => ["already", r.registration_id]),
+	);
+	const { rows } = await pool.query(
+		`SELECT r.booking_id = $2 AS ours, r.booking_seat,
+		   (SELECT count(*)::int FROM registration_answers a
+		     WHERE a.registration_id = r.id) AS answers
+		   FROM registrations r WHERE r.event_id = $1 ORDER BY r.booking_seat`,
+		[e.id, order],
+	);
+	assert.deepEqual(rows, [
+		{ ours: true, booking_seat: 1, answers: 3 },
+		{ ours: true, booking_seat: 2, answers: 0 },
+		{ ours: true, booking_seat: 3, answers: 0 },
+	]);
+	const ledger = await pool.query(
+		"SELECT count(*)::int AS n, sum(amount_minor)::text AS total FROM ledger_entries WHERE order_id = $1",
+		[order],
+	);
+	assert.deepEqual(ledger.rows[0], { n: 4, total: "0" });
+});
+
+test("twenty groups of three at once for ten places: three holds", {
+	skip,
+}, async () => {
+	const e = await paidEvent({ capacity: 10, perBooking: 3 });
+	const results = await Promise.all(
+		Array.from({ length: 20 }, () =>
+			outcome(checkout(e, guest(), { quantity: 3 })),
+		),
+	);
+	assert.equal(results.filter((r) => r === "ok").length, 3);
+	const { rows } = await pool.query(
+		"SELECT coalesce(sum(quantity), 0)::int AS n FROM orders WHERE ticket_type_id = $1 AND status = 'pending'",
+		[e.ticket],
+	);
+	assert.equal(rows[0].n, 9);
 });
 
 test("a payment for any other amount or currency is refused", {

@@ -42,6 +42,8 @@ export default async function EventEditPage({ params, searchParams }: Props) {
 				venueLat: true,
 				venueLng: true,
 				onlineUrl: true,
+				ticketsFirst: true,
+				checkoutEnabled: true,
 				links: {
 					orderBy: { position: "asc" },
 					select: { kind: true, url: true },
@@ -103,6 +105,8 @@ export default async function EventEditPage({ params, searchParams }: Props) {
 					lat: more.venueLat,
 					lng: more.venueLng,
 					onlineUrl: more.onlineUrl ?? "",
+					ticketsFirst: more.ticketsFirst,
+					checkoutEnabled: more.checkoutEnabled,
 					// As the host would type them: handles, not addresses.
 					links: more.links.flatMap((link, i) =>
 						isLinkKind(link.kind)

@@ -4,18 +4,23 @@ import {
 	type Answer,
 	answersProblems,
 	type FormField,
+	formatRupees,
+	type TeamDraft,
+	type TeamProblemKey,
+	teamProblems,
 	visibleFields,
 } from "@makemyevent/core";
 import Link from "next/link";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { CheckedForm } from "@/components/checked-form";
 import { ErrorIcon } from "@/components/error-icon";
-import { TickIcon } from "@/components/icons";
+import { MinusIcon, PlusIcon, TickIcon } from "@/components/icons";
 import { PreviewField } from "@/app/dashboard/[event]/form-builder/form-preview";
 import { type RegisterState, register } from "./actions";
 import { openCheckout } from "./checkout";
 import type { EventState, TicketState } from "./registration-state";
 import styles from "./registration-card.module.css";
+import { TeamFields } from "./team-fields";
 import { useOnline } from "@/components/ui/use-online";
 import { localToday } from "@/lib/days";
 
@@ -23,7 +28,12 @@ import { localToday } from "@/lib/days";
  * Registration, on the event's page.
  *
  *   one ticket       the form straight away, then Register
- *   several tickets  the tickets to choose from, Next, then the form
+ *   several tickets  the questions, Next, then the tickets to choose from;
+ *                    or the tickets first, then the questions, when the
+ *                    host turned on Show tickets first
+ *
+ * A team ticket asks for the team's name and members on the last step; a
+ * group ticket for how many, beside the tickets.
  *
  * Each ticket says why it can't be chosen when it can't (sold out, closed,
  * by invitation, paid), and the card says why no one can register when no
@@ -42,9 +52,47 @@ export type CardTicket = {
 	/** "Free", or "₹500", or "₹500 + ₹20 fee" when the guest pays the fee. */
 	price: string;
 	state: TicketState;
-	/** A paid ticket: what the guest pays, shown above Pay. Null when free. */
-	pay: { price: string; fee: string | null; total: string } | null;
+	/**
+	 * A paid ticket: one ticket's price and the booking fee on it, in paise
+	 * (null when the organizer pays it). A group pays each per ticket.
+	 * Null when free.
+	 */
+	pay: { priceMinor: string; feeMinor: string | null } | null;
+	/** A team ticket: its smallest and largest team, the leader counted. */
+	team: { min: number; max: number } | null;
 };
+
+/** A new team for a ticket: as many empty member rows as its smallest size needs. */
+function newTeam(ticket: CardTicket | null | undefined): TeamDraft | null {
+	if (!ticket?.team) return null;
+	return {
+		name: "",
+		members: Array.from({ length: Math.max(0, ticket.team.min - 1) }, () => ({
+			name: "",
+			email: "",
+		})),
+	};
+}
+
+const NO_TEAM_PROBLEMS = new Map<TeamProblemKey, string>();
+
+/** What a booking of `quantity` comes to, as shown above Pay. */
+function payFor(
+	pay: NonNullable<CardTicket["pay"]>,
+	quantity: number,
+): { price: string; fee: string | null; total: string } {
+	const times = BigInt(quantity);
+	const price = BigInt(pay.priceMinor) * times;
+	const fee = pay.feeMinor === null ? null : BigInt(pay.feeMinor) * times;
+	return {
+		price: formatRupees(price),
+		fee: fee === null ? null : formatRupees(fee),
+		total: formatRupees(price + (fee ?? 0n)),
+	};
+}
+
+/** "1 ticket", "3 tickets". */
+const ticketsText = (n: number) => `${n} ${n === 1 ? "ticket" : "tickets"}`;
 
 const IDLE: RegisterState = { status: "idle" };
 
@@ -110,6 +158,7 @@ export function RegistrationCard({
 	form,
 	siteKey,
 	price,
+	ticketsFirst = false,
 }: {
 	eventId: string;
 	eventTitle: string;
@@ -121,6 +170,8 @@ export function RegistrationCard({
 	siteKey: string | null;
 	/** Beside "Register": "Free", "₹500", or "From ₹200" across tickets. */
 	price: string;
+	/** The ticket is chosen before the questions (Event Page). */
+	ticketsFirst?: boolean;
 }) {
 	const [state, send, sending] = useActionState(
 		register.bind(null, eventId),
@@ -130,21 +181,38 @@ export function RegistrationCard({
 	const open = eventState.kind === "open" || eventState.kind === "draft";
 	const preview = eventState.kind === "draft";
 	const picks = tickets.filter((t) => choosable(t.state));
-	// Several tickets to choose from: the questions first, then the tickets.
-	// One: it is chosen already, and the form registers in one step.
+	// Several tickets to choose from: the questions first, then the tickets
+	// (or the other way round, with Show tickets first). One: it is chosen
+	// already, and the form registers in one step.
 	const choosing = picks.length > 1;
+	const pickFirst = choosing && ticketsFirst;
 
-	const [step, setStep] = useState<"details" | "tickets">("details");
+	const [step, setStep] = useState<"details" | "tickets">(
+		pickFirst ? "tickets" : "details",
+	);
+	// The step that registers: the only one, or the second.
+	const final = !choosing || step === (pickFirst ? "details" : "tickets");
 	const [ticketId, setTicketId] = useState<string | null>(
 		choosing ? null : (picks[0]?.id ?? null),
 	);
+	const [team, setTeam] = useState<TeamDraft | null>(() =>
+		newTeam(choosing ? null : picks[0]),
+	);
+	const [hint, setHint] = useState<string | null>(null);
 	const [answers, setAnswers] = useState<Record<string, Answer>>({});
 	const [other, setOther] = useState<Record<string, string>>({});
 	const [tried, setTried] = useState(false);
 	const [waitlist, setWaitlist] = useState(false);
 
 	const ticket = tickets.find((t) => t.id === ticketId) ?? null;
-	const pay = ticket?.pay ?? null;
+	// Group booking: how many, within what the ticket allows now. The
+	// waiting list is one at a time.
+	const [quantity, setQuantity] = useState(1);
+	const most =
+		ticket?.state.kind === "available" && !waitlist ? ticket.state.most : 1;
+	// A team is its leader and members; a group, as many as chosen.
+	const count = team ? team.members.length + 1 : Math.min(quantity, most);
+	const pay = ticket?.pay ? payFor(ticket.pay, count) : null;
 	const [leaving, setLeaving] = useState(false);
 	const [payError, setPayError] = useState<string | null>(null);
 
@@ -167,8 +235,9 @@ export function RegistrationCard({
 	// Before a ticket is chosen, questions shown only for some tickets wait;
 	// they appear under the tickets once one is picked.
 	const general = useMemo(
-		() => visibleFields(form, answers, choosing ? null : ticketId),
-		[form, answers, choosing, ticketId],
+		() =>
+			visibleFields(form, answers, choosing && !pickFirst ? null : ticketId),
+		[form, answers, choosing, pickFirst, ticketId],
 	);
 	const withTicket = useMemo(
 		() => visibleFields(form, answers, ticketId),
@@ -176,21 +245,31 @@ export function RegistrationCard({
 	);
 	const later = useMemo(
 		() =>
-			choosing
+			choosing && !pickFirst
 				? form.filter((f) => withTicket.has(f.id) && !general.has(f.id))
 				: [],
-		[choosing, form, withTicket, general],
+		[choosing, pickFirst, form, withTicket, general],
 	);
 	const problemsNow = useMemo(
 		() =>
 			answersProblems(
 				form,
 				answers,
-				step === "details" && choosing ? null : ticketId,
+				step === "details" && choosing && !pickFirst ? null : ticketId,
 				localToday(),
 				other,
 			),
-		[form, answers, step, choosing, ticketId, other],
+		[form, answers, step, choosing, pickFirst, ticketId, other],
+	);
+	// The leader's email, from the form, so no member repeats it.
+	const emailField = form.find((f) => f.core === "email");
+	const leaderEmail =
+		emailField && typeof answers[emailField.id] === "string"
+			? (answers[emailField.id] as string)
+			: "";
+	const teamNow = useMemo(
+		() => (team ? teamProblems(team, leaderEmail) : NO_TEAM_PROBLEMS),
+		[team, leaderEmail],
 	);
 	// The server's word wins over the page's, for the answer it was about.
 	const shownProblems = useMemo(() => {
@@ -262,7 +341,9 @@ export function RegistrationCard({
 							) : (
 								<>
 									<strong>{state.email}</strong> is already registered for{" "}
-									{eventTitle}. We&rsquo;ve emailed the pass to it.
+									{eventTitle}. We&rsquo;ve emailed{" "}
+									{state.places ? `its ${state.places} passes` : "the pass"} to
+									it.
 								</>
 							)
 						) : state.mailFailed ? (
@@ -271,10 +352,19 @@ export function RegistrationCard({
 								couldn&rsquo;t be emailed to <strong>{state.email}</strong> just
 								now, so keep it from here: open your ticket and save it.
 							</>
+						) : state.team ? (
+							<>
+								Your team <strong>{state.team}</strong> is registered for{" "}
+								{eventTitle}. Each member&rsquo;s pass is on its way to their
+								own email; yours to <strong>{state.email}</strong>.
+							</>
 						) : (
 							<>
-								You&rsquo;re registered for {eventTitle}. Your pass is also on
-								its way to <strong>{state.email}</strong>.
+								You&rsquo;re registered for {eventTitle}.{" "}
+								{state.places
+									? `Your ${state.places} passes are also on their way, one email each, to`
+									: "Your pass is also on its way to"}{" "}
+								<strong>{state.email}</strong>.
 							</>
 						)}
 					</p>
@@ -297,12 +387,28 @@ export function RegistrationCard({
 			: "you";
 
 	/** The questions that are showing, checked; their first problem focused. */
+	/**
+	 * The questions that are showing, checked, and on the last step the team
+	 * too; the first problem focused.
+	 */
 	function questionsPass(): boolean {
-		if (problemsNow.size === 0) return true;
+		const teamShown = final && team !== null;
+		if (problemsNow.size === 0 && (!teamShown || teamNow.size === 0))
+			return true;
 		setTried(true);
 		const first = form.find((f) => problemsNow.has(f.id));
 		if (first)
 			window.requestAnimationFrame(() => focusField(cardRef.current, first.id));
+		else {
+			const key = [...teamNow.keys()][0];
+			window.requestAnimationFrame(() =>
+				cardRef.current
+					?.querySelector<HTMLInputElement>(
+						`[data-team="${CSS.escape(key ?? "")}"] input`,
+					)
+					?.focus(),
+			);
+		}
 		return false;
 	}
 
@@ -310,6 +416,30 @@ export function RegistrationCard({
 		if (preview || !ticketId) return;
 		if (!questionsPass()) return;
 		send(data);
+	}
+
+	/** Next, from the first step to the second. */
+	function next() {
+		if (step === "details") {
+			if (!questionsPass()) return;
+			setTried(false);
+			setStep("tickets");
+			window.requestAnimationFrame(() => ticketsRef.current?.focus());
+			return;
+		}
+		if (!ticketId) {
+			setHint("Choose a ticket to continue.");
+			return;
+		}
+		setHint(null);
+		setStep("details");
+		window.requestAnimationFrame(() =>
+			cardRef.current
+				?.querySelector<HTMLElement>(
+					"[data-field] input, [data-field] select, [data-field] textarea",
+				)
+				?.focus(),
+		);
 	}
 
 	const field = (f: FormField) => (
@@ -358,6 +488,18 @@ export function RegistrationCard({
 							onChange={() => {
 								setTicketId(t.id);
 								setWaitlist(false);
+								setQuantity(1);
+								setHint(null);
+								// Another ticket, another team size: start its team
+								// afresh, unless it is the same kind of team.
+								setTeam((current) =>
+									current &&
+									t.team &&
+									ticket?.team?.max === t.team.max &&
+									ticket?.team?.min === t.team.min
+										? current
+										: newTeam(t),
+								);
 							}}
 						/>
 						<span className={styles.ticketText}>
@@ -421,7 +563,7 @@ export function RegistrationCard({
 						spent={state.at}
 						before={
 							<>
-								{state.error || payError ? (
+								{state.error || payError || hint ? (
 									<p
 										className={styles.error}
 										role="alert"
@@ -429,7 +571,7 @@ export function RegistrationCard({
 										tabIndex={-1}
 									>
 										<ErrorIcon />
-										<span>{payError ?? state.error}</span>
+										<span>{payError ?? hint ?? state.error}</span>
 									</p>
 								) : null}
 
@@ -441,13 +583,45 @@ export function RegistrationCard({
 										answers,
 										other,
 										waitlist: joining,
+										quantity: joining ? 1 : count,
+										team: team && !joining ? team : null,
 									})}
 								/>
 
 								{step === "details" ? (
-									<div className={styles.fields}>
-										{form.filter((f) => general.has(f.id)).map(field)}
-									</div>
+									<>
+										{pickFirst && ticket ? (
+											<div className={styles.chosen}>
+												<span>
+													<span className={styles.chosenName}>
+														{ticket.name}
+													</span>
+													{count > 1 && !team ? ` × ${count}` : null}{" "}
+													<span className={styles.chosenPrice}>
+														{ticket.price}
+													</span>
+												</span>
+												<button
+													type="button"
+													className={styles.textButton}
+													onClick={() => {
+														setTried(false);
+														setStep("tickets");
+														window.requestAnimationFrame(() =>
+															ticketsRef.current?.focus(),
+														);
+													}}
+												>
+													Change ticket
+												</button>
+											</div>
+										) : null}
+										<div className={styles.fields}>
+											{form.filter((f) => general.has(f.id)).map(field)}
+										</div>
+									</>
+								) : pickFirst ? (
+									ticketList(false)
 								) : (
 									<>
 										<div className={styles.chosen}>
@@ -473,10 +647,80 @@ export function RegistrationCard({
 									</>
 								)}
 
-								{pay && (step === "tickets" || !choosing) ? (
+								{most > 1 &&
+								!ticket?.team &&
+								(step === "tickets" || !choosing) ? (
+									<div className={styles.quantity}>
+										<span className={styles.quantityText}>
+											<span className={styles.quantityLabel} aria-hidden="true">
+												Tickets
+											</span>
+											<span
+												className={styles.quantityHint}
+												id="register-qty-hint"
+											>
+												Up to {most}. Each gets its own pass, all sent to you.
+											</span>
+										</span>
+										<fieldset
+											className={styles.stepper}
+											aria-describedby="register-qty-hint"
+										>
+											<legend className={styles.srOnly}>
+												Number of tickets
+											</legend>
+											<button
+												type="button"
+												className={styles.stepperButton}
+												aria-label="One ticket fewer"
+												disabled={count <= 1}
+												onClick={() => setQuantity(Math.max(1, count - 1))}
+											>
+												<MinusIcon />
+											</button>
+											<output
+												className={styles.stepperCount}
+												aria-live="polite"
+											>
+												{count}
+											</output>
+											<button
+												type="button"
+												className={styles.stepperButton}
+												aria-label="One ticket more"
+												disabled={count >= most}
+												onClick={() => setQuantity(Math.min(most, count + 1))}
+											>
+												<PlusIcon />
+											</button>
+										</fieldset>
+									</div>
+								) : null}
+
+								{ticket?.team && team && !joining && final ? (
+									<TeamFields
+										min={ticket.team.min}
+										max={Math.max(
+											ticket.team.min,
+											Math.min(ticket.team.max, most),
+										)}
+										leader={nameGiven === "you" ? null : nameGiven}
+										value={team}
+										onChange={setTeam}
+										problems={tried ? teamNow : NO_TEAM_PROBLEMS}
+									/>
+								) : null}
+
+								{pay && final ? (
 									<dl className={styles.total} aria-label="To pay">
 										<div className={styles.totalLine}>
-											<dt>Ticket</dt>
+											<dt>
+												{team
+													? `${count} ${count === 1 ? "member" : "members"}`
+													: count > 1
+														? ticketsText(count)
+														: "Ticket"}
+											</dt>
 											<dd>{pay.price}</dd>
 										</div>
 										{pay.fee ? (
@@ -502,19 +746,12 @@ export function RegistrationCard({
 						}
 					>
 						{(waiting) =>
-							choosing && step === "details" ? (
+							!final ? (
 								<button
 									type="button"
 									className={styles.submit}
 									disabled={!online}
-									onClick={() => {
-										if (!questionsPass()) return;
-										setTried(false);
-										setStep("tickets");
-										window.requestAnimationFrame(() =>
-											ticketsRef.current?.focus(),
-										);
-									}}
+									onClick={next}
 								>
 									Next
 								</button>
@@ -541,7 +778,11 @@ export function RegistrationCard({
 												? `Pay ${pay.total}`
 												: joining
 													? "Join the waiting list"
-													: "Register"}
+													: team
+														? "Register team"
+														: count > 1
+															? `Register ${ticketsText(count)}`
+															: "Register"}
 								</button>
 							)
 						}

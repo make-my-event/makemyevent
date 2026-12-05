@@ -8,31 +8,55 @@ import { limited } from "@/lib/rate-limit";
 import { bringingPeopleIn } from "@/lib/require-user";
 import { publishNeeds } from "./publish-check";
 
-export type PublishResult =
+export type EventStatus = "draft" | "published" | "completed" | "cancelled";
+
+const STATUSES: readonly EventStatus[] = [
+	"draft",
+	"published",
+	"completed",
+	"cancelled",
+];
+
+export type StatusResult =
 	| { ok: true }
 	| { ok: false; message: string; needs?: string[] };
 
 const NOT_ALLOWED =
-	"You can't publish this event. Ask its owner or an admin for the Organizer role.";
+	"You can't change this event's status. Ask its owner or an admin for the Organizer role.";
+
+/** The database's refusals (20261204090000_event_status), said plainly. */
+const REFUSALS: [RegExp, string][] = [
+	[
+		/status: has guests/,
+		"It can't go back to a draft: people have registered or are paying. Cancel it instead.",
+	],
+	[/status: already over/, "Its end date has passed, so it stays completed."],
+	[/status: cancelled is final/, "A cancelled event can't be changed."],
+	[
+		/status: not allowed/,
+		"That change isn't possible from its current status.",
+	],
+];
 
 /**
- * Publish puts the event's page live at its address; Unpublish takes it back
- * to a draft only the team sees. Guests already registered keep their places.
+ * Moves the event between Draft, Published, Completed and Cancelled. The
+ * database decides which move is allowed (see the migration) and writes each
+ * one to the audit log; this checks what a page needs before it goes live,
+ * and says a refusal in words.
  *
- * Making a page public brings people in, so it needs two-step sign-in like
+ * Every move changes what guests can do, so it needs two-step sign-in, like
  * inviting a guest. Row-level security lets only those who manage the event
- * change its status; the database refuses an event that isn't complete and
- * writes each change to the audit log (20261129100000_self_registration).
+ * change it. Cancelling sends no email here: the page then sends the notices
+ * in batches (cancel-notices.ts), so a big guest list never times out.
  *
- * Currency: no screen sets one yet, and every ticket is free until payments
- * exist. Publishing an event without one sets INR, the currency Cashfree
+ * Currency: publishing an event without one sets INR, the currency Cashfree
  * takes.
  */
-export async function setPublished(
+export async function setStatus(
 	eventId: string,
-	publish: boolean,
-): Promise<PublishResult> {
-	if (!recordId.safeParse(eventId).success || typeof publish !== "boolean")
+	to: EventStatus,
+): Promise<StatusResult> {
+	if (!recordId.safeParse(eventId).success || !STATUSES.includes(to))
 		return { ok: false, message: "That event was not found." };
 	const user = await bringingPeopleIn("/dashboard");
 
@@ -62,14 +86,8 @@ export async function setPublished(
 			});
 			if (!event)
 				return { result: { ok: false, message: NOT_ALLOWED } as const };
-			if (event.status === "cancelled")
-				return {
-					result: {
-						ok: false,
-						message: "A cancelled event can't be published again.",
-					} as const,
-				};
-			if (publish) {
+			if (event.status === to) return { result: { ok: true } as const };
+			if (to === "published") {
 				const needs = publishNeeds({
 					...event,
 					fileQuestions: event._count.formFields,
@@ -85,9 +103,10 @@ export async function setPublished(
 			}
 			const { count } = await tx.event.updateMany({
 				where: { id: eventId },
-				data: publish
-					? { status: "published", currency: event.currency ?? "INR" }
-					: { status: "draft" },
+				data:
+					to === "published"
+						? { status: to, currency: event.currency ?? "INR" }
+						: { status: to },
 			});
 			if (count === 0)
 				return { result: { ok: false, message: NOT_ALLOWED } as const };
@@ -100,6 +119,8 @@ export async function setPublished(
 		return outcome.result;
 	} catch (error) {
 		const text = error instanceof Error ? error.message : "";
+		for (const [pattern, message] of REFUSALS)
+			if (pattern.test(text)) return { ok: false, message };
 		if (/form has a file question/.test(text))
 			return {
 				ok: false,

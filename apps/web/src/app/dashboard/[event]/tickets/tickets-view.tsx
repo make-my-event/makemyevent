@@ -1,12 +1,16 @@
 "use client";
 
 import {
+	type Booking,
 	feeFor,
 	formatRupees,
 	type PassDesign,
 	type PassValues,
+	PER_BOOKING_DEFAULT,
 	renderPass,
 	SAMPLE_CODE,
+	TEAM_MAX_DEFAULT,
+	TEAM_MIN_DEFAULT,
 	TICKET_DESCRIPTION_MAX,
 	TICKET_NAME_MAX,
 	rupeesToMinor,
@@ -34,6 +38,7 @@ import { useUnsavedChanges } from "../unsaved-changes";
 import {
 	createTicket,
 	deleteTicket,
+	requirePhoneQuestion,
 	saveTicket,
 	setTicketClosed,
 } from "./actions";
@@ -44,7 +49,10 @@ export type TicketRow = {
 	name: string;
 	description: string;
 	capacity: number | null;
+	booking: Booking;
 	maxPerPerson: number | null;
+	teamMin: number | null;
+	teamMax: number | null;
 	inviteOnly: boolean;
 	waitlist: boolean;
 	closed: boolean;
@@ -66,6 +74,8 @@ export type TicketRow = {
 export type Payments = {
 	/** The form has a required phone question every guest sees. */
 	phoneReady: boolean;
+	/** If not, an optional one every guest sees, to make required. */
+	optionalPhone: { id: string; label: string } | null;
 	/** Form builder, to add one. */
 	formHref: string;
 };
@@ -116,8 +126,11 @@ function inputOf(t: TicketRow): TicketInput {
 		description: t.description,
 		capped: t.capacity !== null,
 		capacity: t.capacity === null ? "" : String(t.capacity),
+		booking: t.booking,
 		limitPerPerson: t.maxPerPerson !== null,
 		maxPerPerson: t.maxPerPerson === null ? "" : String(t.maxPerPerson),
+		teamMin: t.teamMin === null ? "" : String(t.teamMin),
+		teamMax: t.teamMax === null ? "" : String(t.teamMax),
 		inviteOnly: t.inviteOnly,
 		multiDay: t.multiDay,
 		days: t.days,
@@ -419,6 +432,9 @@ export function TicketsView({
 											{ticket.waitlist ? (
 												<span className={styles.tag}>Waiting list</span>
 											) : null}
+											{bookingTag(ticket) ? (
+												<span className={styles.tag}>{bookingTag(ticket)}</span>
+											) : null}
 										</span>
 									</button>
 								</li>
@@ -647,6 +663,7 @@ function TicketEditor({
 						{draft.paid ? (
 							<PaidFields
 								id={id}
+								eventId={eventId}
 								price={draft.price}
 								feeOnGuest={draft.feeOnGuest}
 								payments={payments}
@@ -687,15 +704,13 @@ function TicketEditor({
 						) : null}
 						{fieldError("capacity")}
 					</SwitchRow>
-					{/* Soon: each email gets one ticket today, so a limit has
-					    nothing to limit. It comes with group booking (one person
-					    getting several), and any number saved before is kept. */}
-					<SwitchRow
-						label="Per-person limit"
-						description="How many of this ticket one person can get at once. Comes with group booking; today everyone gets one."
-						checked={false}
-						onChange={() => {}}
-						soon
+					<BookingRow
+						id={id}
+						draft={draft}
+						set={set}
+						invalid={invalid}
+						describe={describe}
+						fieldError={fieldError}
 					/>
 					<SwitchRow
 						label="Waitlist"
@@ -908,6 +923,163 @@ function SwitchRow({
 	);
 }
 
+/** The list's word for how a ticket is booked, or null for one at a time. */
+function bookingTag(t: TicketRow): string | null {
+	if (t.booking === "group")
+		return t.maxPerPerson === null
+			? "Groups"
+			: `Groups up to ${t.maxPerPerson}`;
+	if (t.booking === "team" && t.teamMax !== null)
+		return t.teamMin === t.teamMax
+			? `Teams of ${t.teamMax}`
+			: `Teams of ${t.teamMin ?? 1}–${t.teamMax}`;
+	return null;
+}
+
+const BOOKING_CHOICES: readonly { value: Booking; label: string }[] = [
+	{ value: "one", label: "One" },
+	{ value: "group", label: "Group" },
+	{ value: "team", label: "Team" },
+];
+
+/**
+ * How the ticket is booked, as Devfolio and Unstop separate a team from a
+ * bulk buy:
+ *
+ *   Booking                       [ One | Group | Team ]
+ *   One:   one place a booking
+ *   Group: one buyer books several; every pass to them (a concert)
+ *          Limit per booking  ( )   Most per booking [10]
+ *   Team:  a named team, each member with their own pass (a hackathon)
+ *          Smallest team [2]   Largest team [4]
+ */
+function BookingRow({
+	id,
+	draft,
+	set,
+	invalid,
+	describe,
+	fieldError,
+}: {
+	id: string;
+	draft: TicketInput;
+	set: (next: Partial<TicketInput>) => void;
+	invalid: (field: TicketField) => true | undefined;
+	describe: (field: TicketField, hint?: string) => string | undefined;
+	fieldError: (field: TicketField) => React.ReactNode;
+}) {
+	const labelId = useId();
+	const descriptionId = useId();
+	const description =
+		draft.booking === "group"
+			? "One buyer books several places; every pass goes to them."
+			: draft.booking === "team"
+				? "Each member gets their own pass by email. No waiting list."
+				: null;
+	const choose = (booking: Booking) =>
+		set({
+			booking,
+			...(booking === "team" && !draft.teamMax
+				? {
+						teamMin: String(TEAM_MIN_DEFAULT),
+						teamMax: String(TEAM_MAX_DEFAULT),
+					}
+				: {}),
+		});
+	return (
+		<div className={styles.row}>
+			<div className={styles.rowHead}>
+				<p className={styles.rowLabel} id={labelId}>
+					Booking
+				</p>
+				<div
+					className={styles.choices}
+					role="radiogroup"
+					aria-labelledby={labelId}
+					aria-describedby={description ? descriptionId : undefined}
+				>
+					{BOOKING_CHOICES.map((choice) => (
+						<label key={choice.value} className={styles.choice}>
+							<input
+								type="radio"
+								name={`${id}booking`}
+								className={styles.srOnly}
+								checked={draft.booking === choice.value}
+								onChange={() => choose(choice.value)}
+							/>
+							{choice.label}
+						</label>
+					))}
+				</div>
+			</div>
+			{description ? (
+				<p className={styles.rowDescription} id={descriptionId}>
+					{description}
+				</p>
+			) : null}
+			{draft.booking === "group" ? (
+				<div className={styles.subRows}>
+					<SwitchRow
+						label="Limit per booking"
+						hint={draft.limitPerPerson ? undefined : "off: up to 50"}
+						description={
+							draft.limitPerPerson
+								? "No more than this many in one booking."
+								: "Off: up to the places left, at most 50 in one booking."
+						}
+						checked={draft.limitPerPerson}
+						onChange={(limitPerPerson) =>
+							set({
+								limitPerPerson,
+								...(limitPerPerson && !draft.maxPerPerson
+									? { maxPerPerson: String(PER_BOOKING_DEFAULT) }
+									: {}),
+							})
+						}
+					>
+						{draft.limitPerPerson ? (
+							<NumberField
+								id={`${id}per`}
+								label="Most per booking"
+								value={draft.maxPerPerson}
+								invalid={invalid("maxPerPerson")}
+								describedBy={describe("maxPerPerson")}
+								onChange={(maxPerPerson) => set({ maxPerPerson })}
+							/>
+						) : null}
+					</SwitchRow>
+					{fieldError("maxPerPerson")}
+				</div>
+			) : null}
+			{draft.booking === "team" ? (
+				<div className={styles.subRows}>
+					<NumberField
+						id={`${id}teamMin`}
+						label="Smallest team"
+						value={draft.teamMin}
+						invalid={invalid("teamMin")}
+						describedBy={describe("teamMin")}
+						onChange={(teamMin) => set({ teamMin })}
+					/>
+					{fieldError("teamMin")}
+					<NumberField
+						id={`${id}teamMax`}
+						label="Largest team"
+						value={draft.teamMax}
+						invalid={invalid("teamMax")}
+						describedBy={describe("teamMax")}
+						onChange={(teamMax) => set({ teamMax })}
+					/>
+					{fieldError("teamMax")}
+					<p className={styles.hint}>
+						The leader counts as one. Priced per member.
+					</p>
+				</div>
+			) : null}
+		</div>
+	);
+}
+
 /**
  * The pass as a guest will see it, in its saved design, its name following
  * the draft. The code is a fixed sample: a real pass carries a signed
@@ -938,7 +1110,6 @@ function TicketPass({
 			<div className={styles.passHead}>
 				<div>
 					<p className={styles.passTitle}>Ticket design</p>
-					<p className={styles.hint}>Preview of the guest's pass</p>
 				</div>
 				<Link className={styles.passEdit} href={href}>
 					<EditIcon />
@@ -1017,6 +1188,7 @@ function NumberField({
  */
 function PaidFields({
 	id,
+	eventId,
 	price,
 	feeOnGuest,
 	payments,
@@ -1027,6 +1199,7 @@ function PaidFields({
 	onFeeOnGuest,
 }: {
 	id: string;
+	eventId: string;
 	price: string;
 	feeOnGuest: boolean;
 	payments: Payments;
@@ -1069,13 +1242,7 @@ function PaidFields({
 			</div>
 			{error}
 			{payments.phoneReady ? null : (
-				<p className={styles.hint}>
-					Guests need to give a mobile number to pay.{" "}
-					<Link className={styles.inlineLink} href={payments.formHref}>
-						Add a required phone question
-					</Link>{" "}
-					that every guest sees, then save this ticket.
-				</p>
+				<PhoneNeeded eventId={eventId} payments={payments} />
 			)}
 			<div className={styles.subRules}>
 				<SwitchRow
@@ -1115,6 +1282,64 @@ function PaidFields({
 					</dl>
 				</SwitchRow>
 			</div>
+		</div>
+	);
+}
+
+/**
+ * Why a paid ticket can't be sold yet, and the fix. Most forms already ask
+ * for a phone number, only not as required: one click makes it so, rather
+ * than a second phone question.
+ */
+function PhoneNeeded({
+	eventId,
+	payments,
+}: {
+	eventId: string;
+	payments: Payments;
+}) {
+	const router = useRouter();
+	const [pending, startTransition] = useTransition();
+	const [error, setError] = useState<string | null>(null);
+	const field = payments.optionalPhone;
+
+	if (!field)
+		return (
+			<p className={styles.hint}>
+				Guests need to give a mobile number to pay.{" "}
+				<Link className={styles.inlineLink} href={payments.formHref}>
+					Add a required phone question
+				</Link>{" "}
+				that every guest sees, then save this ticket.
+			</p>
+		);
+	return (
+		<div className={styles.phoneNeeded}>
+			<p className={styles.hint}>
+				Guests need to give a mobile number to pay. Your form asks “
+				{field.label}”, but it’s optional.
+			</p>
+			<button
+				type="button"
+				className={styles.secondary}
+				disabled={pending}
+				aria-busy={pending || undefined}
+				onClick={() =>
+					startTransition(async () => {
+						setError(null);
+						const result = await requirePhoneQuestion(eventId, field.id);
+						if (result.ok) router.refresh();
+						else setError(result.message);
+					})
+				}
+			>
+				{pending ? "Making it required…" : `Make “${field.label}” required`}
+			</button>
+			{error ? (
+				<p className={styles.fieldError} role="alert">
+					{error}
+				</p>
+			) : null}
 		</div>
 	);
 }

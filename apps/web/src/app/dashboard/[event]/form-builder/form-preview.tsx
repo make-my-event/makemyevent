@@ -68,9 +68,7 @@ export function FormPreview({
 							Guest preview
 						</h3>
 					) : null}
-					<p className={styles.previewLead}>
-						Try it: answers here show and hide questions. Nothing is sent.
-					</p>
+					<p className={styles.previewLead}>Try it. Nothing is sent.</p>
 				</div>
 				<button
 					type="button"

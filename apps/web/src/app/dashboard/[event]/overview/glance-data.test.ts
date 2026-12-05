@@ -252,3 +252,25 @@ test("one ticket: the bar splits by the form's choice question instead", () => {
 		["General Pass"],
 	);
 });
+
+test("a status set by hand wins over the clock", () => {
+	const event = {
+		published: true,
+		startsAt: new Date("2026-11-21T09:00:00Z"),
+		endsAt: new Date("2026-11-21T17:00:00Z"),
+		timeZone: "Asia/Kolkata",
+	};
+	const before = new Date("2026-11-10T10:00:00Z");
+	assert.equal(
+		eventPhase({ ...event, status: "completed" }, before),
+		"completed",
+	);
+	assert.equal(
+		eventPhase({ ...event, status: "cancelled" }, before),
+		"cancelled",
+	);
+	assert.equal(
+		eventPhase({ ...event, status: "published" }, before),
+		"upcoming",
+	);
+});

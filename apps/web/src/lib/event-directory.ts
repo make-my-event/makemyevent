@@ -84,18 +84,24 @@ function contains(text: string): string {
 	return `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 }
 
+/** How long a finished event stays under Past, in days. */
+export const PAST_DAYS = 7;
+
 function whereFor(filters: DirectoryFilters): Prisma.Sql {
 	const parts: Prisma.Sql[] = [
 		Prisma.sql`e.listed`,
-		Prisma.sql`e.status = 'published'`,
+		Prisma.sql`e.status IN ('published', 'completed')`,
 		Prisma.sql`e.starts_at IS NOT NULL`,
 	];
 
 	// Upcoming includes an event under way: it ends in the future.
+	// One marked completed is past, even before its end date. Past shows
+	// only the last PAST_DAYS: a recent event's page, not an archive.
 	parts.push(
 		filters.time === "past"
-			? Prisma.sql`coalesce(e.ends_at, e.starts_at) < now()`
-			: Prisma.sql`coalesce(e.ends_at, e.starts_at) >= now()`,
+			? Prisma.sql`(coalesce(e.ends_at, e.starts_at) < now() OR e.status = 'completed')
+				AND coalesce(e.ends_at, e.starts_at) >= now() - make_interval(days => ${PAST_DAYS}::int)`
+			: Prisma.sql`coalesce(e.ends_at, e.starts_at) >= now() AND e.status = 'published'`,
 	);
 
 	// On the event's own calendar: "this weekend" in Kochi is Kochi's

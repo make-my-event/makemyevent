@@ -19,6 +19,41 @@ export type ScheduleValues = {
 
 type Field = "timeZone" | "start" | "end" | "opensAt" | "closesAt";
 
+/** A new event's length until the host sets its end. */
+const DEFAULT_LENGTH_MINUTES = 120;
+
+/** "2026-12-12" and "09:30" as one field's "2026-12-12T09:30", or "". */
+function joined(date: string, time: string): string {
+	return date && time ? `${date}T${time}` : "";
+}
+
+/** A field's "2026-12-12T09:30" as its date and time. */
+function split(local: string): [string, string] | [] {
+	const [date, time] = local.split("T");
+	return date && time ? [date, time.slice(0, 5)] : [];
+}
+
+/**
+ * Minutes on a wall clock, counted as the clock reads: the zone's own
+ * changes (summer time) are the zone's, and zonedToUtc applies them.
+ */
+function asMinutes(local: string): number {
+	const [date = "", time = ""] = local.split("T");
+	const [y, m, d] = date.split("-").map(Number);
+	const [h, min] = time.split(":").map(Number);
+	return Date.UTC(y ?? 0, (m ?? 1) - 1, d ?? 1, h ?? 0, min ?? 0) / 60_000;
+}
+
+function minutesBetween(from: string, to: string): number {
+	return asMinutes(to) - asMinutes(from);
+}
+
+function addMinutes(local: string, minutes: number): string {
+	return new Date((asMinutes(local) + minutes) * 60_000)
+		.toISOString()
+		.slice(0, 16);
+}
+
 /** "Sat, 12 Dec" in the host's language, for the summary line. */
 function shortDate(date: string): string {
 	const [y, m, d] = date.split("-").map(Number);
@@ -37,8 +72,8 @@ function shortDate(date: string): string {
  * how long it runs, so a slip like 9:30 pm for 9:30 am shows at once.
  *
  *   Time zone  [Asia/Kolkata (UTC+05:30)     ▾]
- *   Starts     [12/12/2026] [09:30]
- *   Ends       [12/12/2026] [17:30]
+ *   Starts     [12/12/2026, 09:30]
+ *   Ends       [12/12/2026, 17:30]
  *   ─ Runs 8h 00m, Sat 12 Dec ────────────────
  *   Registration opens   [ … ]   closes [ … ]
  */
@@ -53,10 +88,8 @@ export function ScheduleCard({
 }) {
 	const id = useId();
 	const ids = {
-		startDate: `${id}sd`,
-		startTime: `${id}st`,
-		endDate: `${id}ed`,
-		endTime: `${id}et`,
+		start: `${id}st`,
+		end: `${id}en`,
 		opens: `${id}op`,
 		closes: `${id}cl`,
 		summary: `${id}sum`,
@@ -73,17 +106,24 @@ export function ScheduleCard({
 	const set = (next: Partial<ScheduleValues>) =>
 		onChange(value.timeZone ? next : { timeZone: browserZone(), ...next });
 
-	// When the start moves and the end was on the same day (or empty), the
-	// end follows to that day: the common case is a one-day event.
-	const setStartDate = (startDate: string) => {
-		const next: Partial<ScheduleValues> = { startDate };
-		if (
-			!value.endDate ||
-			value.endDate === value.startDate ||
-			value.endDate < startDate
-		)
-			next.endDate = startDate;
-		set(next);
+	// One field sets both halves of the start. The end keeps up with it: an
+	// end that was set moves with the start and keeps the event's length;
+	// one that is empty, or would fall before the start, becomes two hours
+	// after it, the length of a typical event, for the host to adjust.
+	const setStart = (next: string) => {
+		const [startDate = "", startTime = ""] = split(next);
+		const change: Partial<ScheduleValues> = { startDate, startTime };
+		const before = joined(value.startDate, value.startTime);
+		const end = joined(value.endDate, value.endTime);
+		if (next) {
+			const kept = before && end > before ? end : null;
+			const moved = kept ? addMinutes(next, minutesBetween(before, kept)) : "";
+			const [endDate = "", endTime = ""] = split(
+				moved > next ? moved : addMinutes(next, DEFAULT_LENGTH_MINUTES),
+			);
+			Object.assign(change, { endDate, endTime });
+		}
+		set(change);
 	};
 
 	const zone = value.timeZone;
@@ -134,68 +174,41 @@ export function ScheduleCard({
 					onChange={(timeZone) => onChange({ timeZone })}
 				/>
 
-				<fieldset className={styles.moment}>
-					<legend className={styles.label}>Starts</legend>
-					<div className={styles.pair}>
-						<input
-							id={ids.startDate}
-							type="date"
-							className={styles.input}
-							aria-label="Start date"
-							value={value.startDate}
-							onChange={(event) => setStartDate(event.target.value)}
-							aria-invalid={errorFor("start") ? true : undefined}
-							aria-describedby={
-								errorFor("start") ? `${ids.startDate}e` : ids.summary
-							}
-						/>
-						<input
-							id={ids.startTime}
-							type="time"
-							className={`${styles.input} ${styles.time}`}
-							aria-label="Start time"
-							value={value.startTime}
-							onChange={(event) => set({ startTime: event.target.value })}
-							aria-invalid={errorFor("start") ? true : undefined}
-							aria-describedby={
-								errorFor("start") ? `${ids.startDate}e` : ids.summary
-							}
-						/>
-					</div>
-					<FieldError id={`${ids.startDate}e`} message={errorFor("start")} />
-				</fieldset>
+				<div className={styles.moment}>
+					<label className={styles.label} htmlFor={ids.start}>
+						Starts
+					</label>
+					<input
+						id={ids.start}
+						type="datetime-local"
+						className={styles.input}
+						value={joined(value.startDate, value.startTime)}
+						onChange={(event) => setStart(event.target.value)}
+						aria-invalid={errorFor("start") ? true : undefined}
+						aria-describedby={errorFor("start") ? `${ids.start}e` : ids.summary}
+					/>
+					<FieldError id={`${ids.start}e`} message={errorFor("start")} />
+				</div>
 
-				<fieldset className={styles.moment}>
-					<legend className={styles.label}>Ends</legend>
-					<div className={styles.pair}>
-						<input
-							id={ids.endDate}
-							type="date"
-							className={styles.input}
-							aria-label="End date"
-							min={value.startDate || undefined}
-							value={value.endDate}
-							onChange={(event) => set({ endDate: event.target.value })}
-							aria-invalid={errorFor("end") ? true : undefined}
-							aria-describedby={
-								errorFor("end") ? `${ids.endDate}e` : ids.summary
-							}
-						/>
-						<input
-							id={ids.endTime}
-							type="time"
-							className={`${styles.input} ${styles.time}`}
-							aria-label="End time"
-							value={value.endTime}
-							onChange={(event) => set({ endTime: event.target.value })}
-							aria-invalid={errorFor("end") ? true : undefined}
-							aria-describedby={
-								errorFor("end") ? `${ids.endDate}e` : ids.summary
-							}
-						/>
-					</div>
-					<FieldError id={`${ids.endDate}e`} message={errorFor("end")} />
-				</fieldset>
+				<div className={styles.moment}>
+					<label className={styles.label} htmlFor={ids.end}>
+						Ends
+					</label>
+					<input
+						id={ids.end}
+						type="datetime-local"
+						className={styles.input}
+						min={joined(value.startDate, value.startTime) || undefined}
+						value={joined(value.endDate, value.endTime)}
+						onChange={(event) => {
+							const [endDate = "", endTime = ""] = split(event.target.value);
+							set({ endDate, endTime });
+						}}
+						aria-invalid={errorFor("end") ? true : undefined}
+						aria-describedby={errorFor("end") ? `${ids.end}e` : ids.summary}
+					/>
+					<FieldError id={`${ids.end}e`} message={errorFor("end")} />
+				</div>
 
 				{/* The length of the event, live: the check a host does in their
 				    head, done for them. */}

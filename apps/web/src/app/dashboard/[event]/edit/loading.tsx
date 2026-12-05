@@ -13,23 +13,27 @@ import links from "./social-links.module.css";
  * the height of the field it stands in for, so nothing moves when it lands.
  */
 /** Registration behaviour's rows, in their usual wording. */
-const ROWS = [
-	{
-		label: "Invite only",
-		description: "Every ticket needs an invite to register",
-	},
+// As the page's own rows read once loaded, so nothing moves when it arrives.
+const ROWS: { label: string; description?: string; capacity?: boolean }[] = [
+	{ label: "Invite only" },
 	{
 		label: "Public listing",
-		description: `Show on ${new URL(env.appUrl).host}/explore once it is published`,
+		description: `On ${new URL(env.appUrl).host}/explore once published.`,
 	},
 	{
 		label: "Capacity",
 		description: "Places in all. Leave empty for no limit.",
 		capacity: true,
 	},
+	{ label: "Close registration" },
 	{
-		label: "Close registration",
-		description: "Stop accepting registrations now",
+		label: "Show tickets first",
+		description: "Guests choose a ticket, then answer the questions.",
+	},
+	{
+		label: "Check-out scan",
+		description:
+			"Scan QR scans people out and back in, and counts who's inside.",
 	},
 ];
 
@@ -56,16 +60,15 @@ export default function EventPageLoading() {
 							<div key={row.label} className={page.row}>
 								<div className={page.rowText}>
 									<p className={page.rowLabel}>{row.label}</p>
-									<p className={page.rowDescription}>{row.description}</p>
+									{row.description ? (
+										<p className={page.rowDescription}>{row.description}</p>
+									) : null}
 								</div>
 								<span
 									className={`${row.capacity ? page.capacity : page.switch} ${styles.boneControl}`}
 								/>
 							</div>
 						))}
-						<span className={`${page.advanced} ${styles.boneControl}`}>
-							Advanced settings
-						</span>
 					</div>
 				</section>
 

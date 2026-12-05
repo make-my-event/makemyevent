@@ -130,6 +130,11 @@
 	line-height: 1.4;
 }
 
+/* Every product at once: wide enough that no column squeezes below a phrase. */
+.wide {
+	min-width: 880px;
+}
+
 .table caption {
 	padding: var(--space-s) var(--space-m);
 	border-bottom: 1px solid var(--perforation);
@@ -164,10 +169,43 @@
 	color: var(--muted);
 }
 
+.table.wide tbody th {
+	width: 18%;
+}
+
 /* Our column, marked by a rule rather than a colour alone. */
 .table td:nth-child(2),
 .table thead th:nth-child(2) {
 	border-left: 2px solid var(--stamp);
+}
+
+/* Where the facts in a table come from, under it. */
+.tableNote {
+	max-width: 960px;
+	margin: var(--space-s) 0 0;
+	font-size: var(--text-small);
+	line-height: 1.5;
+	color: var(--muted);
+}
+
+.tableNote a {
+	color: var(--ink);
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.tableNote a:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+	border-radius: var(--radius-badge);
+}
+
+.cardsHeading {
+	margin: var(--space-xl) 0 0;
+	font-family: var(--font-display);
+	font-size: var(--text-h3);
+	font-weight: 700;
+	line-height: 1.25;
 }
 
 /* ---- Section lists ------------------------------------------------------ */
@@ -190,6 +228,10 @@
 	.cards {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 	}
+}
+
+.cardsHeading + .cards {
+	margin-top: var(--space-m);
 }
 
 .card {

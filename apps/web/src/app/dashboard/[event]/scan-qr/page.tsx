@@ -55,7 +55,7 @@ export default async function ScanPage({ params }: Props) {
 				: [],
 			tx.event.findUniqueOrThrow({
 				where: { id: event.id },
-				select: { doorsEnabled: true },
+				select: { doorsEnabled: true, checkoutEnabled: true },
 			}),
 			tx.eventDoor.findMany({
 				where: { eventId: event.id, retiredAt: null },
@@ -83,6 +83,7 @@ export default async function ScanPage({ params }: Props) {
 			days,
 			fields,
 			doorsEnabled: doorState.doorsEnabled,
+			checkout: doorState.checkoutEnabled,
 			doors,
 			members,
 		};
@@ -112,6 +113,7 @@ export default async function ScanPage({ params }: Props) {
 			<Scanner
 				eventId={event.id}
 				dayLabel={dayLabel}
+				checkout={data.checkout}
 				initialCount={await doorCount(event.id)}
 				doors={{
 					enabled: data.doorsEnabled,
@@ -136,6 +138,7 @@ export default async function ScanPage({ params }: Props) {
 								tickets: event.ticketTypes.map((t) => ({
 									id: t.id,
 									name: t.name,
+									priceMinor: t.priceMinor.toString(),
 								})),
 								emailReady: emailConfigured() && masterKey() !== null,
 							}

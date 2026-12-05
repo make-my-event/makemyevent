@@ -26,7 +26,7 @@ const CHECK_EVERY_MS = 3_000;
 
 type Props = { params: Promise<{ token: string }> };
 
-/** What app.order_summary returns (the paid_checkout migration). */
+/** What app.order_summary returns (paid_checkout; quantity from group_booking). */
 type Summary = {
 	status: "pending" | "paid" | "expired" | "paid_no_place";
 	last_attempt: "SUCCESS" | "FAILED" | "USER_DROPPED" | null;
@@ -40,7 +40,14 @@ type Summary = {
 	event_title: string;
 	ticket_name: string;
 	purchaser_email: string;
+	quantity: number;
 };
+
+/** "General", or "3 × General" for a group. */
+const whatText = (order: Summary) =>
+	order.quantity > 1
+		? `${order.quantity} × ${order.ticket_name}`
+		: order.ticket_name;
 
 /** "a•••@gmail.com": enough to recognise, not to read off a shared screen. */
 function masked(email: string): string {
@@ -133,8 +140,10 @@ export default async function OrderPage({ params }: Props) {
 						You&rsquo;re registered
 					</h1>
 					<p className={styles.text}>
-						{order.ticket_name} for {order.event_title}. Your pass is on its way
-						to {email}.
+						{whatText(order)} for {order.event_title}.{" "}
+						{order.quantity > 1
+							? `Your ${order.quantity} passes are on their way to ${email}, one email each.`
+							: `Your pass is on its way to ${email}.`}
 					</p>
 					{ticketHref ? (
 						<Link className={styles.primary} href={ticketHref}>
@@ -194,7 +203,7 @@ export default async function OrderPage({ params }: Props) {
 		<Shell>
 			<section className={styles.card} aria-labelledby="order-title">
 				<p className={styles.kicker}>
-					{order.ticket_name} · {total}
+					{whatText(order)} · {total}
 				</p>
 				<h1 className={styles.title} id="order-title">
 					{declined

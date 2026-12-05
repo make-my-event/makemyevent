@@ -24,16 +24,29 @@ export function OrganizedList({
 	events,
 	query,
 	phase,
+	host,
 	now,
 	createAction,
 }: {
 	events: readonly OrganizedEvent[];
 	query: string;
 	phase: EventPhase | null;
+	/** Whose events these are, when someone else invited the reader to them. */
+	host: string | null;
 	now: Date;
 	/** Opens the same Create Event popup as the toolbar's button. */
 	createAction: React.ReactNode;
 }) {
+	if (events.length === 0 && host) {
+		return (
+			<EmptyState
+				title="No events here"
+				body="You aren't on the team of any of this person's events any more. Events you are invited to show up here."
+				action={{ label: "Go to Personal", href: organizedHref("", null) }}
+			/>
+		);
+	}
+
 	if (events.length === 0) {
 		return (
 			<EmptyState
@@ -70,7 +83,7 @@ export function OrganizedList({
 							<Link
 								key={tab.label}
 								className={`${styles.tab} ${current ? styles.tabCurrent : ""}`}
-								href={organizedHref(query, tab.value)}
+								href={organizedHref(query, tab.value, host)}
 								aria-current={current ? "page" : undefined}
 							>
 								{tab.label}
@@ -100,13 +113,19 @@ export function OrganizedList({
 							? `Nothing in ${scope} matches. Search looks at event names and codes.`
 							: "Search looks at event names and codes in this workspace."
 					}
-					action={{ label: "Clear search", href: organizedHref("", phase) }}
+					action={{
+						label: "Clear search",
+						href: organizedHref("", phase, host),
+					}}
 				/>
 			) : (
 				<EmptyState
 					title={`No ${scope.toLowerCase()} events`}
 					body={EMPTY_PHASE_BODY[phase ?? "upcoming"]}
-					action={{ label: "View all events", href: organizedHref("", null) }}
+					action={{
+						label: "View all events",
+						href: organizedHref("", null, host),
+					}}
 				/>
 			)}
 		</div>
@@ -114,8 +133,9 @@ export function OrganizedList({
 }
 
 const EMPTY_PHASE_BODY: Record<EventPhase, string> = {
-	today: "Nothing of yours runs today. Events show here on the day they start.",
+	today: "Nothing here runs today. Events show here on the day they start.",
 	draft: "Every event in this workspace is published.",
 	upcoming: "Nothing is scheduled ahead. Publish a draft or create an event.",
-	completed: "Events show here once they have ended.",
+	completed: "Events show here once they have ended or are marked completed.",
+	cancelled: "No events here have been cancelled.",
 };

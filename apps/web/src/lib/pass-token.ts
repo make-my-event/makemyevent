@@ -94,8 +94,13 @@ function read(
 		token.length > 100
 	)
 		return null;
-	const raw = Buffer.from(token.slice(prefix.length), "base64url");
+	const encoded = token.slice(prefix.length);
+	const raw = Buffer.from(encoded, "base64url");
 	if (raw.length !== 1 + 16 + 16 + MAC_BYTES) return null;
+	// One spelling per pass: the decoder skips stray characters and drops the
+	// last character's four spare bits, so without this several different
+	// strings would scan as the same pass.
+	if (raw.toString("base64url") !== encoded) return null;
 	const body = raw.subarray(0, 33);
 	const tag = raw.subarray(33);
 	const version = body[0] ?? 0;

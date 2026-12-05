@@ -2,8 +2,14 @@
 
 import { ChevronDownIcon } from "@/components/icons";
 import Link from "next/link";
+import { useSearchParams, useSelectedLayoutSegment } from "next/navigation";
 import { useId } from "react";
-import type { Workspace } from "./types";
+import {
+	type HostWorkspace,
+	parseHost,
+	viewFromSegment,
+	type Workspace,
+} from "./types";
 import styles from "./toolbar.module.css";
 import { useDisclosure } from "@/components/use-disclosure";
 
@@ -20,14 +26,22 @@ import { useDisclosure } from "@/components/use-disclosure";
  */
 export function WorkspaceSwitcher({
 	workspaces,
-	activeId,
+	hosts,
 }: {
 	workspaces: readonly Workspace[];
-	activeId: string;
+	hosts: readonly HostWorkspace[];
 }) {
 	const panelId = useId();
 	const { open, setOpen, wrapRef, buttonRef } = useDisclosure();
-	const active = workspaces.find((space) => space.id === activeId);
+	// Read from the URL, like the view tabs: the layout that renders this is
+	// not rendered again when ?host= changes. Attending is always personal.
+	const organized = viewFromSegment(useSelectedLayoutSegment()) === "organized";
+	const named = parseHost(useSearchParams().get("host"));
+	const hostId = organized ? named : null;
+	const host = hostId ? hosts.find((space) => space.id === hostId) : undefined;
+	const own = workspaces[0];
+	const activeId = host?.id ?? own?.id;
+	const activeName = host ? host.name : own?.personal ? "Personal" : own?.name;
 
 	return (
 		<div className={styles.switcher} ref={wrapRef}>
@@ -41,7 +55,7 @@ export function WorkspaceSwitcher({
 			>
 				<span className={styles.dot} aria-hidden="true" />
 				<span className={styles.srOnly}>Workspace:</span>
-				<span className={styles.chipName}>{active?.name ?? "Your events"}</span>
+				<span className={styles.chipName}>{activeName ?? "Personal"}</span>
 				<ChevronDownIcon className={styles.chevron} />
 			</button>
 
@@ -58,27 +72,38 @@ export function WorkspaceSwitcher({
 							aria-current={current ? "true" : undefined}
 							onClick={() => setOpen(false)}
 						>
-							<span className={styles.panelItemName}>{space.name}</span>
-							{current ? (
-								<svg
-									className={styles.tick}
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									strokeWidth="2"
-									strokeLinecap="round"
-									strokeLinejoin="round"
-									aria-hidden="true"
-								>
-									<path d="m20 6-11 11-5-5" />
-								</svg>
-							) : null}
+							<span className={styles.panelItemName}>
+								{space.personal ? "Personal" : space.name}
+							</span>
+							{current ? <Tick /> : null}
 						</Link>
 					);
 				})}
 
+				{hosts.length > 0 ? (
+					<>
+						<p className={styles.panelLabel}>Invited to</p>
+						{hosts.map((space) => {
+							const current = space.id === activeId;
+							return (
+								<Link
+									key={space.id}
+									className={styles.panelItem}
+									href={space.href}
+									aria-current={current ? "true" : undefined}
+									onClick={() => setOpen(false)}
+								>
+									<span className={styles.panelItemName}>{space.name}</span>
+									{current ? <Tick /> : null}
+								</Link>
+							);
+						})}
+					</>
+				) : null}
+
 				{/* An organization is how a team shares one set of events. Until
-				    someone needs that, their own workspace is the only row above. */}
+				    someone needs that, their own workspace is the only one they
+				    create in; "Invited to" lists other people's. */}
 				<div className={styles.panelAdd}>
 					{/* Not built yet: said, rather than a link to nowhere. */}
 					<span className={styles.panelItem} aria-disabled="true">
@@ -88,5 +113,22 @@ export function WorkspaceSwitcher({
 				</div>
 			</div>
 		</div>
+	);
+}
+
+function Tick() {
+	return (
+		<svg
+			className={styles.tick}
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth="2"
+			strokeLinecap="round"
+			strokeLinejoin="round"
+			aria-hidden="true"
+		>
+			<path d="m20 6-11 11-5-5" />
+		</svg>
 	);
 }

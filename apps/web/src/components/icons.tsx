@@ -156,6 +156,14 @@ export function PlusIcon({ className }: IconProps) {
 	);
 }
 
+export function MinusIcon({ className }: IconProps) {
+	return (
+		<Icon className={className}>
+			<path d="M3 8h10" />
+		</Icon>
+	);
+}
+
 /** An arrow up out of a tray: upload. */
 export function UploadIcon({ className }: IconProps) {
 	return (

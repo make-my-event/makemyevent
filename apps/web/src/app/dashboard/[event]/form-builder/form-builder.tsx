@@ -356,9 +356,6 @@ export function FormBuilder({
 							<h3 className={styles.title} id={`${id}title`}>
 								Registration form
 							</h3>
-							<p className={styles.lead}>
-								What guests answer when they register, in this order
-							</p>
 						</div>
 						<p className={styles.count}>
 							{questions} {questions === 1 ? "question" : "questions"}

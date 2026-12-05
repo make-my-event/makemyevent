@@ -3,6 +3,7 @@ import {
 	answerText,
 	csvLine,
 	type FieldSettings,
+	guestPaymentText,
 	isFieldKind,
 	readGuestQuery,
 } from "@makemyevent/core";
@@ -21,7 +22,10 @@ type ExportRow = {
 	ticketCode: string;
 	status: string;
 	source: string;
+	paidHow: string | null;
+	paidAmountMinor: bigint | null;
 	createdAt: Date;
+	teamName: string | null;
 	checkIns: { checkedInAt: Date; door: { name: string } | null }[];
 	answers: { fieldId: string; value: unknown; otherText: string | null }[];
 };
@@ -88,15 +92,19 @@ export async function GET(
 					select: { id: true, kind: true, label: true, settings: true },
 				})
 			).filter((f) => isFieldKind(f.kind) && f.kind !== "heading");
-			const tickets = new Map(event.ticketTypes.map((t) => [t.id, t.name]));
+			const tickets = new Map(event.ticketTypes.map((t) => [t.id, t]));
+			// A Team column only where a ticket is booked by teams.
+			const teams = event.ticketTypes.some((t) => t.booking === "team");
 
 			let csv = `﻿${csvLine([
 				"Name",
 				"Email",
 				"Ticket",
 				"Ticket code",
+				...(teams ? ["Team"] : []),
 				"Status",
 				"Joined by",
+				"Payment",
 				"Registered",
 				"Checked in",
 				"Door",
@@ -130,7 +138,10 @@ export async function GET(
 						ticketCode: true,
 						status: true,
 						source: true,
+						paidHow: true,
+						paidAmountMinor: true,
 						createdAt: true,
+						teamName: true,
 						checkIns: {
 							orderBy: { checkedInAt: "asc" },
 							take: 1,
@@ -144,13 +155,21 @@ export async function GET(
 				for (const row of rows) {
 					const answers = new Map(row.answers.map((a) => [a.fieldId, a]));
 					const checked = row.checkIns[0]?.checkedInAt;
+					const ticket = tickets.get(row.ticketTypeId);
 					csv += csvLine([
 						row.attendeeName,
 						row.attendeeEmail,
-						tickets.get(row.ticketTypeId) ?? "",
+						ticket?.name ?? "",
 						row.ticketCode,
+						...(teams ? [row.teamName ?? ""] : []),
 						STATUS[row.status] ?? row.status,
 						SOURCE[row.source] ?? row.source,
+						guestPaymentText({
+							source: row.source,
+							priceMinor: ticket?.priceMinor ?? 0n,
+							paidHow: row.paidHow,
+							paidAmountMinor: row.paidAmountMinor,
+						}) ?? "",
 						exactTime(row.createdAt, event.timeZone),
 						checked ? exactTime(checked, event.timeZone) : "",
 						row.checkIns[0]?.door?.name ?? "",

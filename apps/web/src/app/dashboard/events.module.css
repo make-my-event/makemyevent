@@ -650,3 +650,35 @@
 	font-size: var(--text-small);
 	line-height: 1.4;
 }
+
+/* What deleting a finished event takes, and what it keeps
+   (remove-event-button.tsx). */
+.removeBlock {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2xs);
+	padding: var(--space-s);
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-m);
+	background: var(--tint);
+}
+
+.removeHeading {
+	margin: 0;
+	font-size: var(--text-small);
+	font-weight: 500;
+}
+
+.removeList {
+	margin: 0;
+	padding-inline-start: var(--space-m);
+	font-size: var(--text-small);
+	line-height: 1.5;
+}
+
+.removeText {
+	margin: 0;
+	color: var(--muted);
+	font-size: var(--text-small);
+	line-height: 1.5;
+}

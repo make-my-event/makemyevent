@@ -39,6 +39,8 @@ const COLUMNS = [
 		links: [
 			{ label: "About", href: "/about" },
 			{ label: "Contact", href: "/contact" },
+			// Open source under the AGPL: the code is a link away from every page.
+			{ label: "Source code", href: BUSINESS.sourceCode, external: true },
 		],
 	},
 	{
@@ -69,9 +71,19 @@ export function SiteFooter() {
 							<ul className={styles.list}>
 								{column.links.map((link) => (
 									<li key={link.label}>
-										<Link className={styles.link} href={link.href}>
-											{link.label}
-										</Link>
+										{"external" in link ? (
+											<a
+												className={styles.link}
+												href={link.href}
+												rel="noopener"
+											>
+												{link.label}
+											</a>
+										) : (
+											<Link className={styles.link} href={link.href}>
+												{link.label}
+											</Link>
+										)}
 									</li>
 								))}
 							</ul>

@@ -12,6 +12,7 @@ export function phaseOf(event: OrganizedEvent, now: Date): EventPhase {
 	return eventPhase(
 		{
 			published: event.published,
+			status: event.status,
 			startsAt: event.startsAt ? new Date(event.startsAt) : null,
 			endsAt: event.endsAt ? new Date(event.endsAt) : null,
 			timeZone: event.timeZone,
@@ -54,6 +55,7 @@ export function listOrganized(
 		draft: 0,
 		upcoming: 0,
 		completed: 0,
+		cancelled: 0,
 	};
 	const ahead: OrganizedEvent[] = [];
 	const past: OrganizedEvent[] = [];
@@ -63,7 +65,7 @@ export function listOrganized(
 		const own = phaseOf(event, now);
 		counts[own] += 1;
 		if (phase && own !== phase) continue;
-		(own === "completed" ? past : ahead).push(event);
+		(own === "completed" || own === "cancelled" ? past : ahead).push(event);
 	}
 
 	// What still needs work first, soonest at the top; then what has run,

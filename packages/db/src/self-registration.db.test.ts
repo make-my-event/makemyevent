@@ -40,6 +40,9 @@ type EventOptions = {
 	inviteOnly?: boolean;
 	waitlist?: boolean;
 	ticketClosed?: boolean;
+	/** Most per booking: group booking on. */
+	perBooking?: number;
+	ticketCapacity?: number | null;
 	publish?: boolean;
 	opensInHours?: number;
 	closesInHours?: number;
@@ -70,8 +73,9 @@ async function event(o: EventOptions = {}) {
 	);
 	await pool.query(
 		`INSERT INTO ticket_types (id, event_id, name, price_minor, invite_only,
-		   waitlist_enabled, closed_at)
-		 VALUES ($1, $2, 'General', $3, $4, $5, CASE WHEN $6 THEN now() END)`,
+		   waitlist_enabled, closed_at, max_per_person, capacity, booking)
+		 VALUES ($1, $2, 'General', $3, $4, $5, CASE WHEN $6 THEN now() END, $7, $8,
+		   CASE WHEN $7::int IS NULL THEN 'one' ELSE 'group' END)`,
 		[
 			ticket,
 			id,
@@ -79,6 +83,8 @@ async function event(o: EventOptions = {}) {
 			o.inviteOnly ?? false,
 			o.waitlist ?? false,
 			o.ticketClosed ?? false,
+			o.perBooking ?? null,
+			o.ticketCapacity ?? null,
 		],
 	);
 	if (o.publish !== false)
@@ -108,8 +114,30 @@ type Result = {
 async function register(
 	e: { id: string; ticket: string; nameField: string; emailField: string },
 	email: string,
-	options: { waitlist?: boolean; userId?: string; answers?: unknown[] } = {},
+	options: {
+		waitlist?: boolean;
+		userId?: string;
+		answers?: unknown[];
+		quantity?: number;
+	} = {},
 ): Promise<Result> {
+	const rows = await book(e, email, options);
+	const row = rows[0];
+	assert.ok(row);
+	return row;
+}
+
+/** A booking: one row per place, in seat order. */
+async function book(
+	e: { id: string; ticket: string; nameField: string; emailField: string },
+	email: string,
+	options: {
+		waitlist?: boolean;
+		userId?: string;
+		answers?: unknown[];
+		quantity?: number;
+	} = {},
+): Promise<Result[]> {
 	const c = await pool.connect();
 	try {
 		await c.query("BEGIN");
@@ -124,7 +152,7 @@ async function register(
 			{ field_id: e.emailField, value: email, other_text: null },
 		];
 		const { rows } = await c.query<Result>(
-			"SELECT * FROM app.register_self($1, $2, $3, $4, $5::jsonb, $6)",
+			"SELECT * FROM app.register_self($1, $2, $3, $4, $5::jsonb, $6, $7, NULL)",
 			[
 				e.id,
 				e.ticket,
@@ -132,12 +160,11 @@ async function register(
 				email,
 				JSON.stringify(answers),
 				options.waitlist ?? false,
+				options.quantity ?? 1,
 			],
 		);
 		await c.query("COMMIT");
-		const row = rows[0];
-		assert.ok(row);
-		return row;
+		return rows;
 	} catch (error) {
 		await c.query("ROLLBACK");
 		throw error;
@@ -190,6 +217,8 @@ test("a visitor registers for a free ticket, once per email", {
 		ticket_code: first.ticket_code,
 		outcome: "exists",
 		send_pass: false,
+		attendee_name: "Ananya",
+		attendee_email: email,
 	});
 });
 
@@ -239,7 +268,7 @@ test("a paid ticket goes through checkout", { skip }, async () => {
 		assert.equal(
 			await outcome(
 				c.query(
-					"SELECT * FROM app.register_self($1, $2, 'Ananya', $3, '[]'::jsonb, false)",
+					"SELECT * FROM app.register_self($1, $2, 'Ananya', $3, '[]'::jsonb, false, 1, NULL)",
 					[e.id, e.ticket, guest()],
 				),
 			),
@@ -349,6 +378,88 @@ test("concurrent guests never take more places than there are", {
 		[e.id],
 	);
 	assert.equal(rows[0]?.n, 10);
+});
+
+test("group booking: one form, a place and code for each, answers once", {
+	skip,
+}, async () => {
+	const e = await event({ perBooking: 4 });
+	const email = guest();
+	const rows = await book(e, email, { quantity: 3 });
+	assert.equal(rows.length, 3);
+	assert.ok(rows.every((r) => r.outcome === "registered" && r.send_pass));
+	assert.equal(new Set(rows.map((r) => r.ticket_code)).size, 3);
+	const { rows: stored } = await pool.query<{
+		booking_id: string | null;
+		booking_seat: number | null;
+		answers: number;
+	}>(
+		`SELECT r.booking_id, r.booking_seat,
+		   (SELECT count(*)::int FROM registration_answers a
+		     WHERE a.registration_id = r.id) AS answers
+		   FROM registrations r WHERE r.event_id = $1 ORDER BY r.booking_seat`,
+		[e.id],
+	);
+	assert.equal(new Set(stored.map((r) => r.booking_id)).size, 1);
+	assert.ok(stored[0]?.booking_id);
+	assert.deepEqual(
+		stored.map((r) => [r.booking_seat, r.answers]),
+		[
+			[1, 2],
+			[2, 0],
+			[3, 0],
+		],
+	);
+	// The same email again: every place of the booking, nothing new.
+	const again = await book(e, email, { quantity: 2 });
+	assert.equal(again.length, 3);
+	assert.ok(again.every((r) => r.outcome === "exists"));
+});
+
+test("group booking: within the ticket's limit and the places left", {
+	skip,
+}, async () => {
+	const off = await event();
+	assert.equal(
+		await outcome(book(off, guest(), { quantity: 2 })),
+		"registration: too many",
+	);
+	// Four places, at most four in one booking (a limit can't pass the
+	// ticket's own places).
+	const e = await event({ perBooking: 4, ticketCapacity: 4 });
+	assert.equal(
+		await outcome(book(e, guest(), { quantity: 6 })),
+		"registration: too many",
+	);
+	assert.equal(await outcome(book(e, guest(), { quantity: 3 })), "ok");
+	assert.equal(
+		await outcome(book(e, guest(), { quantity: 2 })),
+		"registration: only 1 left",
+	);
+	assert.equal(
+		await outcome(book(e, guest(), { quantity: 2, waitlist: true })),
+		"registration: bad input",
+	);
+	assert.equal(await outcome(book(e, guest(), { quantity: 1 })), "ok");
+	assert.equal(await outcome(book(e, guest(), { quantity: 1 })), "ticket full");
+});
+
+test("concurrent group bookings never take more places than there are", {
+	skip,
+}, async () => {
+	const e = await event({ capacity: 10, perBooking: 3 });
+	const results = await Promise.all(
+		Array.from({ length: 20 }, () =>
+			outcome(book(e, guest(), { quantity: 3 })),
+		),
+	);
+	// 3 + 3 + 3 = 9; the tenth place is too few for anyone asking for 3.
+	assert.equal(results.filter((r) => r === "ok").length, 3);
+	const { rows } = await pool.query<{ n: number }>(
+		"SELECT count(*)::int AS n FROM registrations WHERE event_id = $1 AND status = 'confirmed'",
+		[e.id],
+	);
+	assert.equal(rows[0]?.n, 9);
 });
 
 test("no one inserts a self registration directly", { skip }, async () => {

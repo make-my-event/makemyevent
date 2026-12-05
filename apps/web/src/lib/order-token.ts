@@ -48,6 +48,9 @@ export function readOrder(master: Buffer, token: string): string | null {
 	if (!/^[A-Za-z0-9_-]{43}$/.test(encoded)) return null;
 	const bytes = Buffer.from(encoded, "base64url");
 	if (bytes.length !== 16 + MAC_BYTES) return null;
+	// One spelling per link: the last character carries two spare bits the
+	// decoder drops, so without this four different links read as one.
+	if (bytes.toString("base64url") !== encoded) return null;
 	const body = bytes.subarray(0, 16);
 	if (!timingSafeEqual(bytes.subarray(16), mac(master, body))) return null;
 	const hex = body.toString("hex");

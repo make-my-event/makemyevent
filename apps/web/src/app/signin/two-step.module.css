@@ -48,7 +48,7 @@
 
 .hint {
 	margin: 0;
-	font-size: var(--text-small);
+	font-size: var(--text-caption);
 	line-height: 1.4;
 	color: var(--muted);
 }

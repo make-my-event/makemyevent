@@ -103,10 +103,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 		title: event.title,
 		description,
 		alternates: { canonical: pageUrl(event.slug) },
-		// Only a listed, published event is for search engines; one shared by
-		// link alone, or a draft, is not.
+		// Only a listed, published (or completed) event is for search engines;
+		// one shared by link alone, a draft, or a cancelled one is not.
 		robots:
-			!preview && event.listed && event.status === "published"
+			!preview &&
+			event.listed &&
+			(event.status === "published" || event.status === "completed")
 				? { index: true, follow: true }
 				: { index: false, follow: false },
 		openGraph: {
@@ -157,10 +159,10 @@ function payOf(
 		BigInt(t.priceMinor),
 		t.feePaidBy === "organizer" ? "organizer" : "guest",
 	);
+	// One ticket's; a group pays each of them per ticket.
 	return {
-		price: formatRupees(fee.price),
-		fee: t.feePaidBy === "organizer" ? null : formatRupees(fee.fee),
-		total: formatRupees(fee.total),
+		priceMinor: fee.price.toString(),
+		feeMinor: t.feePaidBy === "organizer" ? null : fee.fee.toString(),
 	};
 }
 
@@ -203,8 +205,8 @@ export default async function EventPage({ params }: Props) {
 			name: t.name,
 			description: t.description,
 			// The fee beside the price from the start: never a surprise at Pay.
-			price: pay?.fee
-				? `${pay.price} + ${pay.fee} fee`
+			price: pay?.feeMinor
+				? `${formatRupees(BigInt(pay.priceMinor))} + ${formatRupees(BigInt(pay.feeMinor))} fee`
 				: priceText(t.priceMinor, event.currency),
 			state: ticketState(
 				t,
@@ -213,6 +215,8 @@ export default async function EventPage({ params }: Props) {
 				payments,
 			),
 			pay,
+			team:
+				t.booking === "team" ? { min: t.teamMin, max: t.maxPerPerson } : null,
 		};
 	});
 	const when = event.startsAt
@@ -410,6 +414,7 @@ export default async function EventPage({ params }: Props) {
 							form={event.form}
 							siteKey={turnstileSiteKey()}
 							price={price}
+							ticketsFirst={event.ticketsFirst}
 						/>
 					</div>
 

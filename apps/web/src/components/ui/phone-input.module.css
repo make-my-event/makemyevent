@@ -57,11 +57,11 @@
 	inset: 0;
 	width: 100%;
 	opacity: 0;
-	font-size: var(--text-body);
+	font-size: var(--text-input);
 	cursor: pointer;
 }
 
-/* Body size: 16px keeps iOS from zooming the page on focus. */
+/* Input size: 16px on touch keeps iOS from zooming the page on focus. */
 .number {
 	flex: 1 1 auto;
 	width: 100%;
@@ -73,7 +73,7 @@
 	background: none;
 	color: var(--ink);
 	font: inherit;
-	font-size: var(--text-body);
+	font-size: var(--text-input);
 	font-variant-numeric: tabular-nums;
 }
 

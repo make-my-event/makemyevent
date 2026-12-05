@@ -43,8 +43,7 @@ export function Blocklist({
 				</Link>
 				<h3 className={styles.title}>Blocklist</h3>
 				<p className={styles.lead}>
-					Emails and phone numbers that can't register for this event. Changes
-					save as you make them.
+					They can't register for this event. Saved as you go.
 				</p>
 			</header>
 			<div className={styles.columns}>
@@ -197,8 +196,8 @@ function Column({
 				</div>
 				<p className={styles.hint} id={`${id}hint`}>
 					{email
-						? "Paste many at once, separated by commas or new lines."
-						: "+91 unless you write another code. Paste many at once, separated by commas."}
+						? "Paste many, separated by commas or lines."
+						: "+91 unless you add a code. Paste many, separated by commas."}
 				</p>
 				<p
 					className={styles.message}

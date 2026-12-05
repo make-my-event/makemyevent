@@ -861,7 +861,7 @@ a.cardItem:hover .cardGo {
 	margin: 0;
 	padding: var(--space-s) var(--space-m);
 	color: var(--muted);
-	font-size: var(--text-small);
+	font-size: var(--text-caption);
 }
 
 .panelBody .panelNote {
@@ -1189,6 +1189,17 @@ a.cardItem:hover .cardGo {
 	accent-color: var(--stamp);
 }
 
+/* How an invited guest on a paid ticket paid: method beside amount. */
+.payRow {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+	gap: var(--space-xs) var(--space-s);
+}
+
+.amountInput {
+	composes: input from "../../../../components/ui/ui.module.css";
+}
+
 .formHint {
 	display: block;
 	color: var(--muted);
@@ -1200,6 +1211,7 @@ a.cardItem:hover .cardGo {
 	composes: input from "../../../../components/ui/ui.module.css";
 	font-family: var(--font-mono);
 	letter-spacing: 0.04em;
+	text-transform: uppercase;
 }
 
 .formFields {
@@ -1597,24 +1609,19 @@ a.cardItem:hover .cardGo {
 	translate: 0 0;
 }
 
-/* ---- Bulk upload, offered at the top of Invite ----------------------- */
+/* ---- Bulk upload, offered in Invite's header ------------------------- */
 
-.bulkOffer {
+.panelHeadEnd {
 	display: flex;
-	flex-wrap: wrap;
+	flex: none;
 	align-items: center;
-	justify-content: space-between;
-	gap: var(--space-xs) var(--space-s);
-	padding: var(--space-s);
-	border: 1px dashed var(--perforation);
-	border-radius: var(--radius-m);
-	background: var(--paper);
+	gap: var(--space-xs);
 }
 
-.bulkOfferText {
-	display: flex;
-	flex-direction: column;
-	margin: 0;
+.headAction {
+	composes: secondary;
+	min-height: var(--control-compact);
+	padding-block: 0;
+	padding-inline: var(--space-s);
 	font-size: var(--text-small);
-	font-weight: 600;
 }

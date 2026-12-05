@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { asUser } from "@/lib/db";
 import { EMAIL_NOT_SET_UP, emailConfigured, SENDER_INVALID } from "@/lib/email";
 import { whenText } from "@/lib/event-text";
-import { emailPass, RESEND_GAP_MS } from "@/lib/pass-mail";
+import { emailPass, PASS_MAIL_EVENT, RESEND_GAP_MS } from "@/lib/pass-mail";
 import { masterKey, signPass } from "@/lib/pass-token";
 import {
 	designOf,
@@ -70,13 +70,7 @@ export async function getPass(
 				},
 				event: {
 					select: {
-						title: true,
-						startsAt: true,
-						timeZone: true,
-						format: true,
-						venueName: true,
-						venueAddress: true,
-						ticketKeyVersion: true,
+						...PASS_MAIL_EVENT,
 					},
 				},
 			},
@@ -175,13 +169,7 @@ export async function sendPasses(
 		const event = await tx.event.findUnique({
 			where: { id: eventId },
 			select: {
-				title: true,
-				startsAt: true,
-				timeZone: true,
-				format: true,
-				venueName: true,
-				venueAddress: true,
-				ticketKeyVersion: true,
+				...PASS_MAIL_EVENT,
 			},
 		});
 		const guests = await tx.registration.findMany({

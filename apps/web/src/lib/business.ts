@@ -23,6 +23,8 @@ export const BUSINESS = {
 	courts: "Nandyal, Andhra Pradesh",
 	/** How long a reply to a support request takes at most. */
 	responseHours: 48,
+	/** The public code (AGPL-3.0), linked from every page's footer. */
+	sourceCode: "https://github.com/make-my-event/makemyevent",
 } as const;
 
 /**

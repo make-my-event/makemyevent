@@ -23,8 +23,9 @@ import {
 } from "./import-actions";
 import { type SendResult, sendPasses } from "./passes";
 import styles from "./guests.module.css";
+import { isPaidTicket, PaymentChoice, paymentAsShown } from "./payment-choice";
 
-type Ticket = { id: string; name: string };
+type Ticket = { id: string; name: string; priceMinor?: string };
 
 const SHOWN_ROWS = 100;
 
@@ -71,6 +72,9 @@ export function ImportPanel({
 	const [sheetUrl, setSheetUrl] = useState("");
 	const [ticketId, setTicketId] = useState(tickets[0]?.id ?? "");
 	const [emailPass, setEmailPass] = useState(true);
+	// On a paid ticket: how everyone in the file paid.
+	const [payHow, setPayHow] = useState("");
+	const [payAmount, setPayAmount] = useState("");
 	const [preview, setPreview] = useState<Extract<
 		ImportPreview,
 		{ ok: true }
@@ -92,7 +96,12 @@ export function ImportPanel({
 		setConfirm(null);
 		setProgress(null);
 		setTicketId(tickets[0]?.id ?? "");
+		setPayHow("");
+		setPayAmount("");
 	}, [open, tickets]);
+	const ticket = tickets.find((t) => t.id === ticketId);
+	// Cash at the ticket's price until the team changes it.
+	const payment = paymentAsShown(payHow, payAmount, ticket?.priceMinor, true);
 
 	// A file or link chosen and not yet imported (or importing right now):
 	// asked about before the panel closes.
@@ -153,9 +162,13 @@ export function ImportPanel({
 		if (!source) return;
 		setMessage(null);
 		startTransition(async () => {
-			const result = await importGuests(eventId, source, ticketId, force).catch(
-				() => FAILED,
-			);
+			const result = await importGuests(
+				eventId,
+				source,
+				ticketId,
+				force,
+				isPaidTicket(ticket?.priceMinor) && payment.how ? payment : null,
+			).catch(() => FAILED);
 			if (!result.ok) {
 				if (result.confirm) setConfirm(result.message);
 				else setMessage(result.message);
@@ -341,6 +354,24 @@ export function ImportPanel({
 							))}
 						</select>
 					</label>
+
+					{ticket?.priceMinor && isPaidTicket(ticket.priceMinor) ? (
+						<PaymentChoice
+							question="How did these guests pay?"
+							priceMinor={ticket.priceMinor}
+							how={payment.how}
+							amount={payment.amount}
+							problem={null}
+							onHow={(how) => {
+								setPayHow(how);
+								setMessage(null);
+							}}
+							onAmount={(amount) => {
+								setPayAmount(amount);
+								setMessage(null);
+							}}
+						/>
+					) : null}
 
 					{emailReady ? (
 						<label className={styles.switchRow}>

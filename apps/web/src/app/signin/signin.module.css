@@ -253,8 +253,8 @@
 	height: var(--control);
 	width: 100%;
 	padding: 0 var(--space-s);
-	/* Body size keeps iOS from zooming the page on focus. */
-	font-size: var(--text-body);
+	/* Input size keeps iOS from zooming the page on focus. */
+	font-size: var(--text-input);
 	color: var(--ink);
 	background: transparent;
 	border: 1px solid var(--border-strong);

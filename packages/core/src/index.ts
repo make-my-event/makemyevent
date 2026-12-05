@@ -16,3 +16,5 @@ export * from "./scan";
 export * from "./contact";
 export * from "./fees";
 export * from "./directory";
+export * from "./offline-payment";
+export * from "./team-booking";

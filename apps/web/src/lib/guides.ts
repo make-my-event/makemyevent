@@ -437,6 +437,70 @@ export const COMPARISONS: readonly Guide[] = [
 	},
 ];
 
+/**
+ * Every product side by side, for the /compare page. Only facts already on
+ * the pages above, from the same sources; a cell their pages don't cover
+ * says so rather than guessing.
+ */
+export const COMPARE_ALL = {
+	products: ["MakeMyEvent", "Google Forms + UPI", "Eventbrite", "Luma"],
+	rows: [
+		{
+			label: "Free events",
+			cells: ["No fee", "No fee", "No fee", "Free plan"],
+		},
+		{
+			label: "Fee on a paid ticket",
+			cells: [
+				`${FEE}, payment gateway fee included`,
+				"No platform fee; the form itself takes no payment",
+				"3.7% + $1.79 service fee, plus 2.9% payment processing per order",
+				"5% on the free plan plus Stripe's card fee; 0% on Luma Plus",
+			],
+		},
+		{
+			label: "Monthly plan",
+			cells: [
+				"None",
+				"None",
+				"Not on the pricing page we read",
+				"Luma Plus, $59 a month billed annually",
+			],
+		},
+		{
+			label: "Fees shown in",
+			cells: ["Indian rupees", "No fee to show", "US dollars", "US dollars"],
+		},
+		{
+			label: "Payment methods",
+			cells: [
+				"UPI, cards, net banking and wallets through Cashfree",
+				"Usually a UPI ID shared with the form",
+				"See Eventbrite's checkout for your country",
+				"Credit cards, Apple Pay and Google Pay",
+			],
+		},
+		{
+			label: "Confirming who paid",
+			cells: [
+				"Automatic, from Cashfree's record of the payment",
+				"By hand, from screenshots or transaction IDs",
+				"Through Eventbrite's own payment processing",
+				"Through Stripe, Luma's payment processor",
+			],
+		},
+		{
+			label: "Check-in at the door",
+			cells: [
+				"Scan QR passes with any phone, at one door or several",
+				"A printed list or a spreadsheet",
+				"Not on the pricing page we read",
+				"Not on the pricing page we read",
+			],
+		},
+	],
+} as const;
+
 export function findGuide(
 	list: readonly Guide[],
 	slug: string,

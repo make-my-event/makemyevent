@@ -7,7 +7,10 @@ import type { EventRole } from "@makemyevent/core";
  * not need it to.
  */
 
-/** Somewhere a person's events live. Today that is only themselves. */
+/**
+ * Somewhere a person's events live and new ones can be created: today only
+ * themselves. Events others invited them to are a HostWorkspace instead.
+ */
 export type Workspace = {
 	id: string;
 	name: string;
@@ -16,6 +19,28 @@ export type Workspace = {
 	/** A person's own events, as opposed to an organization's. */
 	personal: boolean;
 };
+
+/**
+ * Someone whose events this person is on the team of: one row each in the
+ * workspace menu, under "Invited to". Not a place to create events in.
+ */
+export type HostWorkspace = {
+	/** The host's user id, as the list's ?host= carries it. */
+	id: string;
+	name: string;
+	href: string;
+};
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The host a URL names, or null for the person's own workspace. */
+export function parseHost(
+	value: string | string[] | null | undefined,
+): string | null {
+	return typeof value === "string" && UUID.test(value)
+		? value.toLowerCase()
+		: null;
+}
 
 /**
  * The dashboard's two lists. Each is its own route — /dashboard and
@@ -46,10 +71,16 @@ export function parseQuery(
 /**
  * A view's URL. The search rides along: the box is shared by both lists, so
  * the filter in it is too, and switching lists does not quietly empty it.
+ * The host does only on Organized: Attending is the person's own tickets.
  */
-export function viewHref(view: DashboardView, query: string): string {
+export function viewHref(
+	view: DashboardView,
+	query: string,
+	host: string | null = null,
+): string {
 	// Organized is the dashboard itself; Attending has its own address.
-	const path = view === "organized" ? "/dashboard" : `/dashboard/${view}`;
+	if (view === "organized") return organizedHref(query, null, host);
+	const path = `/dashboard/${view}`;
 	return query ? `${path}?${new URLSearchParams({ q: query })}` : path;
 }
 
@@ -58,13 +89,19 @@ export function viewHref(view: DashboardView, query: string): string {
  * from the event, never stored: "today" and "completed" change with the
  * clock, and a stored copy would go stale overnight.
  */
-export type EventPhase = "today" | "draft" | "upcoming" | "completed";
+export type EventPhase =
+	| "today"
+	| "draft"
+	| "upcoming"
+	| "completed"
+	| "cancelled";
 
 export const EVENT_PHASES: readonly EventPhase[] = [
 	"today",
 	"draft",
 	"upcoming",
 	"completed",
+	"cancelled",
 ];
 
 export const PHASE_LABELS: Record<EventPhase, string> = {
@@ -72,6 +109,7 @@ export const PHASE_LABELS: Record<EventPhase, string> = {
 	draft: "Draft",
 	upcoming: "Upcoming",
 	completed: "Completed",
+	cancelled: "Cancelled",
 };
 
 /** The status filter a URL names, or null for all of them. */
@@ -101,7 +139,10 @@ export type OrganizedEvent = {
 	endsAt: string | null;
 	/** IANA zone the event happens in; dates are shown in it, not the viewer's. */
 	timeZone: string | null;
+	/** Anything but a draft: it has been public. */
 	published: boolean;
+	/** draft, published, completed or cancelled, as stored. */
+	status: string;
 	/** What the reader is to it; the card offers only what that role may do. */
 	role: EventRole;
 	registrations: number;
@@ -111,9 +152,17 @@ export type OrganizedEvent = {
 	publicUrl: string;
 };
 
-/** The Organized list's URL, /dashboard, with its search and status filter. */
-export function organizedHref(query: string, phase: EventPhase | null): string {
+/**
+ * The Organized list's URL, /dashboard, with its search and status filter,
+ * and the host whose events it shows when it is not the person's own.
+ */
+export function organizedHref(
+	query: string,
+	phase: EventPhase | null,
+	host: string | null = null,
+): string {
 	const params = new URLSearchParams();
+	if (host) params.set("host", host);
 	if (query) params.set("q", query);
 	if (phase) params.set("status", phase);
 	const search = params.toString();

@@ -34,6 +34,7 @@ export function GlanceCard({
 	timeZone,
 	limitHref,
 	checkedIn,
+	inside,
 }: {
 	glance: Glance;
 	timeZone: string | null;
@@ -44,6 +45,11 @@ export function GlanceCard({
 	limitHref?: string | undefined;
 	/** Guests checked in so far; left out where check-in isn't the subject. */
 	checkedIn?: number | undefined;
+	/**
+	 * With check-out scan on: guests in today and not scanned out. Left out
+	 * (or null) when check-out is off or the event doesn't run today.
+	 */
+	inside?: number | null | undefined;
 }) {
 	const { registered, limit, remaining, fill } = glance;
 
@@ -101,12 +107,29 @@ export function GlanceCard({
 							</span>
 						</>
 					)}
-					{checkedIn !== undefined ? (
+					{checkedIn !== undefined || (inside ?? null) !== null ? (
 						<span className={styles.checkedIn}>
-							<span className={styles.checkedInCount}>
-								{count.format(checkedIn)}
-							</span>{" "}
-							checked in
+							{inside !== undefined && inside !== null ? (
+								<>
+									<span className={styles.checkedInCount}>
+										{count.format(inside)}
+									</span>{" "}
+									inside now
+								</>
+							) : null}
+							{inside !== undefined &&
+							inside !== null &&
+							checkedIn !== undefined
+								? " · "
+								: null}
+							{checkedIn !== undefined ? (
+								<>
+									<span className={styles.checkedInCount}>
+										{count.format(checkedIn)}
+									</span>{" "}
+									checked in
+								</>
+							) : null}
 						</span>
 					) : null}
 				</p>

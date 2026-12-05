@@ -57,13 +57,70 @@ export type PassMailEvent = {
 	ticketKeyVersion: number;
 };
 
+/** What a pass email reads of its event, for a Prisma select. */
+export const PASS_MAIL_EVENT = {
+	title: true,
+	startsAt: true,
+	timeZone: true,
+	format: true,
+	venueName: true,
+	venueAddress: true,
+	ticketKeyVersion: true,
+} as const;
+
 export type PassMailGuest = {
 	id: string;
 	attendeeName: string;
 	attendeeEmail: string;
 	ticketCode: string;
 	ticketName: string;
+	/** One place of a group booking: which, of how many. */
+	seat?: { number: number; of: number } | undefined;
 };
+
+/**
+ * Every pass of a booking, one email each (so each can be forwarded to
+ * whoever uses it). A group's passes all go to the buyer, numbered; a
+ * team's each go to their own member, who is named on the place. True when
+ * all of them went.
+ */
+export async function emailPasses(
+	master: Buffer,
+	event: PassMailEvent,
+	guest: Omit<PassMailGuest, "id" | "ticketCode" | "seat">,
+	/** Each place, with its own name and email when it has them (a team's). */
+	places: {
+		id: string;
+		ticketCode: string;
+		attendeeName?: string | null;
+		attendeeEmail?: string | null;
+	}[],
+	now = Date.now(),
+): Promise<{ ok: boolean; failed: string[] }> {
+	const failed: string[] = [];
+	const to = (place: (typeof places)[number]) =>
+		place.attendeeEmail ?? guest.attendeeEmail;
+	// All to one inbox: numbered, "2 of 3". A team's go one to each member.
+	const numbered =
+		places.length > 1 && places.every((p) => to(p) === guest.attendeeEmail);
+	for (const [i, place] of places.entries()) {
+		const sent = await emailPass(
+			master,
+			event,
+			{
+				...guest,
+				attendeeName: place.attendeeName ?? guest.attendeeName,
+				attendeeEmail: to(place),
+				id: place.id,
+				ticketCode: place.ticketCode,
+				seat: numbered ? { number: i + 1, of: places.length } : undefined,
+			},
+			now,
+		);
+		if (!sent.ok) failed.push(place.id);
+	}
+	return { ok: failed.length === 0, failed };
+}
 
 export async function emailPass(
 	master: Buffer,
@@ -83,7 +140,9 @@ export async function emailPass(
 		eventTitle: event.title,
 		when: whenText(event.startsAt, event.timeZone),
 		where: whereText(event),
-		ticketName: guest.ticketName,
+		ticketName: guest.seat
+			? `${guest.ticketName} · ${guest.seat.number} of ${guest.seat.of}`
+			: guest.ticketName,
 		ticketCode: guest.ticketCode,
 		qrCid: "pass-qr",
 		ticketUrl: `${env.appUrl}/t/${signView(master, signed)}`,
@@ -92,7 +151,9 @@ export async function emailPass(
 	};
 	return sendEmail({
 		to: guest.attendeeEmail,
-		subject: passSubject(event.title, dayText(event.startsAt, event.timeZone)),
+		subject: `${passSubject(event.title, dayText(event.startsAt, event.timeZone))}${
+			guest.seat ? ` (${guest.seat.number} of ${guest.seat.of})` : ""
+		}`,
 		html: passHtml(details),
 		text: passText(details),
 		attachments: [

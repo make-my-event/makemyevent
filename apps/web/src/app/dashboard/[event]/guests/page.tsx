@@ -6,6 +6,8 @@ import { emailConfigured } from "@/lib/email";
 import { masterKey } from "@/lib/pass-token";
 import styles from "../event-shell.module.css";
 import { choiceSplit } from "../choice-split";
+import { checkInDay } from "../check-in-day";
+import { doorCountFor } from "../scan-qr/door-count";
 import { glanceFor, registeredTotal } from "../glance-for";
 import { loadManagedEvent } from "../load-event";
 import { GlanceCard } from "../overview/glance";
@@ -77,6 +79,13 @@ export default async function GuestsPage({ params, searchParams }: Props) {
 			tx.blockedContact.count({ where: { eventId: event.id } }),
 			tx.checkIn.count({ where: { eventId: event.id } }),
 		]);
+		// With check-out scan on: who is inside now, from the door's own
+		// shared count (a few seconds old at most).
+		const day = await checkInDay(tx, event.id);
+		const inside =
+			day.ok && day.checkout
+				? (await doorCountFor(tx, event.id, day.dayId, true)).inside
+				: null;
 		// One ticket: the Summary splits by the form's choice question.
 		const split =
 			event.ticketTypes.length === 1
@@ -90,6 +99,7 @@ export default async function GuestsPage({ params, searchParams }: Props) {
 			invited,
 			blocked,
 			checkedIn,
+			inside,
 		};
 	});
 
@@ -115,6 +125,7 @@ export default async function GuestsPage({ params, searchParams }: Props) {
 						: undefined
 				}
 				checkedIn={data.checkedIn}
+				inside={data.inside}
 			/>
 			<GuestsList
 				eventId={event.id}
@@ -133,6 +144,7 @@ export default async function GuestsPage({ params, searchParams }: Props) {
 					id: type.id,
 					name: type.name,
 					tone: tones[type.id] ?? "rest",
+					priceMinor: type.priceMinor.toString(),
 				}))}
 				columns={columns}
 				initialColumns={readColumns(

@@ -267,7 +267,7 @@ export function ZonePicker({
 				{error ? (
 					<span className={styles.error}>{error}</span>
 				) : (
-					status || "Every date and time below is in this zone"
+					status || "Times below are in this zone"
 				)}
 			</p>
 			{!value && own ? (

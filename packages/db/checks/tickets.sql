@@ -62,7 +62,7 @@ SELECT pg_temp.expect('more than the event', pg_temp.try('UPDATE ticket_types SE
 SELECT pg_temp.expect('as many as the event', pg_temp.try('UPDATE ticket_types SET capacity = 100 WHERE id = ''cccccccc-0000-4000-8000-000000000001'''), 'ok');
 SELECT pg_temp.expect('event below a ticket', pg_temp.try('UPDATE events SET capacity = 50 WHERE id = ''bbbbbbbb-0000-4000-8000-000000000001'''), 'A ticket has 100 places...');
 SELECT pg_temp.expect('new ticket over', pg_temp.try('INSERT INTO ticket_types (event_id, name, capacity) VALUES (''bbbbbbbb-0000-4000-8000-000000000001'', ''X'', 500)'), 'A ticket can''t have more places than the whole event (100).');
-SELECT pg_temp.expect('settings', pg_temp.try('UPDATE ticket_types SET description = ''Lunch included'', transferable = true, multi_day = true, max_per_person = 4, waitlist_enabled = true, invite_only = true WHERE id = ''cccccccc-0000-4000-8000-000000000001'''), 'ok');
+SELECT pg_temp.expect('settings', pg_temp.try('UPDATE ticket_types SET description = ''Lunch included'', transferable = true, multi_day = true, booking = ''group'', max_per_person = 4, waitlist_enabled = true, invite_only = true WHERE id = ''cccccccc-0000-4000-8000-000000000001'''), 'ok');
 SELECT pg_temp.expect('a long description', pg_temp.try(format('UPDATE ticket_types SET description = %L WHERE id = ''cccccccc-0000-4000-8000-000000000001''', repeat('x', 501))), '23514');
 
 -- Check-in follows the ticket.

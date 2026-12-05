@@ -1,15 +1,16 @@
-import { managesEvent, zoneShort } from "@makemyevent/core";
+import { managesEvent } from "@makemyevent/core";
 import Link from "next/link";
 import { CalendarIcon, RightIcon } from "@/components/icons";
 import { env } from "@/lib/env";
 import { imageUrl } from "@/lib/storage";
 import { initialsOf } from "../organized-events";
-import { PHASE_LABELS } from "../types";
+import { organizedHref, PHASE_LABELS } from "../types";
 import { daysUntil, eventPhase } from "./event-phase";
 import styles from "./event-header.module.css";
 import { findManagedEvent, type ManagedEvent } from "./load-event";
 import { publishNeeds } from "./publish-check";
-import { PublishControl } from "./publish-control";
+import type { EventStatus } from "./publish-actions";
+import { StatusControl } from "./status-control";
 
 const relative = new Intl.RelativeTimeFormat("en-US", { numeric: "auto" });
 
@@ -30,20 +31,39 @@ const relative = new Intl.RelativeTimeFormat("en-US", { numeric: "auto" });
 export async function EventHeader({ slug }: { slug: string }) {
 	const event = await findManagedEvent(slug);
 	if (!event) return null;
-	// Volunteers see the header, not Publish: the database would refuse them.
+	// Volunteers see the header, not the status control: the database would
+	// refuse them.
+	const status = event.status as EventStatus;
+	const toTell = event._count.registrations;
 	const publish = managesEvent(event.role) ? (
-		<PublishControl
+		<StatusControl
 			eventId={event.id}
 			slug={event.slug}
-			published={event.status === "published"}
+			status={status}
 			needs={publishNeeds({
 				...event,
 				fileQuestions: event._count.formFields,
 			})}
 			address={`${env.appUrl.replace(/^https?:\/\//, "")}/event/${event.slug}`}
+			hasGuests={status !== "cancelled" && toTell > 0}
+			endsAhead={event.endsAt !== null && event.endsAt.getTime() > Date.now()}
+			guestsToTell={toTell}
 		/>
 	) : null;
-	return <EventHeaderView event={event} now={new Date()} actions={publish} />;
+	return (
+		<EventHeaderView
+			event={event}
+			now={new Date()}
+			actions={publish}
+			// Back to the workspace the event is listed in: the host's, for
+			// someone they invited.
+			back={
+				event.role === "owner"
+					? "/dashboard"
+					: organizedHref("", null, event.hostUserId)
+			}
+		/>
+	);
 }
 
 /** The header itself, from the event; apart from the lookup so it can be seen alone. */
@@ -51,6 +71,7 @@ export function EventHeaderView({
 	event,
 	now,
 	actions = null,
+	back = "/dashboard",
 }: {
 	event: Pick<
 		ManagedEvent,
@@ -59,14 +80,18 @@ export function EventHeaderView({
 	now: Date;
 	/** At the end of the header: Publish, for those who manage the event. */
 	actions?: React.ReactNode;
+	/** The list the back arrow returns to. */
+	back?: string;
 }) {
-	const published = event.status === "published";
+	const published = event.status !== "draft";
 	const phase = eventPhase({ ...event, published }, now);
 	const days = daysUntil(event.startsAt, event.timeZone, now);
+	const countdown =
+		days !== null && days !== 0 ? relative.format(days, "day") : null;
 
 	return (
 		<header className={styles.header}>
-			<Link className={styles.back} href="/dashboard" title="All events">
+			<Link className={styles.back} href={back} title="All events">
 				<RightIcon className={styles.backIcon} />
 				<span className={styles.srOnly}>All events</span>
 			</Link>
@@ -95,25 +120,30 @@ export function EventHeaderView({
 						{event.startsAt ? (
 							<time dateTime={event.startsAt.toISOString()}>
 								{formatStart(event.startsAt, event.timeZone)}
-								<span className={styles.zone}>
-									{" "}
-									{zoneShort(event.startsAt, event.timeZone)}
-								</span>
 							</time>
 						) : (
 							<span className={styles.unset}>Date not set</span>
 						)}
 					</span>
-					<span className={styles.status} data-phase={phase}>
-						<span className={styles.dot} aria-hidden="true" />
-						{PHASE_LABELS[phase]}
-						{days !== null && phase !== "completed" && days !== 0 ? (
-							<span className={styles.countdown}>
-								{" · "}
-								{relative.format(days, "day")}
-							</span>
-						) : null}
-					</span>
+					{/* A draft says so on the status button beside: here only how
+					    far off it is. Published, the phase (Today, Live,
+					    Completed) is news the button doesn't give. */}
+					{phase === "draft" ? (
+						countdown ? (
+							<span className={styles.countdown}>{countdown}</span>
+						) : null
+					) : (
+						<span className={styles.status} data-phase={phase}>
+							<span className={styles.dot} aria-hidden="true" />
+							{PHASE_LABELS[phase]}
+							{countdown && phase !== "completed" && phase !== "cancelled" ? (
+								<span className={styles.countdown}>
+									{" · "}
+									{countdown}
+								</span>
+							) : null}
+						</span>
+					)}
 				</p>
 			</div>
 			{actions}

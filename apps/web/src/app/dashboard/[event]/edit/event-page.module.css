@@ -485,7 +485,7 @@
 .behaviourLead {
 	margin: 0;
 	color: var(--muted);
-	font-size: var(--text-small);
+	font-size: var(--text-caption);
 }
 
 .card {
@@ -499,41 +499,10 @@
 	box-shadow: var(--shadow-card);
 }
 
-/* Full width at the foot of the card, like the mockup. Present but not yet
-   working: it reads as a button, and says it is coming. */
-.advanced {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	gap: var(--space-xs);
-	width: 100%;
-	min-height: var(--control);
-	margin-top: auto;
-	padding-inline: var(--space-s);
-	border: 1px solid var(--perforation);
-	border-radius: var(--radius-m);
-	background: var(--surface);
-	color: var(--ink);
-	font: inherit;
-	font-size: var(--text-small);
-	font-weight: 500;
-	white-space: nowrap;
-	cursor: not-allowed;
-}
-
-.soon {
-	padding: 2px var(--space-xs);
-	border-radius: var(--radius-full);
-	background: var(--tint);
-	color: var(--muted);
-	font-size: var(--text-caption);
-	font-weight: 400;
-}
-
 .row {
 	display: flex;
 	/* Rows share any height the card gains from matching the poster's
-	   column, instead of leaving a gap above Advanced settings. */
+	   column, instead of leaving a gap at its foot. */
 	flex: 1 1 auto;
 	align-items: center;
 	justify-content: space-between;
@@ -563,7 +532,7 @@
 .rowDescription {
 	margin: 0;
 	color: var(--muted);
-	font-size: var(--text-small);
+	font-size: var(--text-caption);
 	line-height: 1.4;
 }
 

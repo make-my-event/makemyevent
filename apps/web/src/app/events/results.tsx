@@ -11,6 +11,7 @@ import {
 	type DirectoryPage,
 	type DirectoryTicket,
 	directoryPage,
+	PAST_DAYS,
 	directoryTickets,
 } from "@/lib/event-directory";
 import styles from "./directory.module.css";
@@ -79,8 +80,8 @@ export async function Results({ filters }: { filters: DirectoryFilters }) {
 			);
 		return past ? (
 			<Empty
-				title="No past events yet."
-				text="Events that have finished show here."
+				title="No events finished this past week."
+				text={`Events show here for ${PAST_DAYS} days after they finish.`}
 				action={{
 					label: "See upcoming events",
 					href: `/events${directoryQuery({ ...DIRECTORY_DEFAULTS, view: filters.view })}`,

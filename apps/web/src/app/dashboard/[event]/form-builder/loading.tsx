@@ -21,9 +21,6 @@ export default function FormBuilderLoading() {
 						<header className={styles.head}>
 							<div className={styles.headText}>
 								<h3 className={styles.title}>Registration form</h3>
-								<p className={styles.lead}>
-									What guests answer when they register, in this order
-								</p>
 							</div>
 							<span className={`${styles.bone} ${styles.boneCount}`} />
 							<span className={`${styles.secondary} ${styles.previewButton}`}>

@@ -316,6 +316,24 @@ export function GuestPanel({
 									{shown.invitedBy ? ` by ${shown.invitedBy}` : ""}
 								</dd>
 							</div>
+							{shown.team ? (
+								<div className={styles.fact}>
+									<dt>Team</dt>
+									<dd>{shown.team}</dd>
+								</div>
+							) : null}
+							{shown.booking ? (
+								<div className={styles.fact}>
+									<dt>Booking</dt>
+									<dd>{shown.booking}</dd>
+								</div>
+							) : null}
+							{shown.payment ? (
+								<div className={styles.fact}>
+									<dt>Payment</dt>
+									<dd>{shown.payment}</dd>
+								</div>
+							) : null}
 						</dl>
 
 						<div className={styles.checkState} data-in={checkedIn || undefined}>
@@ -330,6 +348,9 @@ export function GuestPanel({
 												{exactTime(new Date(c.at), timeZone)}
 												{c.by ? `, by ${c.by}` : ""}
 												{c.door ? `, at ${c.door}` : ""}
+												{c.outAt
+													? `. Out since ${exactTime(new Date(c.outAt), timeZone)}`
+													: ""}
 											</li>
 										))}
 									</ul>

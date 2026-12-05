@@ -25,6 +25,10 @@ export type GuestRow = {
 	status: string;
 	registeredAt: Date;
 	checkedInAt: Date | null;
+	/** Booked together with others: which place, of how many. */
+	booking: { seat: number; of: number } | null;
+	/** Registered as a team: its name. */
+	team: string | null;
 	/** Answers by field id, as words, for the optional columns. */
 	answers: Record<string, string>;
 };
@@ -55,6 +59,7 @@ export function guestWhere(
 			OR: [
 				{ attendeeName: { contains: query.q, mode: "insensitive" } },
 				{ attendeeEmail: { contains: query.q.toLowerCase() } },
+				{ teamName: { contains: query.q, mode: "insensitive" } },
 				...(code ? [{ ticketCode: code }] : []),
 			],
 		});
@@ -106,6 +111,9 @@ export async function guestPage(
 				source: true,
 				status: true,
 				createdAt: true,
+				bookingId: true,
+				bookingSeat: true,
+				teamName: true,
 				checkIns: {
 					orderBy: { checkedInAt: "desc" },
 					take: 1,
@@ -135,6 +143,21 @@ export async function guestPage(
 	);
 	const page = rows.slice(0, GUEST_PAGE_SIZE);
 	const last = page[page.length - 1];
+	// How many places each booking on this page has (registrations_booking_id_idx).
+	const bookingIds = [
+		...new Set(page.flatMap((row) => (row.bookingId ? [row.bookingId] : []))),
+	];
+	const sizes = new Map(
+		bookingIds.length === 0
+			? []
+			: (
+					await tx.registration.groupBy({
+						by: ["bookingId"],
+						where: { eventId, bookingId: { in: bookingIds } },
+						_count: { _all: true },
+					})
+				).map((g) => [g.bookingId, g._count._all] as const),
+	);
 	return {
 		rows: page.map((row) => ({
 			id: row.id,
@@ -146,6 +169,11 @@ export async function guestPage(
 			status: row.status,
 			registeredAt: row.createdAt,
 			checkedInAt: row.checkIns[0]?.checkedInAt ?? null,
+			booking:
+				row.bookingId && row.bookingSeat
+					? { seat: row.bookingSeat, of: sizes.get(row.bookingId) ?? 1 }
+					: null,
+			team: row.teamName,
 			answers: Object.fromEntries(
 				row.answers.flatMap((answer) => {
 					const field = byId.get(answer.fieldId);

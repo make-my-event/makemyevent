@@ -1,6 +1,7 @@
 import "server-only";
 import {
 	type AboutDoc,
+	bookingOf,
 	type FormField,
 	isLinkKind,
 	type LinkKind,
@@ -38,6 +39,13 @@ export type PublicTicket = {
 	waitlistEnabled: boolean;
 	inviteOnly: boolean;
 	closed: boolean;
+	/** One place a booking, a group (one buyer, several passes) or a team. */
+	booking: "one" | "group" | "team";
+	/** The most one booking may take: 1 for one, a group's limit (50 with
+	 * none set), a team's largest size. Places left can make it fewer. */
+	maxPerPerson: number;
+	/** A team's smallest size, the leader counted; 1 otherwise. */
+	teamMin: number;
 };
 
 export type PublicHost = { name: string; role: "host" | "admin" };
@@ -46,7 +54,7 @@ export type PublicEvent = {
 	id: string;
 	slug: string;
 	title: string;
-	status: "draft" | "published" | "cancelled";
+	status: "draft" | "published" | "completed" | "cancelled";
 	listed: boolean;
 	about: AboutDoc | null;
 	format: "offline" | "online" | "hybrid";
@@ -72,6 +80,8 @@ export type PublicEvent = {
 	hosts: PublicHost[];
 	/** The registration form, as the guest answers it. */
 	form: FormField[];
+	/** Guests choose a ticket before the questions. */
+	ticketsFirst: boolean;
 };
 
 const FIVE_MINUTES = 300;
@@ -112,6 +122,7 @@ async function read(
 			posterPath: true,
 			posterAlt: true,
 			logoPath: true,
+			ticketsFirst: true,
 		},
 	});
 	if (!event) return null;
@@ -134,6 +145,10 @@ async function read(
 			waitlistEnabled: true,
 			inviteOnly: true,
 			closedAt: true,
+			maxPerPerson: true,
+			booking: true,
+			teamMin: true,
+			teamMax: true,
 		},
 		orderBy: [{ position: "asc" }, { createdAt: "asc" }],
 	});
@@ -193,6 +208,14 @@ async function read(
 			waitlistEnabled: t.waitlistEnabled,
 			inviteOnly: t.inviteOnly,
 			closed: t.closedAt !== null,
+			booking: bookingOf(t.booking),
+			maxPerPerson:
+				t.booking === "group"
+					? (t.maxPerPerson ?? 50)
+					: t.booking === "team"
+						? (t.teamMax ?? 1)
+						: 1,
+			teamMin: t.booking === "team" ? (t.teamMin ?? 1) : 1,
 		})),
 		hosts: hosts.flatMap((h) =>
 			h.role === "host" || h.role === "admin"
@@ -200,6 +223,7 @@ async function read(
 				: [],
 		),
 		form: form.ok ? form.fields : [],
+		ticketsFirst: event.ticketsFirst,
 	};
 }
 

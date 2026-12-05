@@ -3,6 +3,11 @@ import { dayIn } from "../../../lib/days.ts";
 
 export type PhaseInput = {
 	published: boolean;
+	/**
+	 * The stored status, when known. Completed and Cancelled are set by hand
+	 * and win over the clock; without it, the dates decide.
+	 */
+	status?: string;
 	startsAt: Date | null;
 	endsAt: Date | null;
 	timeZone: string | null;
@@ -14,7 +19,9 @@ export type PhaseInput = {
  * database refuses one without), but a draft may not yet.
  */
 export function eventPhase(event: PhaseInput, now: Date): EventPhase {
-	const { published, startsAt, endsAt, timeZone } = event;
+	const { published, status, startsAt, endsAt, timeZone } = event;
+	if (status === "cancelled") return "cancelled";
+	if (status === "completed") return "completed";
 	if (!published || !startsAt || !endsAt) return "draft";
 	if (now > endsAt) return "completed";
 	if (now >= startsAt) return "today";

@@ -112,13 +112,28 @@ async function earlierCheckIn(
 		: null;
 }
 
-/** Lets one found guest in, or says why not. */
+/** In: let in (or back in). Out: scanned out as they leave. */
+export type Direction = "in" | "out";
+
+function directionOf(value: unknown): Direction {
+	return value === "out" ? "out" : "in";
+}
+
+const CHECKOUT_OFF =
+	"Check-out scan is off for this event. Turn it on in Event Page.";
+
+/**
+ * Lets one found guest in, or says why not. With check-out scan on, a guest
+ * who was scanned out comes back in (their first check-in stands), and the
+ * Out direction scans them out.
+ */
 async function admit(
 	user: Awaited<ReturnType<typeof actingUser>>,
 	eventId: string,
 	doorId: string | null,
 	method: "scan" | "manual",
 	find: (tx: Tx) => Promise<Found | null>,
+	direction: Direction = "in",
 ): Promise<ScanResult> {
 	let result: ScanResult;
 	try {
@@ -131,9 +146,58 @@ async function admit(
 				return { ok: true, outcome: "waitlisted", guest: who(guest) };
 			const day = await checkInDay(tx, eventId);
 			if (!day.ok) return { ok: true, outcome: "not_running" };
-			const earlier = await earlierCheckIn(tx, guest.id, day.dayId);
-			if (earlier)
-				return { ok: true, outcome: "already_in", guest: who(guest), earlier };
+			if (direction === "out" && !day.checkout)
+				return { ok: false, message: CHECKOUT_OFF };
+			const row = await tx.checkIn.findFirst({
+				where: { registrationId: guest.id, eventDayId: day.dayId },
+				select: { id: true, outAt: true },
+			});
+
+			if (direction === "out") {
+				if (!row) return { ok: true, outcome: "not_in", guest: who(guest) };
+				// Out only if still in: two doors scanning at once get one
+				// "Checked out" and one "Already out".
+				const { count } = await tx.checkIn.updateMany({
+					where: { id: row.id, outAt: null },
+					data: { outAt: new Date() },
+				});
+				if (count === 0)
+					return {
+						ok: true,
+						outcome: "already_out",
+						guest: who(guest),
+						...((await earlierCheckOut(tx, row.id)) ?? {}),
+					};
+				return {
+					ok: true,
+					outcome: "checked_out",
+					guest: who(guest),
+					at: new Date().toISOString(),
+				};
+			}
+
+			if (row) {
+				if (day.checkout && row.outAt) {
+					const { count } = await tx.checkIn.updateMany({
+						where: { id: row.id, outAt: { not: null } },
+						data: { outAt: null },
+					});
+					if (count > 0)
+						return {
+							ok: true,
+							outcome: "back_in",
+							guest: who(guest),
+							at: new Date().toISOString(),
+						};
+				}
+				const earlier = await earlierCheckIn(tx, guest.id, day.dayId);
+				return {
+					ok: true,
+					outcome: "already_in",
+					guest: who(guest),
+					...(earlier ? { earlier } : {}),
+				};
+			}
 			const made = await tx.checkIn.create({
 				data: {
 					registrationId: guest.id,
@@ -173,6 +237,8 @@ async function admit(
 				ok: false,
 				message: "That door was removed. Pick your door again.",
 			};
+		// Turned off on another screen a moment ago.
+		if (/check-out off/.test(said)) return { ok: false, message: CHECKOUT_OFF };
 		// Another door let them in a moment ago: say who, from a fresh read.
 		if (
 			error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -194,11 +260,33 @@ async function admit(
 			return { ok: false, message: "You can't let guests in at this event." };
 		throw error;
 	}
-	if (result.ok && result.outcome === "admitted") {
+	if (
+		result.ok &&
+		(result.outcome === "admitted" ||
+			result.outcome === "back_in" ||
+			result.outcome === "checked_out")
+	) {
 		await forgetDoorCount(eventId);
 		revalidatePath("/dashboard/[event]/guests", "page");
 	}
 	return result;
+}
+
+/** When and by whom a guest was scanned out, for "Already out". */
+async function earlierCheckOut(tx: Tx, checkInId: bigint) {
+	const row = await tx.checkIn.findUnique({
+		where: { id: checkInId },
+		select: { outAt: true, outByUser: { select: { displayName: true } } },
+	});
+	return row?.outAt
+		? {
+				earlier: {
+					at: row.outAt.toISOString(),
+					by: row.outByUser?.displayName ?? null,
+					door: null,
+				},
+			}
+		: null;
 }
 
 async function ready(eventId: string) {
@@ -215,6 +303,7 @@ export async function scanPass(
 	eventId: string,
 	scanned: string,
 	doorId?: string | null,
+	direction?: Direction,
 ): Promise<ScanResult> {
 	const start = await ready(eventId);
 	if (!start.ok) return start;
@@ -235,11 +324,17 @@ export async function scanPass(
 	if (!version) return { ok: false, message: "That event was not found." };
 	if (version.ticketKeyVersion !== claims.version)
 		return { ok: true, outcome: "reissued" };
-	return admit(start.user, eventId, doorOf(doorId), "scan", (tx) =>
-		tx.registration.findFirst({
-			where: { id: claims.registrationId, eventId },
-			select: FOUND,
-		}),
+	return admit(
+		start.user,
+		eventId,
+		doorOf(doorId),
+		"scan",
+		(tx) =>
+			tx.registration.findFirst({
+				where: { id: claims.registrationId, eventId },
+				select: FOUND,
+			}),
+		directionOf(direction),
 	);
 }
 
@@ -248,6 +343,7 @@ export async function scanCode(
 	eventId: string,
 	typed: string,
 	doorId?: string | null,
+	direction?: Direction,
 ): Promise<ScanResult> {
 	const start = await ready(eventId);
 	if (!start.ok) return start;
@@ -257,11 +353,17 @@ export async function scanCode(
 			ok: false,
 			message: "That isn't a ticket code. It looks like MME-7K2Q-9F4B.",
 		};
-	return admit(start.user, eventId, doorOf(doorId), "manual", (tx) =>
-		tx.registration.findFirst({
-			where: { ticketCode: code, eventId },
-			select: FOUND,
-		}),
+	return admit(
+		start.user,
+		eventId,
+		doorOf(doorId),
+		"manual",
+		(tx) =>
+			tx.registration.findFirst({
+				where: { ticketCode: code, eventId },
+				select: FOUND,
+			}),
+		directionOf(direction),
 	);
 }
 
@@ -270,16 +372,23 @@ export async function checkInGuest(
 	eventId: string,
 	registrationId: string,
 	doorId?: string | null,
+	direction?: Direction,
 ): Promise<ScanResult> {
 	const start = await ready(eventId);
 	if (!start.ok) return start;
 	if (!recordId.safeParse(registrationId).success)
 		return { ok: true, outcome: "unknown" };
-	return admit(start.user, eventId, doorOf(doorId), "manual", (tx) =>
-		tx.registration.findFirst({
-			where: { id: registrationId, eventId },
-			select: FOUND,
-		}),
+	return admit(
+		start.user,
+		eventId,
+		doorOf(doorId),
+		"manual",
+		(tx) =>
+			tx.registration.findFirst({
+				where: { id: registrationId, eventId },
+				select: FOUND,
+			}),
+		directionOf(direction),
 	);
 }
 
@@ -297,7 +406,7 @@ export async function doorCount(eventId: string): Promise<DoorCount | null> {
 	return asUser(user, async (tx) => {
 		// Reads the event under row-level security: not on its team, not found.
 		const day = await checkInDay(tx, eventId);
-		if (day.ok) return doorCountFor(tx, eventId, day.dayId);
+		if (day.ok) return doorCountFor(tx, eventId, day.dayId, day.checkout);
 		const found = await tx.event.count({ where: { id: eventId } });
 		if (!found) return null;
 		// Not a day the event runs: no one is in today.
@@ -308,6 +417,7 @@ export async function doorCount(eventId: string): Promise<DoorCount | null> {
 		return {
 			in: 0,
 			of: tickets.reduce((sum, t) => sum + Number(t.registeredCount), 0),
+			inside: null,
 		};
 	});
 }

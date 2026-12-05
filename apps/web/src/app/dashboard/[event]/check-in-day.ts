@@ -12,20 +12,31 @@ export async function checkInDay(
 	tx: Tx,
 	eventId: string,
 ): Promise<
-	{ ok: true; dayId: bigint | null } | { ok: false; message: string }
+	| {
+			ok: true;
+			dayId: bigint | null;
+			/** Check-out scan is on (Event Page). */
+			checkout: boolean;
+	  }
+	| { ok: false; message: string }
 > {
 	const event = await tx.event.findUnique({
 		where: { id: eventId },
-		select: { timeZone: true, days: { select: { id: true, day: true } } },
+		select: {
+			timeZone: true,
+			checkoutEnabled: true,
+			days: { select: { id: true, day: true } },
+		},
 	});
 	if (!event) return { ok: false, message: "That event was not found." };
-	if (event.days.length === 0) return { ok: true, dayId: null };
+	const checkout = event.checkoutEnabled;
+	if (event.days.length === 0) return { ok: true, dayId: null, checkout };
 	const date = utcToZoned(new Date(), event.timeZone ?? "UTC").date;
 	const match = event.days.find(
 		(d) => d.day.toISOString().slice(0, 10) === date,
 	);
 	return match
-		? { ok: true, dayId: match.id }
+		? { ok: true, dayId: match.id, checkout }
 		: {
 				ok: false,
 				message: "The event doesn't run today, so no one can check in yet.",

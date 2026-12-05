@@ -4,6 +4,7 @@ import {
 	type Answer,
 	answerText,
 	type FieldSettings,
+	guestPaymentText,
 	isFieldKind,
 	recordId,
 } from "@makemyevent/core";
@@ -33,8 +34,19 @@ export type GuestDetail = {
 	/** When the pass was last emailed; null if never. */
 	ticketSentAt: string | null;
 	invitedBy: string | null;
+	/**
+	 * A guest the team added on a paid ticket: "Complimentary", "Paid ₹500 ·
+	 * Cash" or "Payment not recorded". Null for anyone else.
+	 */
+	payment: string | null;
+	/** Booked together with others: "Ticket 2 of 3". */
+	booking: string | null;
+	/** Registered as a team: "Rockets: member 2 of 4". */
+	team: string | null;
 	checkIns: {
 		at: string;
+		/** Check-out scan: when they were scanned out, if they're out now. */
+		outAt: string | null;
 		by: string | null;
 		day: string | null;
 		/** The door that let them in, when the event has doors. */
@@ -68,12 +80,18 @@ export async function getGuest(
 				ticketCode: true,
 				createdAt: true,
 				ticketSentAt: true,
-				ticketType: { select: { name: true } },
+				paidHow: true,
+				paidAmountMinor: true,
+				bookingId: true,
+				bookingSeat: true,
+				teamName: true,
+				ticketType: { select: { name: true, priceMinor: true } },
 				invitedBy: { select: { displayName: true } },
 				checkIns: {
 					orderBy: { checkedInAt: "asc" },
 					select: {
 						checkedInAt: true,
+						outAt: true,
 						by: { select: { displayName: true } },
 						eventDay: { select: { day: true } },
 						door: { select: { name: true } },
@@ -100,6 +118,11 @@ export async function getGuest(
 			},
 		});
 		const answers = new Map(guest.answers.map((a) => [a.fieldId, a]));
+		const together = guest.bookingId
+			? await tx.registration.count({
+					where: { eventId, bookingId: guest.bookingId },
+				})
+			: 0;
 		return {
 			id: guest.id,
 			name: guest.attendeeName,
@@ -111,8 +134,27 @@ export async function getGuest(
 			registeredAt: guest.createdAt.toISOString(),
 			ticketSentAt: guest.ticketSentAt?.toISOString() ?? null,
 			invitedBy: guest.invitedBy?.displayName ?? null,
+			booking: guest.teamName
+				? null
+				: guest.bookingSeat && together > 1
+					? `Ticket ${guest.bookingSeat} of ${together}, booked together`
+					: null,
+			team: guest.teamName
+				? `${guest.teamName}: ${
+						guest.bookingSeat === 1
+							? "leader"
+							: `member ${guest.bookingSeat ?? "?"}`
+					} of ${together}`
+				: null,
+			payment: guestPaymentText({
+				source: guest.source,
+				priceMinor: guest.ticketType.priceMinor,
+				paidHow: guest.paidHow,
+				paidAmountMinor: guest.paidAmountMinor,
+			}),
 			checkIns: guest.checkIns.map((c) => ({
 				at: c.checkedInAt.toISOString(),
+				outAt: c.outAt?.toISOString() ?? null,
 				by: c.by?.displayName ?? null,
 				day: c.eventDay ? c.eventDay.day.toISOString().slice(0, 10) : null,
 				door: c.door?.name ?? null,

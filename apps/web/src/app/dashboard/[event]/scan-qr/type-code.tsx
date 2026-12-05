@@ -103,7 +103,7 @@ export const TypeCode = forwardRef<
 					</button>
 				</div>
 				<p className={styles.hint} id={`${id}h`}>
-					A whole code checks in on Enter. Part of a name shows who matches.
+					Enter a code, or part of a name.
 				</p>
 			</form>
 

@@ -79,12 +79,17 @@ All of it is mixed from the colours above, so it follows the theme:
 
 | Style | Desktop | Tablet | Mobile | Line height | Weight |
 |---|---|---|---|---|---|
-| H1 | 60 px | 48 px | 32 px | 1.1 | 700 |
-| H2 | 36 px | 32 px | 24 px | 1.2 | 700 |
-| H3 | 24 px | 20 px | 20 px | 1.25 | 700 |
-| Large | 20 px | 18 px | 18 px | 1.4 | 400 |
-| Body | 16 px | 16 px | 16 px | 1.5 | 400, 500 for emphasis and buttons |
-| Card title | 16 px | 16 px | 16 px | 1.25 | 700 |
-| Small | 14 px | 14 px | 14 px | 1.4 | 400, 500 for emphasis and buttons, 700 for names |
-| Caption | 12 px | 12 px | 12 px | 1.3 | 400, 500 for buttons, 700 for emphasis |
+| H1 | 36 px | 32 px | 28 px | 1.15 | 700 |
+| H2 | 26 px | 24 px | 22 px | 1.2 | 700 |
+| H3 | 18 px | 18 px | 17 px | 1.3 | 700 |
+| Large | 16 px | 16 px | 16 px | 1.45 | 400 |
+| Body | 15 px | 15 px | 15 px | 1.5 | 400, 500 for emphasis and buttons |
+| Card title | 15 px | 15 px | 15 px | 1.3 | 700 |
+| Small | 13 px | 13 px | 13 px | 1.4 | 400, 500 for emphasis and buttons, 700 for names |
+| Caption | 12 px | 12 px | 12 px | 1.35 | 400, 500 for buttons, 700 for emphasis |
 | Micro | 11 px | 11 px | 11 px | 1.3 | 400 |
+| Input | 15 px | 16 px | 16 px | 1.5 | 400 |
+
+A compact scale, close to other ticketing consoles: most of the interface is Body and Small. **Input** is the text typed into fields: 16 px wherever the screen may be touched, because phone browsers zoom into a field set smaller, and Body size with a mouse and keyboard.
+
+**Helper text** (the line under a field or switch) is Caption in `muted`, and is written only when it tells the person something the label doesn't: a consequence, a limit, or where the result goes. A line that repeats the label is left out.

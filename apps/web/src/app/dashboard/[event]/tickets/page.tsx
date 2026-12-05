@@ -1,4 +1,5 @@
-import { SAMPLE_GUEST, utcToZoned } from "@makemyevent/core";
+import { bookingOf, SAMPLE_GUEST, utcToZoned } from "@makemyevent/core";
+import { Prisma } from "@makemyevent/db";
 import type { Metadata } from "next";
 import { asUser } from "@/lib/db";
 import { designOf, eventPassValues } from "@/lib/pass";
@@ -40,7 +41,10 @@ export default async function TicketsPage({ params }: Props) {
 						name: true,
 						description: true,
 						capacity: true,
+						booking: true,
 						maxPerPerson: true,
+						teamMin: true,
+						teamMax: true,
 						inviteOnly: true,
 						waitlistEnabled: true,
 						closedAt: true,
@@ -73,7 +77,26 @@ export default async function TicketsPage({ params }: Props) {
 		// mobile number, from a required phone question every guest sees.
 		const phone = await tx.$queryRaw<{ id: string | null }[]>`
 			SELECT app.checkout_phone_field(${event.id}::uuid)::text AS id`;
+		// Without one, a phone question that is only optional, to make
+		// required in one click rather than add a second.
+		const optionalPhone = phone[0]?.id
+			? null
+			: await tx.formField.findFirst({
+					where: {
+						eventId: event.id,
+						kind: "phone",
+						archivedAt: null,
+						// Shown to every guest: no conditions (see checkout_phone_field).
+						OR: [
+							{ showIf: { equals: Prisma.DbNull } },
+							{ showIf: { equals: Prisma.JsonNull } },
+						],
+					},
+					orderBy: { position: "asc" },
+					select: { id: true, label: true },
+				});
 		return {
+			optionalPhone,
 			full,
 			checkedIn,
 			today: Boolean(day),
@@ -90,7 +113,10 @@ export default async function TicketsPage({ params }: Props) {
 		name: t.name,
 		description: t.description,
 		capacity: t.capacity === null ? null : Number(t.capacity),
+		booking: bookingOf(t.booking),
 		maxPerPerson: t.maxPerPerson,
+		teamMin: t.teamMin,
+		teamMax: t.teamMax,
 		inviteOnly: t.inviteOnly,
 		waitlist: t.waitlistEnabled,
 		closed: t.closedAt !== null,
@@ -118,6 +144,7 @@ export default async function TicketsPage({ params }: Props) {
 				capacityHref={`/dashboard/${encodeURIComponent(event.slug)}/edit#capacity`}
 				payments={{
 					phoneReady: data.phoneReady,
+					optionalPhone: data.optionalPhone,
 					formHref: `/dashboard/${encodeURIComponent(event.slug)}/form-builder`,
 				}}
 				pass={{

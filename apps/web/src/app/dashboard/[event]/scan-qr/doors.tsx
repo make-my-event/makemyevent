@@ -83,13 +83,12 @@ export function DoorPicker({
 				</h3>
 				{doors.assigned ? (
 					<p className={styles.hint}>
-						An organizer assigned you to this door. Ask them to move you if
-						you're somewhere else.
+						Assigned by an organizer. Ask them to move you.
 					</p>
 				) : (
 					<fieldset className={styles.doorChoices}>
 						<legend className={styles.hint}>
-							Each guest you let in is recorded at this door.
+							Guests you let in are recorded at this door.
 						</legend>
 						{doors.list.map((d) => (
 							<label key={d.id} className={styles.doorChoice}>
@@ -197,8 +196,8 @@ export function DoorsPanel({
 				</label>
 				<p className={styles.hint}>
 					{doors.enabled
-						? "Staff pick their door when they start scanning, and each guest is recorded at it."
-						: "Off: one way in, and no door is asked for. Add two or more doors, then turn this on."}
+						? "Staff pick a door when they start scanning."
+						: "Add two or more doors, then turn this on."}
 				</p>
 
 				<p className={styles.message} role="status">
@@ -280,8 +279,7 @@ export function DoorsPanel({
 							Volunteers
 						</h4>
 						<p className={styles.hint}>
-							Hold a volunteer to one door, or let them pick. Organizers and
-							admins always pick, since they move around.
+							Organizers and admins always pick their own door.
 						</p>
 						{setup.volunteers.length === 0 ? (
 							<p className={styles.hint}>No volunteers on the team yet.</p>

@@ -2,9 +2,10 @@ import Link from "next/link";
 import { ROLE_LABELS, managesEvent } from "@makemyevent/core";
 import { CopyEventLink } from "./copy-event-link";
 import { DeleteEventButton } from "./delete-event-button";
+import { DuplicateEventButton } from "./duplicate-event-button";
+import { RemoveEventButton } from "./remove-event-button";
 import {
 	CalendarIcon,
-	DuplicateIcon,
 	EditIcon,
 	PeopleIcon,
 	RightIcon,
@@ -33,9 +34,10 @@ const registered = new Intl.NumberFormat("en-US");
  * card, so there is one link, not two, for the keyboard and screen readers.
  * The other controls sit above it.
  *
- * Manage, Edit and Duplicate are URLs, so they work without script and open
- * in a new tab. Copying the link and deleting act here; Delete asks first in
- * a popup, since it cannot be undone.
+ * Manage and Edit are URLs, so they work without script and open in a new
+ * tab. Copying the link, duplicating and deleting act here; Duplicate and
+ * Delete ask first in a popup (one emails the team, the other can't be
+ * undone). Only the owner duplicates: the copy is theirs.
  */
 export function EventCard({ event }: { event: OrganizedEvent }) {
 	const base = `/dashboard/${encodeURIComponent(event.slug)}`;
@@ -73,20 +75,8 @@ export function EventCard({ event }: { event: OrganizedEvent }) {
 						<h2 className={styles.title} title={event.title}>
 							{event.title}
 						</h2>
-						{canEdit ? (
-							// Copying an event (its page, tickets and form) is not built
-							// yet: a button that says so, not a blank Create Event.
-							<button
-								type="button"
-								className={`${styles.action} ${styles.actionOutlined}`}
-								aria-disabled="true"
-								title="Duplicate is coming soon"
-							>
-								<span className={styles.srOnly}>
-									Duplicate {event.title}, coming soon
-								</span>
-								<DuplicateIcon />
-							</button>
+						{event.role === "owner" ? (
+							<DuplicateEventButton eventId={event.id} title={event.title} />
 						) : null}
 					</div>
 
@@ -125,6 +115,11 @@ export function EventCard({ event }: { event: OrganizedEvent }) {
 							<PeopleIcon className={styles.metaIcon} />
 							<span className={styles.count}>
 								{registered.format(event.registrations)} registered
+								{event.status === "cancelled"
+									? " · Cancelled"
+									: event.status === "completed"
+										? " · Completed"
+										: null}
 							</span>
 						</p>
 					) : (
@@ -162,15 +157,27 @@ export function EventCard({ event }: { event: OrganizedEvent }) {
 								</Link>
 							) : null}
 							<CopyEventLink url={event.publicUrl} title={event.title} />
-							{/* Only the owner, and only a draft, as the database says too: a
-							    published event has ticket holders and is cancelled instead. */}
-							{event.role === "owner" && !event.published ? (
+							{/* Only the owner, as the database says too. A draft is deleted
+							    outright; an event that is over is removed, keeping its
+							    orders; one still ahead is cancelled first. */}
+							{event.role !== "owner" ? null : !event.published ? (
 								<DeleteEventButton eventId={event.id} title={event.title} />
+							) : isOver(event) ? (
+								<RemoveEventButton eventId={event.id} title={event.title} />
 							) : null}
 						</div>
 					</div>
 				</div>
 			</div>
 		</article>
+	);
+}
+
+/** Completed, cancelled, or past its end: what the database lets be removed. */
+function isOver(event: OrganizedEvent): boolean {
+	if (event.status === "completed" || event.status === "cancelled") return true;
+	const end = event.endsAt ?? event.startsAt;
+	return (
+		event.status === "published" && end !== null && Date.parse(end) < Date.now()
 	);
 }

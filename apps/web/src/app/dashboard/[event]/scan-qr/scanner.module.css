@@ -50,7 +50,7 @@
 .hint {
 	margin: 0;
 	color: var(--muted);
-	font-size: var(--text-small);
+	font-size: var(--text-caption);
 	line-height: 1.5;
 }
 
@@ -94,7 +94,31 @@
 	color: var(--paper);
 }
 
+/* In and Out, with check-out scan on: the same switch as the modes. Out is
+   set in the alert colour so the door can't miss which way it is scanning. */
+.directions {
+	composes: modes;
+}
+
+.direction {
+	composes: mode;
+}
+
+.direction:has(:checked) {
+	background: var(--ink);
+	color: var(--paper);
+}
+
+.direction:last-child:has(:checked) {
+	background: var(--alert);
+}
+
+.inside {
+	font-weight: 600;
+}
+
 .mode:has(:focus-visible),
+.direction:has(:focus-visible),
 .gate:focus-visible,
 .bannerButton:focus-visible,
 .bannerClose:focus-visible,
@@ -643,7 +667,7 @@
 	margin: 0;
 	padding: var(--space-s) 0;
 	color: var(--muted);
-	font-size: var(--text-small);
+	font-size: var(--text-caption);
 }
 
 .rows {

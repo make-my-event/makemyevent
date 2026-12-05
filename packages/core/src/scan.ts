@@ -17,6 +17,11 @@ export const SCAN_OUTCOMES = [
 	"reissued",
 	"unknown",
 	"not_running",
+	// Check-out scan (Event Page): out, and back in.
+	"back_in",
+	"checked_out",
+	"already_out",
+	"not_in",
 ] as const;
 export type ScanOutcome = (typeof SCAN_OUTCOMES)[number];
 
@@ -24,8 +29,13 @@ export type ScanOutcome = (typeof SCAN_OUTCOMES)[number];
 export type ScanKind = "admit" | "again" | "stop";
 
 export function scanKind(outcome: ScanOutcome): ScanKind {
-	if (outcome === "admitted") return "admit";
-	if (outcome === "already_in") return "again";
+	if (
+		outcome === "admitted" ||
+		outcome === "back_in" ||
+		outcome === "checked_out"
+	)
+		return "admit";
+	if (outcome === "already_in" || outcome === "already_out") return "again";
 	return "stop";
 }
 
@@ -68,6 +78,13 @@ export const SCAN_WORDS: Record<
 	not_running: {
 		title: "No doors today",
 		detail: "The event doesn't run today, so no one can be let in.",
+	},
+	back_in: { title: "Welcome back", detail: "" },
+	checked_out: { title: "Checked out", detail: "" },
+	already_out: { title: "Already out", detail: "" },
+	not_in: {
+		title: "Not checked in",
+		detail: "They haven't come in today, so there's nothing to check out.",
 	},
 };
 

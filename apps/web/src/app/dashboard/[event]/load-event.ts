@@ -41,6 +41,11 @@ async function queryEvent(slug: string, user: CurrentUser) {
 				_count: {
 					select: {
 						formFields: { where: { kind: "file", archivedAt: null } },
+						// Guests not yet told it is cancelled: before cancelling, everyone
+						// holding or waiting for a place. Through the cancel-notice index.
+						registrations: {
+							where: { status: { not: "cancelled" }, cancelNoticeSentAt: null },
+						},
 					},
 				},
 				// A handful per event, on an (event_id, position) index; the
@@ -53,6 +58,10 @@ async function queryEvent(slug: string, user: CurrentUser) {
 						// Kept by a trigger; a read, not a count.
 						registeredCount: true,
 						inviteOnly: true,
+						// Paid or free: invites on a paid one say how they paid.
+						priceMinor: true,
+						// One, group or team: Guests shows team names.
+						booking: true,
 					},
 					orderBy: [{ position: "asc" }, { createdAt: "asc" }],
 				},

@@ -3,8 +3,11 @@
 import {
 	type Answer,
 	type FormField,
+	minorToDecimal,
 	normalizeTicketCode,
+	type OfflinePaymentInput,
 	readForm,
+	readOfflinePayment,
 	readSubmission,
 	recordId,
 	utcToZoned,
@@ -36,6 +39,11 @@ export type GuestFormValues = {
 	ticketTypeId: string;
 	answers: Record<string, Answer>;
 	other: Record<string, string>;
+	/**
+	 * On a paid ticket: complimentary, or what they paid the organizer
+	 * directly. Ignored on a free ticket.
+	 */
+	payment?: OfflinePaymentInput | null;
 };
 
 export type GuestWriteResult =
@@ -232,9 +240,53 @@ function failure(
 			message: "That ticket code is taken. Choose another.",
 			problems: { code: "Taken. Choose another." },
 		};
+	if (/payment not recorded/.test(text))
+		return {
+			ok: false,
+			message: CHOOSE_PAYMENT,
+			problems: { payment: CHOOSE_PAYMENT },
+		};
 	if (/row-level security|permission denied/.test(text))
 		return { ok: false, message: NOT_ALLOWED };
 	return null;
+}
+
+const CHOOSE_PAYMENT = "Choose how they paid.";
+
+/**
+ * What to store of how they paid, for the ticket they'll hold: nothing on a
+ * free ticket; on a paid one, the choice checked. `needed` refuses none
+ * (a new guest with a place); otherwise none leaves what is stored alone.
+ */
+async function paymentFor(
+	tx: Tx,
+	eventId: string,
+	ticketTypeId: string,
+	payment: OfflinePaymentInput | null | undefined,
+	needed: boolean,
+): Promise<{ paidHow: string | null; paidAmountMinor: bigint | null } | null> {
+	const ticket = await tx.ticketType.findFirst({
+		where: { id: ticketTypeId, eventId },
+		select: { priceMinor: true },
+	});
+	if (!ticket || ticket.priceMinor === 0n)
+		return { paidHow: null, paidAmountMinor: null };
+	if (!payment) {
+		if (!needed) return null;
+		throw new Refused({
+			ok: false,
+			message: CHOOSE_PAYMENT,
+			problems: { payment: CHOOSE_PAYMENT },
+		});
+	}
+	const read = readOfflinePayment(payment);
+	if (!read.ok)
+		throw new Refused({
+			ok: false,
+			message: read.message,
+			problems: { payment: read.message },
+		});
+	return { paidHow: read.value.how, paidAmountMinor: read.value.amountMinor };
 }
 
 async function storeAnswers(
@@ -323,6 +375,15 @@ export async function inviteGuest(
 			}
 			// They said invite anyway: the database lets this one past, and
 			// records it.
+			// On a paid ticket a place needs saying how it was paid; on the
+			// waiting list, not yet.
+			const paid = await paymentFor(
+				tx,
+				eventId,
+				input.ticketTypeId,
+				input.payment,
+				!waitlisted,
+			);
 			if (input.force && !waitlisted) await allowPastLimits(tx, eventId);
 			const created = await tx.registration.create({
 				data: {
@@ -332,6 +393,7 @@ export async function inviteGuest(
 					attendeeEmail: submission.email,
 					status: waitlisted ? "waitlisted" : "confirmed",
 					source: "invite",
+					...(paid ?? {}),
 					...(code ? { ticketCode: code } : {}),
 				},
 				select: { id: true },
@@ -366,6 +428,8 @@ export async function guestFormValues(
 				attendeeName: true,
 				attendeeEmail: true,
 				ticketTypeId: true,
+				paidHow: true,
+				paidAmountMinor: true,
 				answers: { select: { fieldId: true, value: true, otherText: true } },
 			},
 		});
@@ -386,6 +450,15 @@ export async function guestFormValues(
 			ticketTypeId: guest.ticketTypeId,
 			answers,
 			other,
+			payment: guest.paidHow
+				? {
+						how: guest.paidHow,
+						amount:
+							guest.paidAmountMinor === null
+								? ""
+								: minorToDecimal(guest.paidAmountMinor).replace(/\.00$/, ""),
+					}
+				: null,
 		};
 	});
 }
@@ -418,6 +491,9 @@ export async function editGuest(
 					status: true,
 					attendeeEmail: true,
 					attendeeName: true,
+					source: true,
+					paidHow: true,
+					paidAmountMinor: true,
 				},
 			});
 			if (!before)
@@ -435,6 +511,18 @@ export async function editGuest(
 						message: `${full} Move them anyway?`,
 					});
 			}
+			// Only guests the team added say how they paid; one who paid
+			// online has their order.
+			const paid =
+				before.source === "invite" || before.source === "bulk"
+					? await paymentFor(
+							tx,
+							eventId,
+							input.ticketTypeId,
+							input.payment,
+							false,
+						)
+					: null;
 			if (moving && input.force) await allowPastLimits(tx, eventId);
 			const { count } = await tx.registration.updateMany({
 				where: { id: registrationId, eventId },
@@ -442,6 +530,7 @@ export async function editGuest(
 					attendeeName: submission.name,
 					attendeeEmail: submission.email,
 					ticketTypeId: input.ticketTypeId,
+					...(paid ?? {}),
 				},
 			});
 			if (count === 0) throw new Refused({ ok: false, message: NOT_ALLOWED });
@@ -481,6 +570,20 @@ export async function editGuest(
 							: {}),
 						...(before.ticketTypeId !== input.ticketTypeId
 							? { ticket: [before.ticketTypeId, input.ticketTypeId] }
+							: {}),
+						// What the organizer says they were paid: a record of money.
+						...(paid &&
+						(paid.paidHow !== before.paidHow ||
+							paid.paidAmountMinor !== before.paidAmountMinor)
+							? {
+									payment: [
+										[
+											before.paidHow,
+											before.paidAmountMinor?.toString() ?? null,
+										],
+										[paid.paidHow, paid.paidAmountMinor?.toString() ?? null],
+									],
+								}
 							: {}),
 						// Which questions changed, not their answers: name and email are
 						// recorded in full, being who the guest is; answers stay in their table.

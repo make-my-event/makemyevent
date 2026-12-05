@@ -31,10 +31,16 @@ const nextConfig = {
 			{ key: "X-Content-Type-Options", value: "nosniff" },
 			{ key: "X-Frame-Options", value: "DENY" },
 			{ key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+			// The camera is this site's own: the door scanner reads passes with
+			// it. Allowed on every page, not just Scan QR, because the policy
+			// is the loaded document's: moving to Scan QR from another page in
+			// the app keeps that page's policy, and a camera blocked there
+			// fails with no prompt. Other sites, and any frame, stay blocked,
+			// and the browser still asks the person before it starts.
 			{
 				key: "Permissions-Policy",
 				value:
-					"camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()",
+					"camera=(self), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()",
 			},
 			// Keeps this site in its own process, out of reach of cross-origin attacks.
 			{ key: "Cross-Origin-Opener-Policy", value: "same-origin" },
@@ -68,18 +74,6 @@ const nextConfig = {
 		return [
 			{ source: "/:path*", headers: security },
 			{ source: "/t/:token", headers: ticketPage },
-			// The door scanner reads passes with the camera: allowed on this
-			// page only, for this site only; blocked everywhere else.
-			{
-				source: "/dashboard/:event/scan-qr",
-				headers: [
-					{
-						key: "Permissions-Policy",
-						value:
-							"camera=(self), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()",
-					},
-				],
-			},
 			{
 				source: "/:file(icon\\.svg|favicon\\.ico|manifest\\.json)",
 				headers: publicAssets,

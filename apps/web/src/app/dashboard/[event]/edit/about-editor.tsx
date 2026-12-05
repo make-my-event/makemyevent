@@ -589,8 +589,7 @@ function ImagePopup({
 						autoComplete="off"
 					/>
 					<p className={styles.hint}>
-						Read aloud to people using a screen reader. Leave empty if it is
-						only decoration.
+						For screen readers. Leave empty if it's decoration.
 					</p>
 				</div>
 				<div className={dialog.actions}>

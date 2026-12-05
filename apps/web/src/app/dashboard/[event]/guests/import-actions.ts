@@ -5,9 +5,11 @@ import {
 	type FormField,
 	IMPORT_ROW_LIMIT,
 	IMPORT_TEXT_LIMIT,
+	type OfflinePaymentInput,
 	parseCsv,
 	readForm,
 	readImport,
+	readOfflinePayment,
 	readSubmission,
 	recordId,
 	type StoredAnswer,
@@ -360,6 +362,8 @@ export async function importGuests(
 	source: ImportSource,
 	ticketTypeId: string,
 	force: boolean,
+	/** On a paid ticket, how every guest in the file paid. */
+	payment: OfflinePaymentInput | null = null,
 ): Promise<ImportResult> {
 	const user = await bringingPeopleIn("/dashboard");
 	if (
@@ -379,6 +383,26 @@ export async function importGuests(
 				const checkedResult = await check(tx, eventId, text.text, ticketTypeId);
 				if (!checkedResult.ok) return checkedResult;
 				const good = checkedResult.checked.rows.filter((r) => r.stored);
+				// On a paid ticket, how they paid, the same for every row.
+				const priced = await tx.ticketType.findFirst({
+					where: { id: ticketTypeId, eventId },
+					select: { priceMinor: true },
+				});
+				let paid: { paidHow: string; paidAmountMinor: bigint | null } | null =
+					null;
+				if (priced && priced.priceMinor > 0n) {
+					const read = payment
+						? readOfflinePayment(payment)
+						: ({
+								ok: false,
+								message: "Choose how these guests paid.",
+							} as const);
+					if (!read.ok) return { ok: false, message: read.message };
+					paid = {
+						paidHow: read.value.how,
+						paidAmountMinor: read.value.amountMinor,
+					};
+				}
 				if (good.length === 0)
 					return {
 						ok: false,
@@ -435,6 +459,7 @@ export async function importGuests(
 						attendeeEmail: row.stored?.email ?? row.email,
 						status: "confirmed",
 						source: "bulk",
+						...(paid ?? {}),
 					})),
 				});
 				const answers = good.flatMap((row, i) =>
@@ -457,6 +482,14 @@ export async function importGuests(
 							skipped: checkedResult.checked.rows.length - good.length,
 							from: source.kind,
 							ticket: ticketTypeId,
+							...(paid
+								? {
+										payment: [
+											paid.paidHow,
+											paid.paidAmountMinor?.toString() ?? null,
+										],
+									}
+								: {}),
 						},
 					},
 				});

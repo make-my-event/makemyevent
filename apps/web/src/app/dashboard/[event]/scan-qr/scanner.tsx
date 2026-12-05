@@ -15,6 +15,7 @@ import { GuestFormPanel } from "../guests/guest-form-panel";
 import { sendPasses } from "../guests/passes";
 import {
 	checkInGuest,
+	type Direction,
 	type DoorCount,
 	type DoorGuest,
 	doorCount,
@@ -63,7 +64,7 @@ type Phase =
 type Mode = "scan" | "type";
 type WalkIn = {
 	fields: FormField[];
-	tickets: { id: string; name: string }[];
+	tickets: { id: string; name: string; priceMinor: string }[];
 	emailReady: boolean;
 };
 
@@ -85,7 +86,9 @@ function store(key: string, value: string) {
 /**
  * The door. The answer to each scan is a banner over the scanner (and a
  * sound and a buzz); below, the guest list. Scanner and Type code switch
- * with S and T (or /); Esc clears the answer.
+ * with S and T (or /); Esc clears the answer. With check-out scan on (Event
+ * Page), In and Out switch with I and O: Out scans
+ * guests out as they leave, and scanning them In again lets them back.
  *
  *   [Scanner | Type code]         [Main gate] [Doors]   8 / 12 in
  *   ┌ ● Admitted: Asha Rao, General  10:42, Main gate  Undo  × ┐
@@ -97,6 +100,7 @@ function store(key: string, value: string) {
 export function Scanner({
 	eventId,
 	dayLabel,
+	checkout,
 	initialCount,
 	doors,
 	doorSetup,
@@ -104,6 +108,8 @@ export function Scanner({
 }: {
 	eventId: string;
 	dayLabel: string | null;
+	/** Check-out scan is on: the door scans people out and back in. */
+	checkout: boolean;
 	initialCount: DoorCount | null;
 	/** The event's doors, and this person's if they're held to one. */
 	doors: DoorState;
@@ -124,6 +130,11 @@ export function Scanner({
 	const holdRef = useRef<number | undefined>(undefined);
 
 	const [mode, setMode] = useState<Mode>("scan");
+	const [directionPicked, setDirection] = useState<Direction>("in");
+	// Only while the event has check-out on: turned off, every scan is In.
+	const direction: Direction = checkout ? directionPicked : "in";
+	const directionRef = useRef(direction);
+	directionRef.current = direction;
 	const [phase, setPhase] = useState<Phase>("idle");
 	const [facing, setFacing] = useState<"environment" | "user">("environment");
 	const [answer, setAnswer] = useState<Answer | null>(null);
@@ -238,7 +249,12 @@ export function Scanner({
 			const ctx = audioRef.current;
 			if (ctx && soundRef.current) playFor(ctx, kind);
 			navigator.vibrate?.(VIBRATE[kind]);
-			if (result.ok && result.outcome === "admitted") {
+			if (
+				result.ok &&
+				(result.outcome === "admitted" ||
+					result.outcome === "back_in" ||
+					result.outcome === "checked_out")
+			) {
 				setVersion((v) => v + 1);
 				void refreshCount();
 			}
@@ -295,7 +311,9 @@ export function Scanner({
 				try {
 					const text = await read(video);
 					if (text && guardRef.current(text, Date.now()))
-						await check(() => scanPass(eventId, text, doorRef.current));
+						await check(() =>
+							scanPass(eventId, text, doorRef.current, directionRef.current),
+						);
 				} catch {
 					// A frame that couldn't be read: the next one will be.
 				}
@@ -413,6 +431,9 @@ export function Scanner({
 			)
 				return;
 			if (e.key === "s" || e.key === "S") switchMode("scan");
+			else if (checkout && (e.key === "i" || e.key === "I")) setDirection("in");
+			else if (checkout && (e.key === "o" || e.key === "O"))
+				setDirection("out");
 			else if (e.key === "t" || e.key === "T" || e.key === "/") {
 				e.preventDefault();
 				switchMode("type");
@@ -468,6 +489,29 @@ export function Scanner({
 						</label>
 					))}
 				</fieldset>
+				{checkout ? (
+					<fieldset className={styles.directions}>
+						<legend className={styles.srOnly}>Guests are</legend>
+						{(
+							[
+								["in", "In", "I"],
+								["out", "Out", "O"],
+							] as const
+						).map(([value, label, key]) => (
+							<label key={value} className={styles.direction}>
+								<input
+									type="radio"
+									name={`${id}d`}
+									className={styles.srOnly}
+									checked={direction === value}
+									onChange={() => setDirection(value)}
+								/>
+								{label}
+								<kbd className={styles.kbd}>{key}</kbd>
+							</label>
+						))}
+					</fieldset>
+				) : null}
 				<div className={styles.barEnd}>
 					{doors.enabled ? (
 						doors.assigned ? (
@@ -498,7 +542,19 @@ export function Scanner({
 					) : null}
 					{count ? (
 						<p className={styles.count}>
-							{count.in} / {count.of} in
+							{count.inside !== null ? (
+								<>
+									<span className={styles.inside}>{count.inside} inside</span>
+									<span className={styles.meta}>
+										{" "}
+										· {count.in} / {count.of} came
+									</span>
+								</>
+							) : (
+								<>
+									{count.in} / {count.of} in
+								</>
+							)}
 							{dayLabel ? (
 								<span className={styles.meta}> {dayLabel}</span>
 							) : null}
@@ -533,7 +589,7 @@ export function Scanner({
 									{answer.kind === "stop"
 										? words?.detail
 										: shown?.earlier
-											? `In at ${clock(new Date(shown.earlier.at).getTime())}${shown.earlier.by ? ` by ${shown.earlier.by}` : ""}${shown.earlier.door ? ` at ${shown.earlier.door}` : ""}, ${ago(shown.earlier.at, Date.now())}`
+											? `${shown.outcome === "already_out" ? "Out" : "In"} at ${clock(new Date(shown.earlier.at).getTime())}${shown.earlier.by ? ` by ${shown.earlier.by}` : ""}${shown.earlier.door ? ` at ${shown.earlier.door}` : ""}, ${ago(shown.earlier.at, Date.now())}`
 											: [
 													shown?.at
 														? clock(new Date(shown.at).getTime())
@@ -683,8 +739,8 @@ export function Scanner({
 						</div>
 						<p className={styles.hint}>
 							{auto
-								? "Point at a pass. Valid passes check in with a sound, and the next one is read straight away."
-								: "Point at a pass. Each answer stays until you tap Next."}
+								? "Point at a pass. The next one reads straight away."
+								: "Point at a pass. Tap Next for the next one."}
 						</p>
 						<button
 							type="button"
@@ -706,11 +762,20 @@ export function Scanner({
 					eventId={eventId}
 					onCode={async (code) => {
 						if (needsDoor()) return;
-						await check(() => scanCode(eventId, code, doorRef.current));
+						await check(() =>
+							scanCode(eventId, code, doorRef.current, directionRef.current),
+						);
 					}}
 					onPick={async (g) => {
 						if (needsDoor()) return;
-						await check(() => checkInGuest(eventId, g.id, doorRef.current));
+						await check(() =>
+							checkInGuest(
+								eventId,
+								g.id,
+								doorRef.current,
+								directionRef.current,
+							),
+						);
 					}}
 				/>
 			)}

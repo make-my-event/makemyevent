@@ -371,8 +371,7 @@ function MemberForm({
 					aria-describedby={invalid("email") ? errorId : undefined}
 				/>
 				<p className={styles.fieldHint}>
-					We email them an invitation. They join when they sign in with this
-					address, and their name comes from their account.
+					They join when they sign in with this email.
 				</p>
 			</div>
 

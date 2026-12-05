@@ -76,7 +76,7 @@
 	border: 1px dashed var(--border-strong);
 	border-radius: var(--radius-m);
 	color: var(--muted);
-	font-size: var(--text-small);
+	font-size: var(--text-caption);
 	line-height: 1.4;
 }
 
@@ -365,6 +365,84 @@
 
 /* ---- What a paid ticket costs, above Pay --------------------------------- */
 
+/* Group booking: how many, beside a - and + . */
+.quantity {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-xs) var(--space-s);
+}
+
+.quantityText {
+	display: flex;
+	flex: 1 1 12rem;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.quantityLabel {
+	font-size: var(--text-small);
+	font-weight: 700;
+}
+
+.quantityHint {
+	color: var(--muted);
+	font-size: var(--text-caption);
+}
+
+.stepper {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	margin: 0;
+	padding: 0;
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-m);
+}
+
+.stepperButton {
+	display: inline-grid;
+	width: var(--control);
+	height: var(--control);
+	padding: 0;
+	place-items: center;
+	border: 0;
+	border-radius: var(--radius-m);
+	background: none;
+	color: var(--ink);
+	cursor: pointer;
+	touch-action: manipulation;
+}
+
+.stepperButton:hover:not(:disabled) {
+	background: var(--tint);
+}
+
+.stepperButton:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+.stepperButton:disabled {
+	color: var(--muted);
+	cursor: not-allowed;
+	opacity: 0.5;
+}
+
+.stepperButton svg {
+	width: var(--space-s);
+	height: var(--space-s);
+}
+
+.stepperCount {
+	min-width: 2.5ch;
+	font-family: var(--font-mono);
+	font-variant-numeric: tabular-nums;
+	font-weight: 700;
+	text-align: center;
+}
+
 .total {
 	display: flex;
 	flex-direction: column;
@@ -401,4 +479,175 @@
 
 .totalSum dt {
 	color: var(--ink);
+}
+
+/* ---- A team: its name, then its members in order ------------------------ */
+
+.team {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-s);
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.teamLegend {
+	display: flex;
+	float: left;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--space-2xs) var(--space-s);
+	width: 100%;
+	padding: 0;
+}
+
+.teamTitle {
+	font-size: var(--text-small);
+	font-weight: 700;
+}
+
+.teamSize {
+	color: var(--muted);
+	font-size: var(--text-caption);
+	font-variant-numeric: tabular-nums;
+}
+
+.teamField {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2xs);
+	min-width: 0;
+}
+
+.teamLabel {
+	font-size: var(--text-small);
+	font-weight: 500;
+}
+
+.teamInput {
+	composes: input from "../../../components/ui/ui.module.css";
+}
+
+.teamError {
+	composes: fieldError from "../../../components/ui/ui.module.css";
+}
+
+/* The members, numbered: the order is the team's, the leader first. Each
+   row is torn from the next along the ticket's perforation. */
+.roster {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 0;
+	border-top: 1px dashed var(--perforation);
+	list-style: none;
+}
+
+.rosterRow {
+	display: grid;
+	grid-template-columns: var(--control-compact) minmax(0, 1fr) auto;
+	align-items: start;
+	gap: var(--space-xs);
+	padding-block: var(--space-s);
+	border-bottom: 1px dashed var(--perforation);
+}
+
+.rosterNumber {
+	display: inline-grid;
+	width: var(--control-compact);
+	height: var(--control-compact);
+	place-items: center;
+	border-radius: var(--radius-full);
+	background: var(--tint);
+	color: var(--muted);
+	font-family: var(--font-mono);
+	font-size: var(--text-caption);
+}
+
+.rosterLeader {
+	align-self: center;
+	color: var(--muted);
+	font-size: var(--text-small);
+}
+
+.rosterName {
+	color: var(--ink);
+	font-weight: 500;
+}
+
+/* Name and email side by side once both have room. */
+.rosterFields {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--space-xs);
+}
+
+@container (min-width: 440px) {
+	.rosterFields {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+/* Level with the boxes, past their labels. */
+.rosterRemove {
+	display: inline-grid;
+	width: var(--control);
+	height: var(--control);
+	margin-top: calc(var(--text-small) * 1.4 + var(--space-2xs));
+	padding: 0;
+	place-items: center;
+	border: 0;
+	border-radius: var(--radius-compact);
+	background: none;
+	color: var(--muted);
+	cursor: pointer;
+}
+
+.rosterRemove:hover {
+	background: var(--tint);
+	color: var(--ink);
+}
+
+.teamFoot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-xs) var(--space-s);
+}
+
+.addMember {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2xs);
+	min-height: var(--control);
+	padding: 0 var(--space-s);
+	border: 1px dashed var(--border-strong);
+	border-radius: var(--radius-m);
+	background: none;
+	color: var(--ink);
+	font: inherit;
+	font-size: var(--text-small);
+	font-weight: 500;
+	cursor: pointer;
+}
+
+.addMember:hover {
+	border-style: solid;
+	background: var(--tint);
+}
+
+.rosterRemove:focus-visible,
+.addMember:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+.teamHint {
+	margin: 0;
+	color: var(--muted);
+	font-size: var(--text-caption);
 }

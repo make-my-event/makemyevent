@@ -16,7 +16,8 @@ export type EventState =
 	| { kind: "paused" };
 
 export type TicketState =
-	| { kind: "available" }
+	/** most: how many one booking may take now (1 without group booking). */
+	| { kind: "available"; most: number }
 	| { kind: "full"; waitlist: boolean }
 	| { kind: "closed" }
 	| { kind: "invite_only" }
@@ -24,7 +25,7 @@ export type TicketState =
 	| { kind: "paid" };
 
 export type StateFacts = {
-	status: "draft" | "published" | "cancelled";
+	status: "draft" | "published" | "completed" | "cancelled";
 	startsAt: string | null;
 	endsAt: string | null;
 	publishedAt: string | null;
@@ -41,6 +42,12 @@ export type TicketFacts = {
 	waitlistEnabled: boolean;
 	inviteOnly: boolean;
 	closed: boolean;
+	/** The most one booking may take (a group's limit, a team's largest
+	 * size); null or absent for one. */
+	maxPerPerson?: number | null;
+	/** A team ticket: a leader and named members, teamMin at least. */
+	booking?: "one" | "group" | "team";
+	teamMin?: number;
 };
 
 const time = (iso: string | null) => (iso ? Date.parse(iso) : null);
@@ -48,6 +55,8 @@ const time = (iso: string | null) => (iso ? Date.parse(iso) : null);
 export function eventState(event: StateFacts, now: Date): EventState {
 	if (event.status === "cancelled") return { kind: "cancelled" };
 	if (event.status === "draft") return { kind: "draft" };
+	// Marked completed by its organisers: over, whatever the clock says.
+	if (event.status === "completed") return { kind: "ended" };
 	const at = now.getTime();
 	const ends = time(event.endsAt) ?? time(event.startsAt);
 	if (ends !== null && at >= ends) return { kind: "ended" };
@@ -74,8 +83,19 @@ export function ticketState(
 		ticket.capacity === null ? null : ticket.capacity - taken.ticket,
 		event.capacity === null ? null : event.capacity - taken.total,
 	].filter((n): n is number => n !== null);
-	if (left.some((n) => n <= 0))
-		// A paid ticket has no waiting list: a place would need paying for.
-		return { kind: "full", waitlist: ticket.waitlistEnabled && !paid };
-	return { kind: "available" };
+	const team = ticket.booking === "team";
+	// A team needs room for its smallest size; fewer left is full to it.
+	const least = team ? (ticket.teamMin ?? 1) : 1;
+	if (left.some((n) => n < least))
+		// No waiting list for a paid ticket (a place would need paying for)
+		// or a team (it waits together or not at all).
+		return {
+			kind: "full",
+			waitlist: ticket.waitlistEnabled && !paid && !team,
+		};
+	// A group never books more than are left.
+	return {
+		kind: "available",
+		most: Math.max(1, Math.min(ticket.maxPerPerson ?? 1, ...left)),
+	};
 }

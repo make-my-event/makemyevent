@@ -29,7 +29,8 @@ export function glanceFor(
 ): Glance {
 	return glanceOf(
 		{
-			published: event.status === "published",
+			published: event.status !== "draft",
+			status: event.status,
 			startsAt: event.startsAt,
 			endsAt: event.endsAt,
 			timeZone: event.timeZone,

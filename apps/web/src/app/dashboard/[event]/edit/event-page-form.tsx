@@ -4,7 +4,7 @@ import { ADDRESS_MAX, POSTER_ALT_MAX } from "@makemyevent/core";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
-import { CopyIcon, EditIcon, SettingsIcon, TickIcon } from "@/components/icons";
+import { CopyIcon, EditIcon, TickIcon } from "@/components/icons";
 import { useCopy } from "@/components/ui/use-copy";
 import { SaveBar } from "@/components/ui/save-bar";
 import { useDraft } from "@/components/ui/use-draft";
@@ -20,6 +20,7 @@ import { AboutEditorSkeleton } from "./about-editor-skeleton";
 import { ScheduleCard, type ScheduleValues } from "./schedule-card";
 import pairStyles from "./schedule-venue.module.css";
 import { type LinkRow, SocialLinksCard } from "./social-links-card";
+import { SwitchRow } from "./switch-row";
 import { VenueCard, type VenueValues } from "./venue-card";
 
 /**
@@ -42,6 +43,10 @@ type Values = {
 	registrationClosed: boolean;
 	capacity: string;
 	links: LinkRow[];
+	/** Guests choose a ticket before the questions. */
+	ticketsFirst: boolean;
+	/** Scan QR scans people out and back in. */
+	checkoutEnabled: boolean;
 } & ScheduleValues &
 	VenueValues;
 
@@ -84,6 +89,8 @@ const same = (a: Values, b: Values) =>
 	a.listed === b.listed &&
 	a.registrationClosed === b.registrationClosed &&
 	a.capacity.trim() === b.capacity.trim() &&
+	a.ticketsFirst === b.ticketsFirst &&
+	a.checkoutEnabled === b.checkoutEnabled &&
 	a.links.length === b.links.length &&
 	a.links.every(
 		(link, i) =>
@@ -223,8 +230,8 @@ export function EventPageForm({
 						label="Invite only"
 						description={
 							someInviteOnly && !draft.inviteOnly
-								? "Some tickets already need an invite. Turn on to require one for every ticket."
-								: "Every ticket needs an invite to register"
+								? "Some tickets already need one. On: every ticket does."
+								: null
 						}
 						checked={draft.inviteOnly}
 						onChange={(value) => set("inviteOnly", value)}
@@ -232,7 +239,7 @@ export function EventPageForm({
 					/>
 					<SwitchRow
 						label="Public listing"
-						description={`Show on ${origin}/explore once it is published`}
+						description={`On ${origin}/explore once published.`}
 						checked={draft.listed}
 						onChange={(value) => set("listed", value)}
 					/>
@@ -243,26 +250,25 @@ export function EventPageForm({
 					/>
 					<SwitchRow
 						label="Close registration"
-						description={
-							draft.registrationClosed
-								? "Closed: no one can register until you turn this off"
-								: "Stop accepting registrations now"
-						}
 						checked={draft.registrationClosed}
 						onChange={(value) => set("registrationClosed", value)}
 					/>
-					{/* Kept on purpose, so the card has its final shape; what goes
-					    inside comes later, so it says so instead of opening nothing. */}
-					<button
-						type="button"
-						className={styles.advanced}
-						aria-disabled="true"
-						title="Coming soon"
-					>
-						<SettingsIcon />
-						Advanced settings
-						<span className={styles.soon}>Coming soon</span>
-					</button>
+					<SwitchRow
+						label="Show tickets first"
+						description={
+							ticketCount > 1
+								? "Guests choose a ticket, then answer the questions."
+								: "Applies once there are two or more tickets."
+						}
+						checked={draft.ticketsFirst}
+						onChange={(value) => set("ticketsFirst", value)}
+					/>
+					<SwitchRow
+						label="Check-out scan"
+						description="Scan QR scans people out and back in, and counts who's inside."
+						checked={draft.checkoutEnabled}
+						onChange={(value) => set("checkoutEnabled", value)}
+					/>
 				</div>
 			</section>
 
@@ -307,48 +313,6 @@ export function EventPageForm({
 					onSave={() => startTransition(async () => void (await save()))}
 				/>
 			) : null}
-		</div>
-	);
-}
-
-/** One setting: its name and what it does, and a switch. */
-function SwitchRow({
-	label,
-	description,
-	checked,
-	onChange,
-	disabled = false,
-}: {
-	label: string;
-	description: string;
-	checked: boolean;
-	onChange: (value: boolean) => void;
-	disabled?: boolean;
-}) {
-	const labelId = useId();
-	const descriptionId = useId();
-	return (
-		<div className={styles.row}>
-			<div className={styles.rowText}>
-				<p className={styles.rowLabel} id={labelId}>
-					{label}
-				</p>
-				<p className={styles.rowDescription} id={descriptionId}>
-					{description}
-				</p>
-			</div>
-			<button
-				type="button"
-				role="switch"
-				aria-checked={checked}
-				aria-labelledby={labelId}
-				aria-describedby={descriptionId}
-				className={styles.switch}
-				disabled={disabled}
-				onClick={() => onChange(!checked)}
-			>
-				<span className={styles.switchThumb} />
-			</button>
 		</div>
 	);
 }

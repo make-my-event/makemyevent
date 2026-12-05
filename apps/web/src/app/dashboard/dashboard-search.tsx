@@ -2,7 +2,7 @@
 
 import Form from "next/form";
 import { useSearchParams, useSelectedLayoutSegment } from "next/navigation";
-import { parsePhase, parseQuery, viewFromSegment } from "./types";
+import { parseHost, parsePhase, parseQuery, viewFromSegment } from "./types";
 import styles from "./toolbar.module.css";
 
 /**
@@ -20,6 +20,8 @@ export function DashboardSearch() {
 	const query = parseQuery(params.get("q"));
 	// A search on Organized stays inside the status tab that is open.
 	const phase = view === "organized" ? parsePhase(params.get("status")) : null;
+	// And inside the workspace that is open.
+	const host = view === "organized" ? parseHost(params.get("host")) : null;
 
 	return (
 		<search className={styles.search}>
@@ -27,6 +29,7 @@ export function DashboardSearch() {
 				<label className={styles.srOnly} htmlFor="dashboard-search">
 					Search for events or codes
 				</label>
+				{host ? <input type="hidden" name="host" value={host} /> : null}
 				{phase ? <input type="hidden" name="status" value={phase} /> : null}
 				<input
 					key={`${view}:${query}`}

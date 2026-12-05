@@ -53,6 +53,8 @@ export type Glance = {
 
 export type GlanceInput = {
 	published: boolean;
+	/** The stored status: Completed and Cancelled win over the clock. */
+	status?: string;
 	startsAt: Date | null;
 	endsAt: Date | null;
 	timeZone: string | null;

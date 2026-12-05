@@ -43,7 +43,7 @@
 
 .hint {
 	color: var(--muted);
-	font-size: var(--text-small);
+	font-size: var(--text-caption);
 }
 
 .notice {

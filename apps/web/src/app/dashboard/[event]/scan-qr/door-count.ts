@@ -10,12 +10,14 @@ import { forget, remembered } from "@/lib/shared-cache";
  * sees its own change at once.
  */
 
-export type DoorCount = { in: number; of: number };
+/** in: checked in today; of: places taken; inside: in and not scanned
+ * out, when the event has check-out scan on (else null). */
+export type DoorCount = { in: number; of: number; inside: number | null };
 
 const TTL_MS = 3000;
 const keyOf = (eventId: string) => `door-count:${eventId}`;
 
-type Stored = { day: string; in: number; of: number };
+type Stored = { day: string; in: number; of: number; inside: number | null };
 
 /**
  * The count for `day` (an event day's id, or null for an event without
@@ -26,8 +28,10 @@ export function doorCountFor(
 	tx: Tx,
 	eventId: string,
 	day: bigint | null,
+	checkout = false,
 ): Promise<DoorCount> {
-	const dayKey = day === null ? "all" : day.toString();
+	// Keyed by the switch too, so turning it on shows "inside" at once.
+	const dayKey = `${day === null ? "all" : day.toString()}:${checkout}`;
 	return remembered(
 		keyOf(eventId),
 		TTL_MS,
@@ -36,22 +40,31 @@ export function doorCountFor(
 			s !== null &&
 			(s as Stored).day === dayKey &&
 			Number.isSafeInteger((s as Stored).in) &&
-			Number.isSafeInteger((s as Stored).of),
+			Number.isSafeInteger((s as Stored).of) &&
+			((s as Stored).inside === null ||
+				Number.isSafeInteger((s as Stored).inside)),
 		async () => {
-			const [inside, tickets] = await Promise.all([
-				tx.checkIn.count({ where: { eventId, eventDayId: day } }),
-				tx.ticketType.findMany({
-					where: { eventId },
-					select: { registeredCount: true },
-				}),
-			]);
+			// One at a time, on the transaction's one connection.
+			const checkedIn = await tx.checkIn.count({
+				where: { eventId, eventDayId: day },
+			});
+			const out = checkout
+				? await tx.checkIn.count({
+						where: { eventId, eventDayId: day, outAt: { not: null } },
+					})
+				: null;
+			const tickets = await tx.ticketType.findMany({
+				where: { eventId },
+				select: { registeredCount: true },
+			});
 			return {
 				day: dayKey,
-				in: inside,
+				in: checkedIn,
 				of: tickets.reduce((sum, t) => sum + Number(t.registeredCount), 0),
+				inside: out === null ? null : checkedIn - out,
 			};
 		},
-	).then(({ in: inside, of }) => ({ in: inside, of }));
+	).then(({ in: checkedIn, of, inside }) => ({ in: checkedIn, of, inside }));
 }
 
 /** After a check-in is made or undone: the next read counts again. */

@@ -74,7 +74,7 @@ function failure(error: unknown): TicketResult | null {
 const ISO_DAY = (d: Date) => d.toISOString().slice(0, 10);
 
 const PHONE_NEEDED =
-	"A paid ticket needs a required phone question that every guest sees: the payment gateway asks for a mobile number. Add one in Form builder.";
+	"A paid ticket needs a required phone question that every guest sees: the payment gateway asks for a mobile number. Make the phone question required in Form builder.";
 
 /** A new ticket at the end of the list, ready to be named. */
 export async function createTicket(eventId: string): Promise<TicketResult> {
@@ -172,7 +172,10 @@ export async function saveTicket(
 					name: v.name,
 					description: v.description,
 					capacity: v.capacity === null ? null : BigInt(v.capacity),
+					booking: v.booking,
 					maxPerPerson: v.maxPerPerson,
+					teamMin: v.teamMin,
+					teamMax: v.teamMax,
 					inviteOnly: v.inviteOnly,
 					multiDay: v.multiDay,
 					transferable: v.transferable,
@@ -282,4 +285,47 @@ export async function deleteTicket(
 		if (result) return result;
 		throw error;
 	}
+}
+
+/**
+ * Makes the form's optional phone question required, so paid tickets can be
+ * sold: the one-click answer on Tickets, instead of adding a second phone
+ * question. Raises the form's version, so a Form builder open elsewhere
+ * reloads rather than saving over it.
+ */
+export async function requirePhoneQuestion(
+	eventId: string,
+	fieldId: string,
+): Promise<TicketResult> {
+	const user = await actingUser();
+	if (
+		!recordId.safeParse(eventId).success ||
+		!recordId.safeParse(fieldId).success
+	)
+		return refused();
+	const slow = await limited("event.write", { user: user.id });
+	if (slow) return refused(slow.message);
+	try {
+		const done = await asUser(user, async (tx) => {
+			const { count } = await tx.formField.updateMany({
+				where: { id: fieldId, eventId, kind: "phone", archivedAt: null },
+				data: { required: true },
+			});
+			if (count === 0) return false;
+			await tx.event.update({
+				where: { id: eventId },
+				data: { formVersion: { increment: 1 } },
+				select: { id: true },
+			});
+			return true;
+		});
+		if (!done) return refused("That question has changed. Reload the page.");
+	} catch (error) {
+		const known = failure(error);
+		if (known) return known;
+		throw error;
+	}
+	refresh(eventId);
+	revalidatePath("/dashboard/[event]/form-builder", "page");
+	return { ok: true, id: fieldId };
 }

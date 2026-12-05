@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams, useSelectedLayoutSegment } from "next/navigation";
 import { placeOf, usePendingNav } from "./pending-nav-context";
-import { parseQuery, viewFromSegment, viewHref } from "./types";
+import { parseHost, parseQuery, viewFromSegment, viewHref } from "./types";
 import styles from "./toolbar.module.css";
 
 /**
@@ -25,7 +25,10 @@ import styles from "./toolbar.module.css";
  */
 export function ViewTabs() {
 	const view = viewFromSegment(useSelectedLayoutSegment());
-	const query = parseQuery(useSearchParams().get("q"));
+	const params = useSearchParams();
+	const query = parseQuery(params.get("q"));
+	// Organized stays in the workspace that is open; Attending has none.
+	const host = view === "organized" ? parseHost(params.get("host")) : null;
 	const { target } = usePendingNav();
 	const going = target ? placeOf(target.pathname) : null;
 	const shown = going?.area === "lists" ? going.view : view;
@@ -37,7 +40,7 @@ export function ViewTabs() {
 				<Link
 					key={value}
 					className={`${styles.view} ${shown === value ? styles.viewCurrent : ""}`}
-					href={viewHref(value, query)}
+					href={viewHref(value, query, host)}
 					aria-current={shown === value ? "page" : undefined}
 				>
 					{value === "organized" ? "Organized" : "Attending"}

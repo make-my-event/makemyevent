@@ -4,6 +4,8 @@ import { asUser } from "@/lib/db";
 import { env } from "@/lib/env";
 import styles from "../event-shell.module.css";
 import { choiceSplit } from "../choice-split";
+import { checkInDay } from "../check-in-day";
+import { doorCountFor } from "../scan-qr/door-count";
 import { glanceFor, registeredTotal } from "../glance-for";
 import { loadManagedEvent } from "../load-event";
 import { GlanceCard } from "./glance";
@@ -35,42 +37,52 @@ export default async function EventOverviewPage({ params }: Props) {
 	//
 	// The team in the same transaction: the owner (the host's own row, which
 	// row-level security lets a teammate read) and every member, oldest first.
-	const { recent, team, split } = await asUser(event.viewer, async (tx) => {
-		const recent = await tx.registration.findMany({
-			where: { eventId: event.id, status: "confirmed" },
-			orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-			take: RECENT_LIMIT,
-			select: {
-				id: true,
-				attendeeName: true,
-				attendeeEmail: true,
-				ticketTypeId: true,
-				createdAt: true,
-			},
-		});
-		const team = await tx.event.findUniqueOrThrow({
-			where: { id: event.id },
-			select: {
-				host: { select: { displayName: true, email: true } },
-				members: {
-					orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-					select: {
-						id: true,
-						displayName: true,
-						email: true,
-						role: true,
-						userId: true,
+	const { recent, team, split, inside } = await asUser(
+		event.viewer,
+		async (tx) => {
+			const recent = await tx.registration.findMany({
+				where: { eventId: event.id, status: "confirmed" },
+				orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+				take: RECENT_LIMIT,
+				select: {
+					id: true,
+					attendeeName: true,
+					attendeeEmail: true,
+					ticketTypeId: true,
+					createdAt: true,
+				},
+			});
+			const team = await tx.event.findUniqueOrThrow({
+				where: { id: event.id },
+				select: {
+					host: { select: { displayName: true, email: true } },
+					members: {
+						orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+						select: {
+							id: true,
+							displayName: true,
+							email: true,
+							role: true,
+							userId: true,
+						},
 					},
 				},
-			},
-		});
-		// One ticket: the Summary splits by the form's choice question.
-		const split =
-			event.ticketTypes.length === 1
-				? await choiceSplit(tx, event.id, registeredTotal(event))
-				: null;
-		return { recent, team, split };
-	});
+			});
+			// One ticket: the Summary splits by the form's choice question.
+			// With check-out scan on: who is inside now, from the door's own
+			// shared count (a few seconds old at most).
+			const day = await checkInDay(tx, event.id);
+			const inside =
+				day.ok && day.checkout
+					? (await doorCountFor(tx, event.id, day.dayId, true)).inside
+					: null;
+			const split =
+				event.ticketTypes.length === 1
+					? await choiceSplit(tx, event.id, registeredTotal(event))
+					: null;
+			return { recent, team, split, inside };
+		},
+	);
 	const members: TeamMember[] = [
 		{
 			id: null,
@@ -92,7 +104,8 @@ export default async function EventOverviewPage({ params }: Props) {
 	];
 
 	const now = new Date();
-	const published = event.status === "published";
+	// Anything but a draft has a public page, cancelled and completed ones too.
+	const published = event.status !== "draft";
 	const glance = glanceFor(event, recent[0]?.createdAt ?? null, now, split);
 
 	const typeById = new Map(glance.types.map((type) => [type.id, type]));
@@ -119,6 +132,7 @@ export default async function EventOverviewPage({ params }: Props) {
 						? undefined
 						: `/dashboard/${encodeURIComponent(event.slug)}/edit#capacity`
 				}
+				inside={inside}
 			/>
 			<ShareCard
 				url={`${env.appUrl}/event/${encodeURIComponent(event.slug)}`}

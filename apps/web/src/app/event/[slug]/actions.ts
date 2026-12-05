@@ -15,7 +15,11 @@ import { emailConfigured } from "@/lib/email";
 import { env } from "@/lib/env";
 import { signOrder } from "@/lib/order-token";
 import { scheduleSync } from "@/lib/payment-sync";
-import { emailPass } from "@/lib/pass-mail";
+import {
+	emailPasses,
+	PASS_MAIL_EVENT,
+	type PassMailEvent,
+} from "@/lib/pass-mail";
 import { masterKey, signView } from "@/lib/pass-token";
 import { forget } from "@/lib/shared-cache";
 import { limited } from "@/lib/rate-limit";
@@ -56,6 +60,10 @@ export type RegisterState = {
 	pay?: { session: string; mode: "sandbox" | "production" };
 	/** Where the pass went. */
 	email?: string;
+	/** Group booking: how many places the booking has (more than one). */
+	places?: number;
+	/** A team booking: the team's name. Each member's pass went to them. */
+	team?: string;
 	/**
 	 * Their ticket: the signed ticket page for a place just taken, or the
 	 * dashboard's for an email the signed-in account owns. Never for an
@@ -82,6 +90,21 @@ const payloadShape = z.object({
 	answers: z.record(z.string(), z.unknown()),
 	other: z.record(z.string(), z.string()).default({}),
 	waitlist: z.boolean().default(false),
+	// Group booking; the database holds it to the ticket's own limit.
+	quantity: z.number().int().min(1).max(50).default(1),
+	// A team: its name and members (the leader is the one registering). The
+	// database checks each, and the size against the ticket's.
+	team: z
+		.object({
+			name: z.string().max(200),
+			members: z
+				.array(
+					z.object({ name: z.string().max(200), email: z.string().max(320) }),
+				)
+				.max(49),
+		})
+		.nullable()
+		.default(null),
 });
 
 const TRY_AGAIN =
@@ -113,7 +136,25 @@ function refusal(text: string): string | null {
 			"A payment for this email is already in progress. Finish it, or try again in 20 minutes.",
 		],
 		[/registration: no waitlist/, "This ticket has no waiting list."],
+		[
+			/registration: too many/,
+			"That's more than one booking can take for this ticket. Choose fewer.",
+		],
 		[/registration: bad input/, TRY_AGAIN],
+		[/registration: team needed/, "Add your team's name and members."],
+		[/registration: team name/, "Give your team a name."],
+		[
+			/registration: member details/,
+			"Give each member's name and a valid email.",
+		],
+		[
+			/registration: member twice/,
+			"Each member needs their own email, different from yours.",
+		],
+		[
+			/registration: team size/,
+			"Your team is smaller than this ticket allows. Add members.",
+		],
 		// Not "blocked": that would tell anyone typing an address whether it is.
 		[
 			/blocked contact/,
@@ -121,6 +162,14 @@ function refusal(text: string): string | null {
 		],
 	];
 	for (const [pattern, words] of known) if (pattern.test(text)) return words;
+	const member = /registration: member registered (\S+)/.exec(text);
+	if (member)
+		return `${member[1]} is already registered for this event. Each person can be on one team.`;
+	const left = /registration: only (\d+) left/.exec(text);
+	if (left)
+		return left[1] === "1"
+			? "Only 1 place is left. Choose 1 ticket."
+			: `Only ${left[1]} places are left. Choose ${left[1]} tickets or fewer.`;
 	return null;
 }
 
@@ -129,6 +178,8 @@ type Registered = {
 	ticket_code: string;
 	outcome: "registered" | "waitlisted" | "exists";
 	send_pass: boolean;
+	attendee_name: string;
+	attendee_email: string;
 };
 
 export async function register(
@@ -162,22 +213,18 @@ export async function register(
 	const event = await asVisitor(async (tx) => {
 		const row = await tx.event.findUnique({
 			where: { id: eventId },
-			select: {
-				id: true,
-				title: true,
-				startsAt: true,
-				timeZone: true,
-				format: true,
-				venueName: true,
-				venueAddress: true,
-				ticketKeyVersion: true,
-			},
+			select: { id: true, ...PASS_MAIL_EVENT },
 		});
 		if (!row) return null;
 		// One at a time, on the transaction's one connection.
 		const ticketTypes = await tx.ticketType.findMany({
 			where: { id: parsed.ticketId, eventId },
-			select: { name: true, waitlistEnabled: true, priceMinor: true },
+			select: {
+				name: true,
+				waitlistEnabled: true,
+				priceMinor: true,
+				booking: true,
+			},
 		});
 		const formFields = await tx.formField.findMany({
 			where: { eventId, archivedAt: null },
@@ -223,6 +270,17 @@ export async function register(
 			at,
 		};
 
+	// A team is its leader and members: that many places, one booking.
+	const team = ticket.booking === "team" ? parsed.team : null;
+	if (ticket.booking === "team" && (!team || parsed.waitlist))
+		return {
+			status: "idle",
+			error: refusal("registration: team needed") ?? TRY_AGAIN,
+			at,
+		};
+	const quantity = team ? team.members.length + 1 : parsed.quantity;
+	const teamJson = team ? JSON.stringify(team) : null;
+
 	const paid = ticket.priceMinor > 0n;
 	const slow = await limited(paid ? "event.checkout" : "event.register", {
 		email: submission.email,
@@ -249,6 +307,8 @@ export async function register(
 		return startCheckout({
 			event,
 			ticketId: parsed.ticketId,
+			quantity,
+			team: teamJson,
 			ticketName: ticket.name,
 			name: submission.name,
 			email: submission.email,
@@ -259,19 +319,18 @@ export async function register(
 		});
 	}
 
-	let result: Registered;
+	let places: Registered[];
 	try {
 		const take = (tx: Tx) =>
 			tx.$queryRaw<Registered[]>`
 				SELECT * FROM app.register_self(
 					${eventId}::uuid, ${parsed.ticketId}::uuid,
 					${submission.name}, ${submission.email},
-					${JSON.stringify(answers)}::jsonb, ${parsed.waitlist}
+										${JSON.stringify(answers)}::jsonb, ${parsed.waitlist},
+					${parsed.waitlist ? 1 : quantity}::int, ${teamJson}::jsonb
 				)`;
-		const rows = await (person ? asUser(person, take) : asVisitor(take));
-		const row = rows[0];
-		if (!row) return { status: "idle", error: TRY_AGAIN, at };
-		result = row;
+		places = await (person ? asUser(person, take) : asVisitor(take));
+		if (places.length === 0) return { status: "idle", error: TRY_AGAIN, at };
 	} catch (error) {
 		const text = error instanceof Error ? error.message : "";
 		if (/event full|ticket full/.test(text))
@@ -288,6 +347,7 @@ export async function register(
 		throw error;
 	}
 
+	const result = places[0] as Registered;
 	await forget(`places:${eventId}`);
 	const master = masterKey();
 	const owner = user?.email?.toLowerCase() === submission.email;
@@ -307,6 +367,10 @@ export async function register(
 	const status = result.outcome;
 	const done = {
 		email: submission.email,
+		...(places.length > 1 ? { places: places.length } : {}),
+		...(team && result.outcome === "registered"
+			? { team: team.name.trim() }
+			: {}),
 		...(ticketHref ? { ticketHref } : {}),
 		at,
 	};
@@ -316,24 +380,27 @@ export async function register(
 	const inbox = await limited("passes.recipient", { email: submission.email });
 	if (!master || !emailConfigured() || inbox)
 		return { status, mailFailed: true, ...done };
-	const sent = await emailPass(
+	const sent = await emailPasses(
 		master,
 		event,
 		{
-			id: result.registration_id,
 			attendeeName: submission.name,
 			attendeeEmail: submission.email,
-			ticketCode: result.ticket_code,
 			ticketName: ticket.name,
 		},
+		places.map((p) => ({
+			id: p.registration_id,
+			ticketCode: p.ticket_code,
+			attendeeName: p.attendee_name,
+			attendeeEmail: p.attendee_email,
+		})),
 		at,
 	);
 	if (!sent.ok) {
 		console.error(
 			JSON.stringify({
 				event: "register.pass_email_failed",
-				registration: result.registration_id,
-				detail: sent.message,
+				registrations: sent.failed,
 			}),
 		);
 		return { status, mailFailed: true, ...done };
@@ -352,6 +419,8 @@ type CheckoutRow = {
 	registration_id: string | null;
 	ticket_code: string | null;
 	send_pass: boolean;
+	attendee_name: string | null;
+	attendee_email: string | null;
 };
 
 const PAYMENT_DOWN =
@@ -368,17 +437,11 @@ const GATEWAY_MARGIN_MS = 4 * 60 * 1000;
  * only Cashfree's own record does, read by lib/settle-order.ts.
  */
 async function startCheckout(input: {
-	event: {
-		id: string;
-		title: string;
-		startsAt: Date | null;
-		timeZone: string | null;
-		format: string;
-		venueName: string | null;
-		venueAddress: string | null;
-		ticketKeyVersion: number;
-	};
+	event: PassMailEvent;
 	ticketId: string;
+	quantity: number;
+	/** A team, as JSON for the database; null for any other booking. */
+	team: string | null;
 	ticketName: string;
 	name: string;
 	email: string;
@@ -413,21 +476,20 @@ async function startCheckout(input: {
 		return { status: "idle", error: PAYMENT_DOWN, at };
 	}
 
-	let row: CheckoutRow;
+	let rows: CheckoutRow[];
 	try {
 		const begin = (tx: Tx) =>
 			tx.$queryRaw<CheckoutRow[]>`
 				SELECT * FROM app.begin_checkout(
 					${event.id}::uuid, ${input.ticketId}::uuid,
 					${input.name}, ${input.email},
-					${JSON.stringify(input.answers)}::jsonb
+										${JSON.stringify(input.answers)}::jsonb, ${input.quantity}::int,
+					${input.team}::jsonb
 				)`;
-		const rows = await (input.person
+		rows = await (input.person
 			? asUser(input.person, begin)
 			: asVisitor(begin));
-		const first = rows[0];
-		if (!first) return { status: "idle", error: TRY_AGAIN, at };
-		row = first;
+		if (rows.length === 0) return { status: "idle", error: TRY_AGAIN, at };
 	} catch (error) {
 		const text = error instanceof Error ? error.message : "";
 		if (/event full|ticket full/.test(text))
@@ -442,11 +504,13 @@ async function startCheckout(input: {
 		throw error;
 	}
 
+	const row = rows[0] as CheckoutRow;
 	if (row.outcome === "exists") {
 		// The same as a free ticket's: the pass goes to the inbox, never here.
 		const done = {
 			status: "exists" as const,
 			email: input.email,
+			...(rows.length > 1 ? { places: rows.length } : {}),
 			...(input.owner && row.registration_id
 				? { ticketHref: `/dashboard/attending/${row.registration_id}` }
 				: {}),
@@ -455,13 +519,27 @@ async function startCheckout(input: {
 		if (!row.send_pass || !row.registration_id || !row.ticket_code) return done;
 		const inbox = await limited("passes.recipient", { email: input.email });
 		if (!emailConfigured() || inbox) return { ...done, mailFailed: true };
-		const sent = await emailPass(master, event, {
-			id: row.registration_id,
-			attendeeName: input.name,
-			attendeeEmail: input.email,
-			ticketCode: row.ticket_code,
-			ticketName: input.ticketName,
-		});
+		const sent = await emailPasses(
+			master,
+			event,
+			{
+				attendeeName: input.name,
+				attendeeEmail: input.email,
+				ticketName: input.ticketName,
+			},
+			rows.flatMap((r) =>
+				r.registration_id && r.ticket_code
+					? [
+							{
+								id: r.registration_id,
+								ticketCode: r.ticket_code,
+								attendeeName: r.attendee_name,
+								attendeeEmail: r.attendee_email,
+							},
+						]
+					: [],
+			),
+		);
 		return sent.ok ? done : { ...done, mailFailed: true };
 	}
 
@@ -486,7 +564,10 @@ async function startCheckout(input: {
 			phone: row.purchaser_phone ?? "",
 			returnUrl: `${env.appUrl}/orders/${signOrder(master, orderId)}`,
 			expiresAt: new Date(row.expires_at.getTime() - GATEWAY_MARGIN_MS),
-			note: `${event.title} · ${input.ticketName}`,
+			note:
+				input.quantity > 1
+					? `${event.title} · ${input.quantity} × ${input.ticketName}`
+					: `${event.title} · ${input.ticketName}`,
 		});
 	} catch (error) {
 		console.error(

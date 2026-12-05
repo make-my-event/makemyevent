@@ -7,8 +7,11 @@ const form = (over: Partial<TicketInput> = {}): TicketInput => ({
 	description: "",
 	capped: false,
 	capacity: "",
+	booking: "one",
 	limitPerPerson: false,
 	maxPerPerson: "",
+	teamMin: "",
+	teamMax: "",
 	inviteOnly: false,
 	multiDay: true,
 	days: [],
@@ -60,13 +63,17 @@ test("a ticket's places fit inside the event's, and above those sold", () => {
 	assert.equal(field(form({ capped: false, capacity: "9999" })), "ok");
 });
 
-test("per person: within the ticket's places", () => {
-	assert.equal(field(form({ limitPerPerson: true, maxPerPerson: "4" })), "ok");
+test("group booking: 2 or more, within the ticket's places", () => {
+	assert.equal(
+		field(form({ booking: "group", limitPerPerson: true, maxPerPerson: "4" })),
+		"ok",
+	);
 	assert.equal(
 		field(
 			form({
 				capped: true,
 				capacity: "3",
+				booking: "group",
 				limitPerPerson: true,
 				maxPerPerson: "4",
 			}),
@@ -74,12 +81,21 @@ test("per person: within the ticket's places", () => {
 		"maxPerPerson",
 	);
 	assert.equal(
-		field(form({ limitPerPerson: true, maxPerPerson: "51" })),
+		field(form({ booking: "group", limitPerPerson: true, maxPerPerson: "51" })),
 		"maxPerPerson",
 	);
 	assert.equal(
-		field(form({ limitPerPerson: true, maxPerPerson: "" })),
+		field(form({ booking: "group", limitPerPerson: true, maxPerPerson: "" })),
 		"maxPerPerson",
+	);
+	// A group is two or more.
+	assert.equal(
+		field(form({ booking: "group", limitPerPerson: true, maxPerPerson: "1" })),
+		"maxPerPerson",
+	);
+	assert.equal(
+		field(form({ booking: "group", limitPerPerson: true, maxPerPerson: "2" })),
+		"ok",
 	);
 });
 
@@ -148,4 +164,45 @@ test("a paid ticket's price: ₹10 to ₹10,00,000, in paise", () => {
 	// Off, the price typed is kept in the form but the ticket is free.
 	const free = checkTicket(form({ paid: false, price: "500" }), context);
 	assert.ok(free.ok && free.values.priceMinor === 0n);
+});
+
+test("a group without a limit books up to the places left", () => {
+	const r = checkTicket(form({ booking: "group" }), context);
+	assert.ok(r.ok);
+	assert.equal(r.values.booking, "group");
+	assert.equal(r.values.maxPerPerson, null);
+	assert.equal(
+		field(form({ booking: "group", capped: true, capacity: "1" })),
+		"maxPerPerson",
+	);
+});
+
+test("a limit typed on a one-place ticket is not kept", () => {
+	const r = checkTicket(
+		form({ limitPerPerson: true, maxPerPerson: "4" }),
+		context,
+	);
+	assert.ok(r.ok);
+	assert.equal(r.values.maxPerPerson, null);
+});
+
+test("a team is between its smallest and largest size", () => {
+	const team = (teamMin: string, teamMax: string, over = {}) =>
+		form({ booking: "team", teamMin, teamMax, ...over });
+	const r = checkTicket(team("2", "4"), context);
+	assert.ok(r.ok);
+	assert.equal(r.values.teamMin, 2);
+	assert.equal(r.values.teamMax, 4);
+	assert.equal(r.values.maxPerPerson, null);
+	assert.equal(field(team("1", "4")), "ok");
+	assert.equal(field(team("3", "3")), "ok");
+	assert.equal(field(team("5", "4")), "teamMin");
+	assert.equal(field(team("0", "4")), "teamMin");
+	assert.equal(field(team("", "4")), "teamMin");
+	assert.equal(field(team("1", "1")), "teamMax");
+	assert.equal(field(team("2", "51")), "teamMax");
+	assert.equal(
+		field(team("2", "6", { capped: true, capacity: "5" })),
+		"teamMax",
+	);
 });

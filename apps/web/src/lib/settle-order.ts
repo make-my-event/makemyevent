@@ -2,7 +2,7 @@ import "server-only";
 import { CashfreeError, getOrder, getPayments } from "./cashfree";
 import { asPayments, asVisitor } from "./db";
 import { emailConfigured } from "./email";
-import { emailPass } from "./pass-mail";
+import { emailPasses, PASS_MAIL_EVENT } from "./pass-mail";
 import { masterKey } from "./pass-token";
 import { forget } from "./shared-cache";
 
@@ -143,6 +143,8 @@ export async function settleOrder(
 	}
 
 	let settled: Settled | undefined;
+	// One row per place: a group booking has several.
+	let places: Settled[] = [];
 	try {
 		const rows = await asPayments(
 			(tx) => tx.$queryRaw<Settled[]>`
@@ -152,6 +154,7 @@ export async function settleOrder(
 				)`,
 		);
 		settled = rows[0];
+		places = rows;
 	} catch (error) {
 		const text = error instanceof Error ? error.message : "";
 		if (/amount mismatch/.test(text)) {
@@ -173,12 +176,16 @@ export async function settleOrder(
 
 	log("info", "settle.order_paid", { order: orderId, source });
 	await forget(`places:${settled.event_id}`);
-	await sendPass(orderId, settled);
+	await sendPasses(orderId, settled, places);
 	return "paid";
 }
 
-/** The pass, emailed once, by the run that settled the order. */
-async function sendPass(orderId: string, settled: Settled) {
+/** The passes, emailed once, by the run that settled the order. */
+async function sendPasses(
+	orderId: string,
+	settled: Settled,
+	places: Settled[],
+) {
 	const master = masterKey();
 	if (
 		!master ||
@@ -192,28 +199,33 @@ async function sendPass(orderId: string, settled: Settled) {
 	const event = await asVisitor((tx) =>
 		tx.event.findUnique({
 			where: { id: settled.event_id },
-			select: {
-				id: true,
-				title: true,
-				startsAt: true,
-				timeZone: true,
-				format: true,
-				venueName: true,
-				venueAddress: true,
-				ticketKeyVersion: true,
-			},
+			select: { id: true, ...PASS_MAIL_EVENT },
 		}),
 	).catch(() => null);
 	if (!event) {
 		log("error", "settle.pass_email_skipped", { order: orderId });
 		return;
 	}
-	const sent = await emailPass(master, event, {
-		id: settled.registration_id,
-		attendeeName: settled.attendee_name,
-		attendeeEmail: settled.attendee_email,
-		ticketCode: settled.ticket_code,
-		ticketName: settled.ticket_name,
-	});
+	const sent = await emailPasses(
+		master,
+		event,
+		{
+			attendeeName: settled.attendee_name,
+			attendeeEmail: settled.attendee_email,
+			ticketName: settled.ticket_name,
+		},
+		places.flatMap((p) =>
+			p.registration_id && p.ticket_code
+				? [
+						{
+							id: p.registration_id,
+							ticketCode: p.ticket_code,
+							attendeeName: p.attendee_name,
+							attendeeEmail: p.attendee_email,
+						},
+					]
+				: [],
+		),
+	);
 	if (!sent.ok) log("error", "settle.pass_email_failed", { order: orderId });
 }

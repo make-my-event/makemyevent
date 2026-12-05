@@ -44,7 +44,13 @@ import type { GuestColumn, GuestRow } from "./guests-data";
 import styles from "./guests.module.css";
 import { knownDoor } from "../scan-qr/door-memory";
 
-export type TicketOption = { id: string; name: string; tone: Tone };
+export type TicketOption = {
+	id: string;
+	name: string;
+	tone: Tone;
+	/** In paise; "0" for a free ticket. */
+	priceMinor: string;
+};
 
 const TONE_CLASS: Record<Tone, string | undefined> = {
 	1: glance.tone1,
@@ -620,7 +626,14 @@ export function GuestsList({
 														>
 															{row.name}
 														</button>
-														<span className={styles.email}>{row.email}</span>
+														<span className={styles.email}>
+															{row.email}
+															{row.team
+																? ` · ${row.team}${row.booking?.seat === 1 ? ", leader" : ""}`
+																: row.booking
+																	? ` · ticket ${row.booking.seat} of ${row.booking.of}`
+																	: ""}
+														</span>
 													</span>
 												</div>
 											</td>

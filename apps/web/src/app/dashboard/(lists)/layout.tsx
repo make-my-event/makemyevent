@@ -1,7 +1,10 @@
+import { asUser } from "@/lib/db";
 import { getCurrentUser } from "@/lib/supabase/identity";
+import { claimInvites } from "../claim-invites";
 import { DashboardToolbar } from "../dashboard-toolbar";
+import { hostWorkspaces } from "../host-workspaces";
 import { PendingSlot } from "../pending-nav";
-import type { Workspace } from "../types";
+import type { HostWorkspace, Workspace } from "../types";
 import { workspacesFor } from "../workspaces";
 
 /**
@@ -20,18 +23,25 @@ export default async function ListsLayout({
 }: {
 	children: React.ReactNode;
 }) {
-	// For the workspace name only. Each page gates itself, since this layout
+	// For the workspace menu only. Each page gates itself, since this layout
 	// is not rendered again on a move between them; cache() makes the second
 	// call free on the first load.
 	const user = await getCurrentUser();
 
 	const workspaces: readonly Workspace[] = user ? workspacesFor(user) : [];
+	// Invitations are claimed here as well as on the list: the two render side
+	// by side, and a host who has just invited them belongs in the menu on
+	// this same visit. Claiming twice is harmless; the second finds nothing.
+	const hosts: readonly HostWorkspace[] = user
+		? await asUser(user, async (tx) => {
+				await claimInvites(tx, user);
+				return hostWorkspaces(tx, user.id);
+			})
+		: [];
 
 	return (
 		<>
-			{user ? (
-				<DashboardToolbar workspaces={workspaces} activeWorkspaceId="me" />
-			) : null}
+			{user ? <DashboardToolbar workspaces={workspaces} hosts={hosts} /> : null}
 			<PendingSlot level="lists">{children}</PendingSlot>
 		</>
 	);

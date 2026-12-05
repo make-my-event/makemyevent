@@ -1,4 +1,4 @@
-/* Publish and Unpublish, at the end of the event header. */
+/* The status control (status-control.tsx), at the end of the event header. */
 
 /* Shared parts (components/ui/ui.module.css). */
 .srOnly {
@@ -49,6 +49,163 @@
 	height: var(--space-xs);
 	border-radius: var(--radius-full);
 	background: var(--stamp);
+}
+
+/* Completed and Cancelled: the word, with a dot that isn't green. */
+.live[data-status="completed"] {
+	color: var(--muted);
+}
+
+.live[data-status="completed"] .liveDot {
+	background: var(--border-strong);
+}
+
+.live[data-status="cancelled"] {
+	color: var(--alert);
+}
+
+.live[data-status="cancelled"] .liveDot {
+	background: var(--alert);
+}
+
+.input {
+	composes: input from "../../../components/ui/ui.module.css";
+}
+
+/* ---- Status menu ------------------------------------------------------- */
+
+.menuWrap {
+	position: relative;
+}
+
+.menuWrap > button {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2xs);
+}
+
+.chevron {
+	width: 16px;
+	height: 16px;
+}
+
+.menu {
+	position: absolute;
+	top: calc(100% + var(--space-xs));
+	inset-inline-end: 0;
+	z-index: 20;
+	width: max-content;
+	min-width: 260px;
+	max-width: min(320px, 100vw - 2 * var(--dashboard-gutter));
+	padding: var(--space-2xs);
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-m);
+	background: var(--paper);
+	box-shadow: var(--shadow-overlay);
+}
+
+.menuLabel {
+	margin: 0;
+	padding: var(--space-xs) var(--space-s);
+	border-bottom: 1px solid var(--perforation);
+	color: var(--muted);
+	font-size: var(--text-small);
+}
+
+.menuItem {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--space-xs);
+	width: 100%;
+	min-height: var(--control);
+	padding: var(--space-xs) var(--space-s);
+	border: 0;
+	border-radius: var(--radius-s);
+	background: none;
+	color: var(--ink);
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+
+.menuItem:hover:not([aria-disabled="true"]) {
+	background: var(--tint);
+}
+
+.menuItem:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: -2px;
+}
+
+/* Not possible now: shown with the reason, and not pressable. */
+.menuItem[aria-disabled="true"] {
+	color: var(--muted);
+	cursor: not-allowed;
+}
+
+.menuDot {
+	flex: none;
+	width: 8px;
+	height: 8px;
+	margin-top: 6px;
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-full);
+}
+
+.menuItem[data-status="published"] .menuDot {
+	border-color: var(--stamp);
+	background: var(--stamp);
+}
+
+.menuItem[data-status="completed"] .menuDot {
+	background: var(--border-strong);
+}
+
+.menuItem[data-status="cancelled"] .menuDot {
+	border-color: var(--alert);
+	background: var(--alert);
+}
+
+.menuText {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.menuName {
+	font-size: var(--text-small);
+	font-weight: 500;
+	line-height: 1.4;
+}
+
+.menuHint {
+	color: var(--muted);
+	font-size: var(--text-caption);
+	line-height: 1.4;
+}
+
+.tick {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	margin-top: 2px;
+	color: var(--stamp);
+}
+
+/* ---- Dialog ------------------------------------------------------------ */
+
+.confirmField {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2xs);
+	font-size: var(--text-small);
+}
+
+.progress {
+	margin: 0;
+	font-size: var(--text-small);
+	font-variant-numeric: tabular-nums;
 }
 
 .body {

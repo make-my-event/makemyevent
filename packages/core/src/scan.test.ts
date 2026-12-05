@@ -18,6 +18,11 @@ test("every answer has words, and one of three kinds", () => {
 	assert.equal(scanKind("already_in"), "again");
 	assert.equal(scanKind("cancelled"), "stop");
 	assert.equal(scanKind("unknown"), "stop");
+	// Check-out scan: out and back in are good news; out twice, a second look.
+	assert.equal(scanKind("checked_out"), "admit");
+	assert.equal(scanKind("back_in"), "admit");
+	assert.equal(scanKind("already_out"), "again");
+	assert.equal(scanKind("not_in"), "stop");
 });
 
 test("a typed ticket code reads however it was typed", () => {
