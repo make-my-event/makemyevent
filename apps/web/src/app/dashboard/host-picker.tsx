@@ -1,11 +1,12 @@
 "use client";
 
 import { ChevronDownIcon } from "@/components/icons";
+import Link from "next/link";
 import { useId } from "react";
 import { useDisclosure } from "@/components/use-disclosure";
 import styles from "./create-event.module.css";
 import type { Workspace } from "./types";
-import { initials } from "@/lib/initials";
+import { initials, monogram } from "@/lib/initials";
 
 /**
  * Who hosts the new event: the person themselves, or one of their
@@ -105,8 +106,8 @@ export function HostPicker({
 					))}
 				</div>
 
-				{/* Not built yet: said, rather than a link that leaves this form. */}
-				<span className={styles.newOrg} aria-disabled="true">
+				{/* Leaves this form for its own page. */}
+				<Link className={styles.newOrg} href="/dashboard/organizations/new">
 					<svg
 						viewBox="0 0 24 24"
 						fill="none"
@@ -118,8 +119,7 @@ export function HostPicker({
 						<path d="M12 5v14M5 12h14" />
 					</svg>
 					New organization
-					<span className={styles.soonTag}>Coming soon</span>
-				</span>
+				</Link>
 			</div>
 		</div>
 	);
@@ -133,7 +133,7 @@ function HostRow({ host, id }: { host: Workspace; id?: string }) {
 				className={`${styles.mark} ${host.personal ? styles.markPersonal : ""}`}
 				aria-hidden="true"
 			>
-				{initials(host.name)}
+				{host.personal ? initials(host.name) : monogram(host.name)}
 			</span>
 			<span className={styles.hostName}>{host.name}</span>
 			<span className={styles.hostKind}>

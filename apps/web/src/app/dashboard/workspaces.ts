@@ -1,4 +1,5 @@
-import type { Workspace } from "./types";
+import type { Tx } from "@makemyevent/db";
+import { organizedHref, type Workspace } from "./types";
 
 /**
  * The person's display name, from the session the server has verified: the
@@ -19,9 +20,8 @@ export function displayNameOf(user: {
 }
 
 /**
- * Whom the person can create and list events for. One for now: themselves.
- * Organizations are a model that does not exist yet; everything that takes
- * this list takes a list rather than assuming its length.
+ * The person's own workspace alone: for places that show only Personal
+ * before anything is read (the home page's Create button).
  */
 export function workspacesFor(user: Parameters<typeof displayNameOf>[0]) {
 	return [
@@ -32,4 +32,48 @@ export function workspacesFor(user: Parameters<typeof displayNameOf>[0]) {
 			personal: true,
 		},
 	] as const satisfies readonly Workspace[];
+}
+
+/**
+ * Whom the person can create and list events for: themselves (Personal),
+ * then each organization they own or are on the team of, by name (a
+ * volunteer's is listed, not created in). An organization's workspace is
+ * /dashboard?host={its id}, beside the people who invited them, whose ids
+ * ride on the same parameter.
+ */
+export async function ownWorkspaces(
+	tx: Tx,
+	user: Parameters<typeof displayNameOf>[0] & { id: string },
+): Promise<Workspace[]> {
+	// Theirs, and those whose team they have joined; row-level security
+	// shows a person their own memberships.
+	const orgs = await tx.organization.findMany({
+		where: {
+			OR: [
+				{ ownerUserId: user.id },
+				{ members: { some: { userId: user.id } } },
+			],
+		},
+		select: {
+			id: true,
+			name: true,
+			handle: true,
+			ownerUserId: true,
+			members: { where: { userId: user.id }, select: { role: true } },
+		},
+		orderBy: { name: "asc" },
+	});
+	return [
+		...workspacesFor(user),
+		...orgs.map((org) => ({
+			id: org.id,
+			name: org.name,
+			href: organizedHref("", null, org.id),
+			personal: false,
+			settingsHref: `/dashboard/organizations/${org.handle}/settings`,
+			// A volunteer runs the door at its events; they create none.
+			canCreate:
+				org.ownerUserId === user.id || org.members[0]?.role !== "volunteer",
+		})),
+	];
 }

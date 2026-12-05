@@ -312,6 +312,12 @@
 	color: var(--ink);
 	font-size: var(--text-small);
 	font-weight: 500;
+	text-decoration: none;
+}
+
+.newOrg:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: -2px;
 }
 
 .newOrg:hover {

@@ -4,8 +4,8 @@ import { z } from "zod";
 export const EVENT_TITLE_MAX = 120;
 
 /**
- * What the Create Event popup sends. Only the person themselves can host for
- * now; organizations will add their ids here when that screen exists.
+ * What the Create Event popup sends: "me" for the person themselves, or the
+ * id of an organization they own (the database checks it is theirs).
  */
 export const createEventInput = z.object({
 	title: z
@@ -13,13 +13,16 @@ export const createEventInput = z.object({
 		.trim()
 		.min(1, "Give the event a name.")
 		.max(EVENT_TITLE_MAX, `Keep the name under ${EVENT_TITLE_MAX} characters.`),
-	host: z.literal("me", { error: "Choose who hosts the event." }),
+	host: z.union([z.literal("me"), z.uuid()], {
+		error: "Choose who hosts the event.",
+	}),
 });
 
 /** Words an event's address may not be, because a /dashboard page has them. */
 export const RESERVED_EVENT_SLUGS: ReadonlySet<string> = new Set([
 	"organized",
 	"attending",
+	"organizations",
 ]);
 
 const SLUG_MAX = 60;

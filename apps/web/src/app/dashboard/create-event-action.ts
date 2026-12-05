@@ -31,6 +31,9 @@ export type CreateEventState = {
  */
 class AccountNotLinked extends Error {}
 
+/** The organization chosen as host is not one this person may create in. */
+class NotYourOrganization extends Error {}
+
 const NOT_LINKED = `Your email belongs to an earlier account that was removed, so this sign-in can't create events yet. Email ${BUSINESS.email} and we'll move your events to it.`;
 
 /** Numbered addresses tried before falling back to a random ending. */
@@ -72,6 +75,7 @@ export async function createEvent(
 		return { field, message: issue?.message ?? "Check the event name." };
 	}
 	const { title } = parsed.data;
+	const organizationId = parsed.data.host === "me" ? null : parsed.data.host;
 	// The host's own zone, as a start; without one the Event Page asks.
 	const zone = form.get("timeZone");
 	const timeZone = typeof zone === "string" && isTimeZone(zone) ? zone : null;
@@ -91,9 +95,17 @@ export async function createEvent(
 				attempt <= NUMBERED_ATTEMPTS
 					? numberedSlug(base, attempt)
 					: numberedSlug(base, 1000 + Math.floor(Math.random() * 9000));
-			slug = await insertDraft(user, title, timeZone, candidate);
+			slug = await insertDraft(
+				user,
+				title,
+				timeZone,
+				candidate,
+				organizationId,
+			);
 		}
 	} catch (error) {
+		if (error instanceof NotYourOrganization)
+			return { field: "host", message: "Choose who hosts the event." };
 		if (!(error instanceof AccountNotLinked)) throw error;
 		// For whoever answers the email: which sign-in, never the address.
 		console.error(
@@ -124,6 +136,7 @@ async function insertDraft(
 	title: string,
 	timeZone: string | null,
 	slug: string,
+	organizationId: string | null,
 ): Promise<string | null> {
 	try {
 		await asUser(user, async (tx) => {
@@ -146,9 +159,20 @@ async function insertDraft(
 				select: { id: true },
 			});
 			if (!own) throw new AccountNotLinked();
+			// Row-level security refuses another's organization too; asked
+			// first so the person hears which choice was wrong.
+			if (organizationId) {
+				// Its owner, admins and organizers create its events.
+				const [access] = await tx.$queryRaw<{ role: string | null }[]>`
+					SELECT app.org_access(${organizationId}::uuid) AS role
+				`;
+				if (!access?.role || access.role === "volunteer")
+					throw new NotYourOrganization();
+			}
 			await tx.event.create({
 				data: {
 					hostUserId: user.id,
+					organizationId,
 					slug,
 					title,
 					timeZone,

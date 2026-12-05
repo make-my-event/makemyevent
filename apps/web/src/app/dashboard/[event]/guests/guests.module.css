@@ -219,8 +219,13 @@ a.cardItem:hover .cardGo {
 
 .searchInput {
 	composes: input from "../../../../components/ui/ui.module.css";
-	padding-inline-start: calc(var(--space-s) * 2 + var(--space-xs));
 	background: var(--paper);
+}
+
+/* Scoped so it outranks the shared .input padding whichever stylesheet
+   loads last after a client-side navigation. */
+.search .searchInput {
+	padding-inline-start: calc(var(--space-s) * 2 + var(--space-xs));
 }
 
 .tools {
@@ -1598,6 +1603,8 @@ a.cardItem:hover .cardGo {
 	translate: 0 0;
 }
 
+/* In the last column a centred tip would hang past the table's edge and
+   make the table scroll sideways, so it opens from the button's end. */
 .tipEnd .tip {
 	left: auto;
 	right: 0;

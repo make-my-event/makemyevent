@@ -15,6 +15,7 @@ import {
 	RecentRegistrationsCard,
 } from "./recent-registrations";
 import { ShareCard } from "./share-card";
+import { eventOrgTeam, type OrgTeamRow } from "./org-team";
 import { TeamCard, type TeamMember } from "./team-card";
 
 export const metadata: Metadata = {
@@ -37,7 +38,7 @@ export default async function EventOverviewPage({ params }: Props) {
 	//
 	// The team in the same transaction: the owner (the host's own row, which
 	// row-level security lets a teammate read) and every member, oldest first.
-	const { recent, team, split, inside } = await asUser(
+	const { recent, team, split, inside, orgTeam, orgAccess } = await asUser(
 		event.viewer,
 		async (tx) => {
 			const recent = await tx.registration.findMany({
@@ -55,7 +56,8 @@ export default async function EventOverviewPage({ params }: Props) {
 			const team = await tx.event.findUniqueOrThrow({
 				where: { id: event.id },
 				select: {
-					host: { select: { displayName: true, email: true } },
+					host: { select: { id: true, displayName: true, email: true } },
+					organization: { select: { id: true, name: true, handle: true } },
 					members: {
 						orderBy: [{ createdAt: "asc" }, { id: "asc" }],
 						select: {
@@ -80,17 +82,28 @@ export default async function EventOverviewPage({ params }: Props) {
 				event.ticketTypes.length === 1
 					? await choiceSplit(tx, event.id, registeredTotal(event))
 					: null;
-			return { recent, team, split, inside };
+			// Those who reach it through its organization, and whether the
+			// viewer may open that organization's team page.
+			const orgTeam = await eventOrgTeam(tx, event.id);
+			const orgAccess = team.organization
+				? ((
+						await tx.$queryRaw<{ role: string | null }[]>`
+							SELECT app.org_access(${team.organization.id}::uuid) AS role
+						`
+					)[0]?.role ?? null)
+				: null;
+			return { recent, team, split, inside, orgTeam, orgAccess };
 		},
 	);
-	const members: TeamMember[] = [
+	const own: TeamMember[] = [
 		{
 			id: null,
 			name: team.host.displayName,
 			email: team.host.email,
 			role: "owner",
 			joined: true,
-			you: event.role === "owner",
+			// The host; an organization's owner is "owner" here too.
+			you: team.host.id === event.viewer.id,
 		},
 		...team.members.map((member) => ({
 			id: member.id,
@@ -100,8 +113,17 @@ export default async function EventOverviewPage({ params }: Props) {
 			role: member.role as MemberRole,
 			joined: member.userId !== null,
 			you: member.userId === event.viewer.id,
+			userId: member.userId,
 		})),
 	];
+	const members = withOrgTeam(
+		own,
+		team.host.id,
+		event.viewer.id,
+		orgTeam,
+		team.organization,
+		orgAccess !== null,
+	);
 
 	const now = new Date();
 	// Anything but a draft has a public page, cancelled and completed ones too.
@@ -155,4 +177,56 @@ export default async function EventOverviewPage({ params }: Props) {
 			/>
 		</main>
 	);
+}
+
+const RANK = { owner: 4, admin: 3, organizer: 2, volunteer: 1 } as const;
+
+/**
+ * The event's own team, with the people who reach it through its
+ * organization. Someone on both is one row, the event's (it can be
+ * changed here), noting the organization role; someone only in the
+ * organization is a read-only row "via" it, managed in its settings. The
+ * host is the owner whatever else they are.
+ */
+function withOrgTeam(
+	own: (TeamMember & { userId?: string | null })[],
+	hostUserId: string,
+	viewerId: string,
+	orgTeam: OrgTeamRow[],
+	org: { name: string; handle: string } | null,
+	viewerInOrg: boolean,
+): TeamMember[] {
+	if (!org) return own;
+	const href = viewerInOrg
+		? `/dashboard/organizations/${encodeURIComponent(org.handle)}/settings/team`
+		: `/${encodeURIComponent(org.handle)}`;
+	const rows = own.map((member) => ({ ...member }));
+	const extra: TeamMember[] = [];
+	for (const person of orgTeam) {
+		if (person.userId === hostUserId) continue;
+		const via = { name: org.name, href, role: person.role };
+		const same = rows.find(
+			(member) =>
+				member.id !== null &&
+				((person.userId !== null && member.userId === person.userId) ||
+					member.email === person.email),
+		);
+		if (same) {
+			same.via = via;
+			continue;
+		}
+		extra.push({
+			id: null,
+			name: person.displayName,
+			email: person.email,
+			role: person.role,
+			joined: person.userId !== null,
+			you: person.userId === viewerId,
+			via,
+		});
+	}
+	extra.sort(
+		(a, b) => RANK[b.role] - RANK[a.role] || a.name.localeCompare(b.name),
+	);
+	return [...rows.map(({ userId: _userId, ...member }) => member), ...extra];
 }

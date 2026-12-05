@@ -17,7 +17,7 @@ import {
 	parsePhase,
 	parseQuery,
 } from "../../types";
-import { workspacesFor } from "../../workspaces";
+import { ownWorkspaces } from "../../workspaces";
 
 export const metadata: Metadata = {
 	title: "Organized",
@@ -43,23 +43,36 @@ export default async function OrganizedPage({ searchParams }: Props) {
 	const phase = parsePhase(params.status);
 	// Their own id is their own workspace, not someone else's.
 	const named = parseHost(params.host);
-	const host = named === user.id ? null : named;
+	const workspaces = await asUser(user, (tx) => ownWorkspaces(tx, user));
+	// An organization of theirs, or else the person who invited them.
+	const org = workspaces.find((space) => !space.personal && space.id === named);
+	const host = named === user.id || org ? null : named;
+	const scope: Scope = org
+		? { org: org.id }
+		: host
+			? { host }
+			: { personal: true };
 
 	return (
 		<main className={styles.main}>
 			<h1 className={styles.srOnly}>
-				{host ? "Events you were invited to" : "Events you organize"}
+				{org
+					? `Events of ${org.name}`
+					: host
+						? "Events you were invited to"
+						: "Events you organize"}
 			</h1>
 			<OrganizedList
-				events={await workspaceEvents(user, host)}
+				events={await workspaceEvents(user, scope)}
 				query={query}
 				phase={phase}
-				host={host}
+				host={host ?? org?.id ?? null}
+				invited={Boolean(host)}
 				now={new Date()}
 				createAction={
 					<CreateEventButton
-						workspaces={workspacesFor(user)}
-						activeWorkspaceId="me"
+						workspaces={workspaces}
+						activeWorkspaceId={org?.id ?? "me"}
 						label="Create your first event"
 						className={emptyActionClass}
 						icon={false}
@@ -70,10 +83,14 @@ export default async function OrganizedPage({ searchParams }: Props) {
 	);
 }
 
+/** Whose events the list shows. */
+type Scope = { personal: true } | { org: string } | { host: string };
+
 /**
- * One workspace's events, drafts included. With no host, the person's own:
- * the events they host. With a host, that person's events this one is on
- * the team of, in any role. Read under their row-level security, found
+ * One workspace's events, drafts included. Personal: the events the person
+ * hosts on their own. An organization: its events (row-level security shows
+ * them to its owner, who hosts them). A host: that person's events this one
+ * is on the team of, in any role. Read under their row-level security, found
  * through the (host_user_id, starts_at) index; newest first, which is the
  * order events without a date keep in the list.
  *
@@ -81,7 +98,7 @@ export default async function OrganizedPage({ searchParams }: Props) {
  */
 async function workspaceEvents(
 	user: CurrentUser,
-	host: string | null,
+	scope: Scope,
 ): Promise<readonly OrganizedEvent[]> {
 	const userId = user.id;
 	const events = await asUser(user, async (tx) => {
@@ -89,9 +106,12 @@ async function workspaceEvents(
 		// they were added to is in their list on their next visit.
 		await claimInvites(tx, user);
 		return tx.event.findMany({
-			where: host
-				? { hostUserId: host, members: { some: { userId } } }
-				: { hostUserId: userId },
+			where:
+				"org" in scope
+					? { organizationId: scope.org }
+					: "host" in scope
+						? { hostUserId: scope.host, members: { some: { userId } } }
+						: { hostUserId: userId, organizationId: null },
 			orderBy: [{ createdAt: "desc" }, { id: "desc" }],
 			select: {
 				id: true,

@@ -326,6 +326,18 @@
 	font-weight: 700;
 }
 
+/* An organization's name opens its page. */
+.hostName a {
+	color: inherit;
+	text-underline-offset: 2px;
+}
+
+.hostName a:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+	border-radius: var(--radius-badge);
+}
+
 .going {
 	font-family: var(--font-mono);
 	font-size: var(--text-caption);

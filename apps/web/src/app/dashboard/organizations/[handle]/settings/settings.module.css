@@ -1,0 +1,215 @@
+/* Organization settings: the name and the way to the public page on top,
+   the sections down the side (a strip of chips on phones), the open
+   section beside them. Same materials as the event dashboard's sidebar. */
+
+.srOnly {
+	composes: srOnly from "../../../../../components/ui/ui.module.css";
+}
+
+.secondary {
+	composes: secondary from "../../../../../components/ui/ui.module.css";
+}
+
+.soonTag {
+	composes: soonTag from "../../../../../components/ui/ui.module.css";
+}
+
+/* ---- Page ---------------------------------------------------------- */
+
+.main {
+	max-width: var(--dashboard-width);
+	margin-inline: auto;
+	padding: var(--space-m) var(--dashboard-gutter) var(--space-2xl);
+}
+
+.head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: var(--space-s);
+	margin-block-end: var(--space-m);
+}
+
+.headText {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2xs);
+	min-width: 0;
+}
+
+.title {
+	margin: 0;
+	font-family: var(--font-display);
+	font-size: var(--text-h1);
+	font-weight: 700;
+	line-height: 1.15;
+	overflow-wrap: anywhere;
+	text-wrap: balance;
+}
+
+.lead {
+	margin: 0;
+	color: var(--muted);
+	overflow-wrap: anywhere;
+}
+
+.shell {
+	display: grid;
+	gap: var(--space-m);
+	align-items: start;
+}
+
+@media (min-width: 768px) {
+	.shell {
+		grid-template-columns: 220px minmax(0, 1fr);
+	}
+
+	.nav {
+		position: sticky;
+		top: calc(var(--header-height) + var(--space-s));
+	}
+}
+
+.content {
+	min-width: 0;
+}
+
+/* ---- Sections ------------------------------------------------------ */
+
+.navList {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.navItem {
+	display: flex;
+	align-items: center;
+	gap: var(--space-xs);
+	min-height: var(--control);
+	padding-inline: var(--space-s);
+	border-radius: var(--radius-compact);
+	color: var(--muted);
+	font-size: var(--text-small);
+	font-weight: 500;
+	text-decoration: none;
+	white-space: nowrap;
+	transition:
+		background-color var(--motion),
+		color var(--motion);
+}
+
+a.navItem:hover {
+	background: var(--tint);
+	color: var(--ink);
+}
+
+a.navItem:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: -2px;
+}
+
+.navItem[aria-current="page"] {
+	background: var(--stamp-tint);
+	color: var(--ink);
+	font-weight: 700;
+}
+
+/* Not built yet: named, not a way anywhere. */
+.navItem[aria-disabled="true"] {
+	cursor: default;
+}
+
+/* Phones: one scrolling row of sections above the open one. */
+@media (max-width: 767px) {
+	.nav {
+		margin-inline: calc(var(--dashboard-gutter) * -1);
+		padding-inline: var(--dashboard-gutter);
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.navList {
+		flex-direction: row;
+	}
+}
+
+/* ---- Profile ------------------------------------------------------- */
+
+.profile {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-l);
+}
+
+.sectionTitle {
+	margin: 0;
+	font-family: var(--font-display);
+	font-size: var(--text-h3);
+	font-weight: 700;
+	line-height: 1.25;
+}
+
+/* The address, read-only: it cannot change. */
+.fixedAddress {
+	composes: input from "../../../../../components/ui/ui.module.css";
+	border-color: var(--perforation);
+	background: var(--tint);
+	color: var(--muted);
+}
+
+/* ---- Danger zone --------------------------------------------------- */
+
+/* Each act on its own card: what it does, and the one button for it. */
+.dangerCard {
+	composes: card from "../../new/org.module.css";
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-s) var(--space-m);
+	padding: var(--space-m);
+}
+
+.dangerText {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2xs);
+	flex: 1 1 280px;
+	min-width: 0;
+}
+
+.dangerTitle {
+	margin: 0;
+	font-size: var(--text-body);
+	font-weight: 700;
+}
+
+.dangerLead {
+	margin: 0;
+	color: var(--muted);
+	font-size: var(--text-small);
+	line-height: 1.45;
+}
+
+.dangerButton {
+	composes: secondary discard from "../../../create-event.module.css";
+	flex-shrink: 0;
+}
+
+.dangerError {
+	margin: 0;
+	color: var(--alert);
+	font-size: var(--text-small);
+	line-height: 1.4;
+}
+
+.dangerForm {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-m);
+}

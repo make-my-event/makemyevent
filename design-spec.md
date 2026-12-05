@@ -53,7 +53,7 @@ The designs an organizer picks for a ticket's pass: Classic (the pass colours ab
 
 ### Dashboard backdrop and cards
 
-Behind every dashboard screen (`/dashboard` and below), the public event page (`/event/{slug}`) and the events directory (`/events`): a dot grid with a soft green glow at the top corners, fading out toward the bottom of the window. It fills the space between cards so each card reads as its own block. It is only ever behind the page, never inside a card. The other public pages (home, legal, sign-in) don't use it.
+Behind every dashboard screen (`/dashboard` and below), the public event page (`/event/{slug}`), the events directory (`/events`) and an organization's page (`/{handle}`): a dot grid with a soft green glow at the top corners, fading out toward the bottom of the window. It fills the space between cards so each card reads as its own block. It is only ever behind the page, never inside a card. The other public pages (home, legal, sign-in) don't use it.
 
 All of it is mixed from the colours above, so it follows the theme:
 

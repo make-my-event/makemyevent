@@ -61,8 +61,8 @@ export function DashboardToolbar({
 
 			<DashboardSearch />
 
-			{/* New events are always created in the person's own workspace,
-			    whichever is on screen. */}
+			{/* In the workspace on screen when it is theirs to create in (one of
+			    their organizations); otherwise in Personal. */}
 			<CreateEventButton workspaces={workspaces} activeWorkspaceId="me" />
 		</div>
 	);

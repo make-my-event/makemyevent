@@ -1,0 +1,523 @@
+/* Create an Organization: the form in a card on the dashboard backdrop, a
+   preview of the public page beside it (below it on narrow screens). Same
+   materials as the rest of the dashboard: surface cards with a card-edge,
+   perforation hairlines inside, border-strong on anything typed into. */
+
+.srOnly {
+	composes: srOnly from "../../../../components/ui/ui.module.css";
+}
+
+.primary {
+	composes: primary from "../../../../components/ui/ui.module.css";
+}
+
+.secondary {
+	composes: secondary from "../../../../components/ui/ui.module.css";
+}
+
+.input {
+	composes: input from "../../../../components/ui/ui.module.css";
+}
+
+.select {
+	composes: select from "../../../../components/ui/ui.module.css";
+}
+
+.fieldError {
+	composes: fieldError from "../../../../components/ui/ui.module.css";
+}
+
+.bone {
+	composes: bone from "../../../../components/ui/ui.module.css";
+}
+
+/* ---- Page ---------------------------------------------------------- */
+
+.main {
+	max-width: var(--dashboard-width);
+	margin-inline: auto;
+	padding: var(--space-m) var(--dashboard-gutter) var(--space-2xl);
+}
+
+.head {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2xs);
+	margin-block-end: var(--space-m);
+}
+
+.title {
+	margin: 0;
+	font-family: var(--font-display);
+	font-size: var(--text-h1);
+	font-weight: 700;
+	line-height: 1.15;
+	text-wrap: balance;
+}
+
+.lead {
+	max-width: 60ch;
+	margin: 0;
+	color: var(--muted);
+}
+
+.layout {
+	display: grid;
+	gap: var(--space-m);
+	align-items: start;
+}
+
+@media (min-width: 960px) {
+	.layout {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+	}
+
+	.aside {
+		position: sticky;
+		top: calc(var(--header-height) + var(--space-s));
+	}
+}
+
+/* A top-level card: solid surface, card-edge outline, soft shadow. */
+.card {
+	border: 1px solid var(--card-edge);
+	border-radius: var(--radius-l);
+	background: var(--surface);
+	box-shadow: var(--shadow-card);
+}
+
+/* ---- Form ---------------------------------------------------------- */
+
+.form {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-m);
+	padding: var(--space-m);
+}
+
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-xs);
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.label {
+	padding: 0;
+	font-size: var(--text-small);
+	font-weight: 500;
+}
+
+.optional {
+	color: var(--muted);
+	font-weight: 400;
+}
+
+/* Under a field: only when it tells the person something the label doesn't. */
+.helper {
+	margin: 0;
+	color: var(--muted);
+	font-size: var(--text-caption);
+	line-height: 1.35;
+}
+
+/* Side by side when there is room; one field alone takes the full width. */
+.pair {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+	gap: var(--space-m);
+}
+
+.textarea {
+	composes: input;
+	min-height: calc(var(--control) * 2);
+	padding-block: var(--space-xs);
+	resize: vertical;
+	line-height: 1.5;
+}
+
+/* The address: a fixed "makemyevent.org/" before what is typed, in one box. */
+.address {
+	display: flex;
+	align-items: stretch;
+	min-height: var(--control);
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-compact);
+	background: var(--surface);
+	transition: border-color var(--motion);
+}
+
+.address:hover {
+	border-color: var(--ink);
+}
+
+.address:focus-within {
+	outline: 2px solid var(--stamp);
+	outline-offset: 1px;
+}
+
+.address[data-invalid="true"] {
+	border-color: var(--alert);
+}
+
+.prefix {
+	display: flex;
+	flex: none;
+	align-items: center;
+	padding-inline: var(--space-s) 0;
+	color: var(--muted);
+	font-size: var(--text-input);
+	user-select: none;
+}
+
+.addressInput {
+	flex: 1;
+	min-width: 0;
+	padding-inline: 1px var(--space-s);
+	border: 0;
+	border-radius: var(--radius-compact);
+	background: none;
+	color: var(--ink);
+	font: inherit;
+	font-size: var(--text-input);
+	outline: none;
+}
+
+/* Available: stamp with a tick, never colour alone. */
+.status {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2xs);
+	min-height: 1.4em;
+	margin: 0;
+	color: var(--muted);
+	font-size: var(--text-small);
+}
+
+.status svg {
+	flex: none;
+	width: var(--space-s);
+	height: var(--space-s);
+}
+
+.available {
+	color: var(--stamp);
+}
+
+.taken {
+	color: var(--alert);
+}
+
+/* ---- Type: radio cards --------------------------------------------- */
+
+.clear {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--muted);
+	font: inherit;
+	font-size: var(--text-small);
+	text-decoration: underline;
+	text-underline-offset: 2px;
+	cursor: pointer;
+}
+
+.clear:hover {
+	color: var(--ink);
+}
+
+.clear:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+	border-radius: var(--radius-badge);
+}
+
+.kinds {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+	gap: var(--space-xs);
+}
+
+.kind {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: var(--space-xs) var(--space-s);
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-m);
+	background: var(--surface);
+	cursor: pointer;
+	transition: border-color var(--motion);
+}
+
+.kind:hover {
+	border-color: var(--border-strong);
+}
+
+/* Chosen: an ink border and a tick, not colour alone. */
+.kind:has(:checked) {
+	border-color: var(--ink);
+	box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.kind:has(:focus-visible) {
+	outline: 2px solid var(--stamp);
+	outline-offset: 1px;
+}
+
+.kindInput {
+	position: absolute;
+	inset: 0;
+	margin: 0;
+	opacity: 0;
+	cursor: pointer;
+}
+
+.kindName {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-xs);
+	font-size: var(--text-small);
+	font-weight: 500;
+	pointer-events: none;
+}
+
+.kindTick {
+	flex: none;
+	width: var(--space-s);
+	height: var(--space-s);
+	visibility: hidden;
+}
+
+.kind:has(:checked) .kindTick {
+	visibility: visible;
+}
+
+.kindHint {
+	color: var(--muted);
+	font-size: var(--text-caption);
+	pointer-events: none;
+}
+
+/* ---- Logo ---------------------------------------------------------- */
+
+.logoRow {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-s);
+}
+
+.logoThumb {
+	width: 56px;
+	height: 56px;
+	flex: none;
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-m);
+	object-fit: cover;
+}
+
+.logoButtons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-xs);
+}
+
+.uploadIcon {
+	width: var(--space-s);
+	height: var(--space-s);
+	margin-inline-end: var(--space-xs);
+}
+
+/* ---- Actions ------------------------------------------------------- */
+
+.actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: var(--space-xs);
+	padding-block-start: var(--space-s);
+	border-block-start: 1px solid var(--perforation);
+}
+
+@media (max-width: 479px) {
+	.actions {
+		flex-direction: column-reverse;
+	}
+}
+
+.formError {
+	composes: fieldError;
+	padding: var(--space-xs) var(--space-s);
+	border: 1px solid var(--alert);
+	border-radius: var(--radius-m);
+}
+
+/* ---- Preview ------------------------------------------------------- */
+
+.previewLabel {
+	margin: 0 0 var(--space-xs);
+	color: var(--muted);
+	font-size: var(--text-small);
+	font-weight: 500;
+}
+
+.preview {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-s);
+	padding: var(--space-m);
+}
+
+.previewTop {
+	display: flex;
+	align-items: center;
+	gap: var(--space-s);
+}
+
+.mark {
+	display: grid;
+	flex: none;
+	width: 64px;
+	height: 64px;
+	place-items: center;
+	overflow: hidden;
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-m);
+	background: var(--tint);
+	color: var(--ink);
+	font-family: var(--font-display);
+	font-size: var(--text-h3);
+	font-weight: 700;
+}
+
+.mark img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.previewText {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2xs);
+	min-width: 0;
+}
+
+.previewName {
+	margin: 0;
+	font-family: var(--font-display);
+	font-size: var(--text-h3);
+	font-weight: 700;
+	line-height: 1.3;
+	overflow-wrap: anywhere;
+}
+
+.placeholder {
+	color: var(--muted);
+}
+
+.previewAddress {
+	margin: 0;
+	color: var(--muted);
+	font-size: var(--text-small);
+	overflow-wrap: anywhere;
+}
+
+.meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-xs);
+	margin: 0;
+	font-size: var(--text-small);
+}
+
+.badge {
+	padding: 1px var(--space-xs);
+	border-radius: var(--radius-badge);
+	background: var(--tint);
+	font-size: var(--text-caption);
+	font-weight: 500;
+}
+
+.place {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2xs);
+	color: var(--muted);
+}
+
+.place svg {
+	width: 14px;
+	height: 14px;
+}
+
+.previewTagline {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+/* ---- Done ---------------------------------------------------------- */
+
+.done {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--space-s);
+	padding: var(--space-m);
+}
+
+.doneTitle {
+	margin: 0;
+	font-family: var(--font-display);
+	font-size: var(--text-h2);
+	font-weight: 700;
+	line-height: 1.2;
+}
+
+.doneBody {
+	margin: 0;
+	color: var(--muted);
+}
+
+.doneBody strong {
+	color: var(--ink);
+	font-weight: 500;
+}
+
+/* ---- Loading ------------------------------------------------------- */
+
+.boneTitle {
+	composes: bone;
+	width: min(100%, 360px);
+	height: 41px;
+}
+
+.boneLead {
+	composes: bone;
+	width: min(100%, 520px);
+	height: 22px;
+}
+
+.boneField {
+	composes: bone;
+	height: var(--control);
+}
+
+.boneLabel {
+	composes: bone;
+	width: 140px;
+	height: 18px;
+}
+
+.boneMark {
+	composes: bone;
+	width: 64px;
+	height: 64px;
+	border-radius: var(--radius-m);
+}

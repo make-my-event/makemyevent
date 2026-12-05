@@ -18,6 +18,8 @@ export type TeamInviteEmail = {
 	email: string;
 	/** Where it opens: the event's dashboard, through sign-in. */
 	url: string;
+	/** The button; "Open the event" when left out. */
+	cta?: string;
 };
 
 const INK = "#1B1A18";
@@ -56,7 +58,7 @@ export function teamInviteHtml(p: TeamInviteEmail): string {
 <p style="margin:0;font-size:15px;line-height:1.5">${e(p.inviterName)} added you to the team. ${e(p.roleHint)}</p>
 </td></tr>
 <tr><td style="padding:16px 24px 8px">
-<a href="${e(p.url)}" style="display:inline-block;padding:12px 20px;border-radius:12px;background:${STAMP};color:${PAPER};font-size:15px;font-weight:600;text-decoration:none">Open the event</a>
+<a href="${e(p.url)}" style="display:inline-block;padding:12px 20px;border-radius:12px;background:${STAMP};color:${PAPER};font-size:15px;font-weight:600;text-decoration:none">${e(p.cta ?? "Open the event")}</a>
 </td></tr>
 <tr><td style="padding:8px 24px 24px">
 <p style="margin:0 0 4px;color:${MUTED};font-size:13px">Sign in with ${e(p.email)}. No password needed.</p>

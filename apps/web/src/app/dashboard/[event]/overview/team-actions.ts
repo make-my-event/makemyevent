@@ -1,13 +1,21 @@
 "use server";
 
-import { addMemberInput, memberRoleInput, recordId } from "@makemyevent/core";
+import {
+	addMemberInput,
+	memberRoleInput,
+	ROLE_LABELS,
+	recordId,
+} from "@makemyevent/core";
 import { Prisma } from "@makemyevent/db";
 import { revalidatePath } from "next/cache";
 import { publicPageChangedAt } from "@/lib/public-event";
 import { asUser } from "@/lib/db";
 import { limited } from "@/lib/rate-limit";
 import { actingUser, bringingPeopleIn } from "@/lib/require-user";
+import { eventOrgTeam } from "./org-team";
 import { sendTeamInvite } from "./send-team-invite";
+
+const RANK = { owner: 4, admin: 3, organizer: 2, volunteer: 1 } as const;
 
 /**
  * The Team card's writes. Each runs as the person signed in, under row-level
@@ -96,10 +104,26 @@ export async function addMember(
 		const outcome = await asUser(user, async (tx) => {
 			const event = await tx.event.findUnique({
 				where: { id: eventId },
-				select: { title: true, host: { select: { email: true } } },
+				select: {
+					title: true,
+					host: { select: { email: true } },
+					organization: { select: { name: true } },
+				},
 			});
 			if (!event) return "missing" as const;
 			if (event.host.email === email) return "owner" as const;
+			// Already this much, or more, through the organization: adding
+			// them here would change nothing. A higher role for this event
+			// alone is fine.
+			if (event.organization) {
+				const through = (await eventOrgTeam(tx, eventId)).find(
+					(person) => person.email === email,
+				);
+				if (through && RANK[through.role] >= RANK[role])
+					return {
+						via: `They're already ${ROLE_LABELS[through.role]} through ${event.organization.name}, which covers this event. Choose a higher role to give them more here.`,
+					};
+			}
 			await tx.eventMember.create({
 				data: {
 					eventId,
@@ -120,6 +144,7 @@ export async function addMember(
 				field: "email",
 				message: "That is the owner's email; they are on the team already.",
 			};
+		if ("via" in outcome) return { field: "role", message: outcome.via };
 		eventTitle = outcome.title;
 	} catch (error) {
 		if (

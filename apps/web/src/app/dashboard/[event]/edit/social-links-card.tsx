@@ -68,11 +68,16 @@ export function SocialLinksCard({
 	value,
 	onChange,
 	error,
+	lead = "At the foot of your event page, in this order",
+	emptyText = "No links yet. Guests will see them under the event details, in the order you set here.",
 }: {
 	value: LinkRow[];
 	onChange: (links: LinkRow[]) => void;
 	/** From saving: which row, and what to fix. */
 	error: { index: number | null; message: string } | null;
+	/** Where the links show, for a page other than an event's. */
+	lead?: string;
+	emptyText?: string;
 }) {
 	const id = useId();
 	const [paste, setPaste] = useState("");
@@ -187,9 +192,7 @@ export function SocialLinksCard({
 					<h3 className={base.panelTitle} id={`${id}title`}>
 						Social links
 					</h3>
-					<p className={base.panelLead}>
-						At the foot of your event page, in this order
-					</p>
+					<p className={base.panelLead}>{lead}</p>
 				</div>
 				<p className={styles.count} aria-hidden="true">
 					{value.length} of {LINK_LIMIT}
@@ -289,10 +292,7 @@ export function SocialLinksCard({
 				</fieldset>
 
 				{value.length === 0 ? (
-					<p className={styles.empty}>
-						No links yet. Guests will see them under the event details, in the
-						order you set here.
-					</p>
+					<p className={styles.empty}>{emptyText}</p>
 				) : (
 					<ol className={styles.list} aria-label="Your links">
 						{value.map((row, index) => {

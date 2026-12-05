@@ -25,19 +25,22 @@ export function OrganizedList({
 	query,
 	phase,
 	host,
+	invited,
 	now,
 	createAction,
 }: {
 	events: readonly OrganizedEvent[];
 	query: string;
 	phase: EventPhase | null;
-	/** Whose events these are, when someone else invited the reader to them. */
+	/** The workspace in the URL (?host=): an organization, or someone else. */
 	host: string | null;
+	/** Someone else's events the reader was invited to, not their own. */
+	invited: boolean;
 	now: Date;
 	/** Opens the same Create Event popup as the toolbar's button. */
 	createAction: React.ReactNode;
 }) {
-	if (events.length === 0 && host) {
+	if (events.length === 0 && invited) {
 		return (
 			<EmptyState
 				title="No events here"

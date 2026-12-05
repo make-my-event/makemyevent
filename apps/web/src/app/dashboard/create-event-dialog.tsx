@@ -2,6 +2,7 @@
 
 import { CloseIcon } from "@/components/icons";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { EVENT_TITLE_MAX } from "@makemyevent/core";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { ownClose, useModalDialog } from "@/components/ui/use-modal-dialog";
@@ -10,7 +11,7 @@ import { createEvent } from "./create-event-action";
 import styles from "./create-event.module.css";
 import { HostPicker } from "./host-picker";
 import toolbar from "./toolbar.module.css";
-import type { Workspace } from "./types";
+import { creatable, parseHost, type Workspace } from "./types";
 
 /**
  * Create Event: the toolbar's primary action, and the popup it opens.
@@ -58,6 +59,11 @@ export function CreateEventButton({
 }) {
 	const [open, setOpen] = useState(false);
 	const dialogRef = useModalDialog(open);
+	// The workspace open in the list, when it is one they can create in.
+	const named = parseHost(useSearchParams().get("host"));
+	const active = creatable(workspaces).some((space) => space.id === named)
+		? (named as string)
+		: activeWorkspaceId;
 
 	// showModal() focuses the first control it finds, which is Close; the
 	// name is what the popup was opened for. After the render that mounts
@@ -117,7 +123,7 @@ export function CreateEventButton({
 				{open ? (
 					<CreateEventForm
 						workspaces={workspaces}
-						activeWorkspaceId={activeWorkspaceId}
+						activeWorkspaceId={active}
 						onCancel={() => dialogRef.current?.close()}
 					/>
 				) : null}
@@ -147,7 +153,12 @@ export function CreateEventForm({
 	const titleId = useId();
 	const errorId = useId();
 	const formRef = useRef<HTMLFormElement>(null);
-	const [host, setHost] = useState(activeWorkspaceId);
+	const choices = creatable(workspaces);
+	const [host, setHost] = useState(
+		choices.some((space) => space.id === activeWorkspaceId)
+			? activeWorkspaceId
+			: "me",
+	);
 	// Held here rather than left to the input: React clears a form's fields
 	// after an action, and a name the server sent back must stay to be fixed.
 	const [title, setTitle] = useState(defaultTitle);
@@ -246,7 +257,7 @@ export function CreateEventForm({
 				</span>
 				<HostPicker
 					labelledBy={`${titleId}-host`}
-					workspaces={workspaces}
+					workspaces={choices}
 					value={host}
 					onChange={setHost}
 				/>

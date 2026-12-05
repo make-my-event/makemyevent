@@ -5,7 +5,7 @@ import { DashboardToolbar } from "../dashboard-toolbar";
 import { hostWorkspaces } from "../host-workspaces";
 import { PendingSlot } from "../pending-nav";
 import type { HostWorkspace, Workspace } from "../types";
-import { workspacesFor } from "../workspaces";
+import { ownWorkspaces } from "../workspaces";
 
 /**
  * The event lists, Organized and Attending: the toolbar, then whichever list
@@ -28,16 +28,24 @@ export default async function ListsLayout({
 	// call free on the first load.
 	const user = await getCurrentUser();
 
-	const workspaces: readonly Workspace[] = user ? workspacesFor(user) : [];
 	// Invitations are claimed here as well as on the list: the two render side
 	// by side, and a host who has just invited them belongs in the menu on
 	// this same visit. Claiming twice is harmless; the second finds nothing.
-	const hosts: readonly HostWorkspace[] = user
+	const {
+		workspaces,
+		hosts,
+	}: {
+		workspaces: readonly Workspace[];
+		hosts: readonly HostWorkspace[];
+	} = user
 		? await asUser(user, async (tx) => {
 				await claimInvites(tx, user);
-				return hostWorkspaces(tx, user.id);
+				return {
+					workspaces: await ownWorkspaces(tx, user),
+					hosts: await hostWorkspaces(tx, user.id),
+				};
 			})
-		: [];
+		: { workspaces: [], hosts: [] };
 
 	return (
 		<>

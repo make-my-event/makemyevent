@@ -39,6 +39,14 @@ test("createEventInput trims and checks the title", () => {
 		createEventInput.safeParse({ title: "Fest", host: "org" }).success,
 		false,
 	);
+	// An organization's id; the database checks it is theirs.
+	assert.equal(
+		createEventInput.parse({
+			title: "Fest",
+			host: "3f2b8c1e-5a4d-4e6f-9b7a-1c2d3e4f5a6b",
+		}).host,
+		"3f2b8c1e-5a4d-4e6f-9b7a-1c2d3e4f5a6b",
+	);
 });
 
 test("event page: address shape, reserved words, capacity", async () => {

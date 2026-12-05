@@ -1,6 +1,10 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import { DIRECTORY_PAGE_SIZE, type DirectoryFilters } from "@makemyevent/core";
+import {
+	DIRECTORY_DEFAULTS,
+	DIRECTORY_PAGE_SIZE,
+	type DirectoryFilters,
+} from "@makemyevent/core";
 import { Prisma } from "@makemyevent/db";
 import { revalidateTag, unstable_cache } from "next/cache";
 import { asVisitor } from "./db";
@@ -87,7 +91,10 @@ function contains(text: string): string {
 /** How long a finished event stays under Past, in days. */
 export const PAST_DAYS = 7;
 
-function whereFor(filters: DirectoryFilters): Prisma.Sql {
+function whereFor(
+	filters: DirectoryFilters,
+	organizationId: string | null,
+): Prisma.Sql {
 	const parts: Prisma.Sql[] = [
 		Prisma.sql`e.listed`,
 		Prisma.sql`e.status IN ('published', 'completed')`,
@@ -146,6 +153,9 @@ function whereFor(filters: DirectoryFilters): Prisma.Sql {
 			)
 		)`);
 	}
+	// One organization's page lists only its own events.
+	if (organizationId)
+		parts.push(Prisma.sql`e.organization_id = ${organizationId}::uuid`);
 	return Prisma.join(parts, " AND ");
 }
 
@@ -160,7 +170,10 @@ function orderFor(filters: DirectoryFilters, alias: "e" | "q"): Prisma.Sql {
 		: Prisma.sql`${a}.starts_at ASC, ${a}.id`;
 }
 
-async function readPage(filters: DirectoryFilters): Promise<DirectoryPage> {
+async function readPage(
+	filters: DirectoryFilters,
+	organizationId: string | null = null,
+): Promise<DirectoryPage> {
 	const offset = (filters.page - 1) * DIRECTORY_PAGE_SIZE;
 	const rows = await asVisitor(
 		(tx) => tx.$queryRaw<Row[]>`
@@ -189,7 +202,7 @@ async function readPage(filters: DirectoryFilters): Promise<DirectoryPage> {
 					FROM ticket_types WHERE event_id = e.id
 				) t
 			) p
-			WHERE ${whereFor(filters)}
+			WHERE ${whereFor(filters, organizationId)}
 			ORDER BY ${orderFor(filters, "e")}
 			LIMIT ${DIRECTORY_PAGE_SIZE} OFFSET ${offset}
 		) q
@@ -237,6 +250,24 @@ export function directoryPage(
 	return unstable_cache(
 		() => readPage(filters),
 		["event-directory", JSON.stringify(key)],
+		{ revalidate: ONE_MINUTE, tags: [TAG] },
+	)();
+}
+
+/**
+ * An organization's events for its page (/{handle}), by the directory's own
+ * rules: listed and published, upcoming soonest first, or past from the
+ * last PAST_DAYS, most recent first. Found through the
+ * (organization_id, starts_at) index; cleared with the directory.
+ */
+export function organizationEvents(
+	organizationId: string,
+	time: DirectoryFilters["time"],
+): Promise<DirectoryPage> {
+	const filters: DirectoryFilters = { ...DIRECTORY_DEFAULTS, time };
+	return unstable_cache(
+		() => readPage(filters, organizationId),
+		["organization-events", organizationId, time],
 		{ revalidate: ONE_MINUTE, tags: [TAG] },
 	)();
 }

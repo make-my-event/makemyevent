@@ -3,7 +3,8 @@ import { EVENT_TITLE_MAX } from "@makemyevent/core";
 import { requireUser } from "@/lib/require-user";
 import { CreateEventForm } from "../../dashboard/create-event-dialog";
 import styles from "../../dashboard/create-event.module.css";
-import { workspacesFor } from "../../dashboard/workspaces";
+import { ownWorkspaces } from "../../dashboard/workspaces";
+import { asUser } from "@/lib/db";
 
 export const metadata: Metadata = {
 	title: "Create an event",
@@ -32,11 +33,13 @@ export default async function NewEventPage({
 		"self",
 	);
 
+	const workspaces = await asUser(user, (tx) => ownWorkspaces(tx, user));
+
 	return (
 		<main className={styles.page}>
 			<div className={styles.pageCard}>
 				<CreateEventForm
-					workspaces={workspacesFor(user)}
+					workspaces={workspaces}
 					activeWorkspaceId="me"
 					cancelHref="/dashboard"
 					defaultTitle={typed}

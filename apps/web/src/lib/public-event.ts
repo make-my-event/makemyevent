@@ -78,6 +78,8 @@ export type PublicEvent = {
 	links: { kind: LinkKind; url: string }[];
 	tickets: PublicTicket[];
 	hosts: PublicHost[];
+	/** The hosting organization's page address, when an organization hosts it. */
+	organizationHandle: string | null;
 	/** The registration form, as the guest answers it. */
 	form: FormField[];
 	/** Guests choose a ticket before the questions. */
@@ -123,6 +125,7 @@ async function read(
 			posterAlt: true,
 			logoPath: true,
 			ticketsFirst: true,
+			organization: { select: { handle: true } },
 		},
 	});
 	if (!event) return null;
@@ -222,6 +225,7 @@ async function read(
 				? [{ name: h.name, role: h.role }]
 				: [],
 		),
+		organizationHandle: event.organization?.handle ?? null,
 		form: form.ok ? form.fields : [],
 		ticketsFirst: event.ticketsFirst,
 	};

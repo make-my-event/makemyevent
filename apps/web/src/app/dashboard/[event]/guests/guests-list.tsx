@@ -698,7 +698,7 @@ export function GuestsList({
 												<td className={styles.actionsCell}>
 													<button
 														type="button"
-														className={`${styles.iconButton} ${styles.tipHost}`}
+														className={`${styles.iconButton} ${styles.tipHost} ${styles.tipEnd}`}
 														onClick={() =>
 															setFormMode({ kind: "edit", id: row.id })
 														}

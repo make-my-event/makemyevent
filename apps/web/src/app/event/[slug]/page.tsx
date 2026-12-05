@@ -26,7 +26,7 @@ import { eventState, ticketState } from "./registration-state";
 import { eventJsonLd } from "./structured-data";
 import { eventWhen, shortWhen } from "./when";
 import { formatMoney } from "@/lib/money";
-import { initials } from "@/lib/initials";
+import { initials, monogram } from "@/lib/initials";
 
 /**
  * An event's public page: /event/{slug}. Nothing of the site around it, only
@@ -321,10 +321,18 @@ export default async function EventPage({ params }: Props) {
 											<>
 												<span>Hosted by</span>
 												<span className={styles.hostMark} aria-hidden="true">
-													{initials(host.name)}
+													{event.organizationHandle
+														? monogram(host.name)
+														: initials(host.name)}
 												</span>
 												<span className={styles.hostName}>
-													{hostLine(event.hosts.map((h) => h.name))}
+													{event.organizationHandle ? (
+														<Link href={`/${event.organizationHandle}`}>
+															{hostLine(event.hosts.map((h) => h.name))}
+														</Link>
+													) : (
+														hostLine(event.hosts.map((h) => h.name))
+													)}
 												</span>
 											</>
 										) : null}

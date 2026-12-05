@@ -22,6 +22,7 @@ import {
 	removeMember,
 	setMemberRole,
 	type TeamFormState,
+	type TeamResult,
 } from "./team-actions";
 import styles from "./team-card.module.css";
 import { initialOf } from "@/lib/initials";
@@ -36,6 +37,11 @@ export type TeamMember = {
 	/** Signed in and on the team; false while it is still an invitation. */
 	joined: boolean;
 	you: boolean;
+	/**
+	 * Their role through the organization hosting the event. With no id,
+	 * that is how they are here: read-only, managed in its settings.
+	 */
+	via?: { name: string; href: string; role: EventRole };
 };
 
 const ROLE_HINTS: Record<MemberRole, string> = {
@@ -43,6 +49,37 @@ const ROLE_HINTS: Record<MemberRole, string> = {
 	organizer: "The event page, tickets and guests. Not the team.",
 	volunteer: "The guest list and check-in only.",
 };
+
+/**
+ * The card's three writes, bound to whatever the team belongs to. An event's
+ * by default; an organization's settings pass its own.
+ */
+export type TeamActions = {
+	add: (state: TeamFormState, form: FormData) => Promise<TeamFormState>;
+	setRole: (memberId: string, role: string) => Promise<TeamResult>;
+	remove: (memberId: string) => Promise<TeamResult>;
+};
+
+/** What the card says that depends on whose team it is. */
+export type TeamWording = {
+	roleHints: Record<MemberRole, string>;
+	/** In the remove dialog: what they lose. */
+	removeLead: (name: string) => string;
+};
+
+const EVENT_WORDING: TeamWording = {
+	roleHints: ROLE_HINTS,
+	removeLead: (name) =>
+		`${name} loses access to this event's dashboard straight away. You can add them again later.`,
+};
+
+function eventActions(eventId: string, slug: string): TeamActions {
+	return {
+		add: (state, form) => addMember(eventId, slug, state, form),
+		setRole: (memberId, role) => setMemberRole(memberId, slug, role),
+		remove: (memberId) => removeMember(memberId, slug),
+	};
+}
 
 /**
  * The Overview's Team card: who runs the event with its owner, and in what
@@ -63,14 +100,21 @@ export function TeamCard({
 	members,
 	canManage,
 	twoStepHref,
+	actions: given,
+	wording = EVENT_WORDING,
 }: {
-	eventId: string;
-	slug: string;
+	/** The event whose team this is; not needed when actions are given. */
+	eventId?: string;
+	slug?: string;
 	members: TeamMember[];
 	canManage: boolean;
 	/** Set while the owner of a private draft has no second step: adding goes there first. */
 	twoStepHref: string | null;
+	/** Another team's writes; the event's when left out. */
+	actions?: TeamActions;
+	wording?: TeamWording;
 }) {
+	const actions = given ?? eventActions(eventId ?? "", slug ?? "");
 	const [query, setQuery] = useState("");
 	// Said after adding someone, when their invitation email didn't go.
 	const [notice, setNotice] = useState<string | null>(null);
@@ -118,8 +162,8 @@ export function TeamCard({
 							</a>
 						) : (
 							<AddMemberButton
-								eventId={eventId}
-								slug={slug}
+								add={actions.add}
+								roleHints={wording.roleHints}
 								onAdded={setNotice}
 							/>
 						)
@@ -139,9 +183,10 @@ export function TeamCard({
 				<ul className={styles.list}>
 					{shown.map((member) => (
 						<MemberRow
-							key={member.id ?? "owner"}
+							key={member.id ?? `via:${member.email}`}
 							member={member}
-							slug={slug}
+							actions={actions}
+							wording={wording}
 							canManage={canManage}
 						/>
 					))}
@@ -153,11 +198,13 @@ export function TeamCard({
 
 function MemberRow({
 	member,
-	slug,
+	actions,
+	wording,
 	canManage,
 }: {
 	member: TeamMember;
-	slug: string;
+	actions: TeamActions;
+	wording: TeamWording;
 	canManage: boolean;
 }) {
 	const editable = canManage && member.id !== null;
@@ -188,22 +235,41 @@ function MemberRow({
 						Invited
 					</span>
 				)}
+				{member.via && member.id !== null ? (
+					<span className={styles.via}>
+						Also {ROLE_LABELS[member.via.role]} via{" "}
+						<a href={member.via.href}>{member.via.name}</a>
+					</span>
+				) : null}
 			</div>
 			<div className={styles.actions}>
 				{editable && member.id ? (
 					<>
 						<RoleMenu
 							memberId={member.id}
-							slug={slug}
+							setRole={actions.setRole}
 							name={member.name}
 							role={member.role as MemberRole}
 						/>
 						<RemoveMemberButton
 							memberId={member.id}
-							slug={slug}
+							remove={actions.remove}
+							lead={
+								member.via
+									? // What came from the organization stays.
+										`${member.name} is no longer ${ROLE_LABELS[member.role]} here. They keep ${ROLE_LABELS[member.via.role]} on this event through ${member.via.name}.`
+									: wording.removeLead(member.name)
+							}
 							name={member.name}
 						/>
 					</>
+				) : member.via ? (
+					<span className={styles.roleText}>
+						{ROLE_LABELS[member.role]}
+						<span className={styles.viaRole}>
+							via <a href={member.via.href}>{member.via.name}</a>
+						</span>
+					</span>
 				) : (
 					<span className={styles.roleText}>{ROLE_LABELS[member.role]}</span>
 				)}
@@ -215,12 +281,12 @@ function MemberRow({
 /** The row's role menu: a change is saved at once. */
 function RoleMenu({
 	memberId,
-	slug,
+	setRole,
 	name,
 	role,
 }: {
 	memberId: string;
-	slug: string;
+	setRole: TeamActions["setRole"];
 	name: string;
 	role: MemberRole;
 }) {
@@ -245,7 +311,7 @@ function RoleMenu({
 					setValue(next);
 					setError(null);
 					startTransition(async () => {
-						const result = await setMemberRole(memberId, slug, next);
+						const result = await setRole(memberId, next);
 						if (!result.ok) {
 							setValue(before);
 							setError(result.message);
@@ -269,12 +335,12 @@ function RoleMenu({
 }
 
 function AddMemberButton({
-	eventId,
-	slug,
+	add,
+	roleHints,
 	onAdded,
 }: {
-	eventId: string;
-	slug: string;
+	add: TeamActions["add"];
+	roleHints: Record<MemberRole, string>;
 	onAdded: (notice: string | null) => void;
 }) {
 	const [open, setOpen] = useState(false);
@@ -296,7 +362,8 @@ function AddMemberButton({
 				title="Add a team member"
 			>
 				<MemberForm
-					action={addMember.bind(null, eventId, slug)}
+					action={add}
+					roleHints={roleHints}
 					submitLabel="Add member"
 					pendingLabel="Adding…"
 					onDone={(notice) => {
@@ -316,12 +383,14 @@ function AddMemberButton({
  */
 function MemberForm({
 	action,
+	roleHints,
 	submitLabel,
 	pendingLabel,
 	onDone,
 	onCancel,
 }: {
 	action: (state: TeamFormState, form: FormData) => Promise<TeamFormState>;
+	roleHints: Record<MemberRole, string>;
 	submitLabel: string;
 	pendingLabel: string;
 	onDone: (notice: string | null) => void;
@@ -395,7 +464,7 @@ function MemberForm({
 					))}
 				</select>
 				<p className={styles.fieldHint} id={hintId}>
-					{ROLE_HINTS[role]}
+					{roleHints[role]}
 				</p>
 			</div>
 
@@ -430,11 +499,13 @@ function MemberForm({
 /** The bin: asks first, since removing someone takes their access away at once. */
 function RemoveMemberButton({
 	memberId,
-	slug,
+	remove,
+	lead,
 	name,
 }: {
 	memberId: string;
-	slug: string;
+	remove: TeamActions["remove"];
+	lead: string;
 	name: string;
 }) {
 	const [open, setOpen] = useState(false);
@@ -461,10 +532,7 @@ function RemoveMemberButton({
 				onClose={() => setOpen(false)}
 				title="Remove from team?"
 			>
-				<p className={dialog.lead}>
-					{name} loses access to this event's dashboard straight away. You can
-					add them again later.
-				</p>
+				<p className={dialog.lead}>{lead}</p>
 				{error ? (
 					<p className={styles.formError} role="alert">
 						{error}
@@ -486,7 +554,7 @@ function RemoveMemberButton({
 						aria-busy={pending || undefined}
 						onClick={() =>
 							startTransition(async () => {
-								const result = await removeMember(memberId, slug);
+								const result = await remove(memberId);
 								if (result.ok) setOpen(false);
 								else setError(result.message);
 							})

@@ -50,6 +50,8 @@ model User {
   registrations Registration[]
   memberships   EventMember[]    @relation("member")
   invitations   EventMember[]    @relation("inviter")
+  orgMemberships OrganizationMember[] @relation("orgMember")
+  orgInvitations OrganizationMember[] @relation("orgInviter")
   invitedGuests Registration[]   @relation("invitedGuests")
   checkIns      CheckIn[]        @relation("checkIns")
   checkOuts     CheckIn[]        @relation("checkOuts")
@@ -59,8 +61,95 @@ model User {
   twoStepTries  TwoStepTries?
   ticketDesigns TicketDesign[]   @relation("ticketDesigns")
   orders        Order[]
+  organizations Organization[]
 
   @@map("users")
+}
+
+// A club, community, institution or company that hosts events under its own
+// name, with a public page at makemyevent.org/{handle}. Its creator owns it.
+//
+// Rules Prisma cannot express live in 20261209090000_organizations: the
+// handle's shape and the reserved words it may not be (app.handle_reserved,
+// kept in step with RESERVED_HANDLES in packages/core), length limits, and
+// row-level security (anyone reads; a person creates only their own, under a
+// parent they also own).
+model Organization {
+  id          String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ownerUserId String  @map("owner_user_id") @db.Uuid
+  // The public address, lowercase; unique across the site.
+  handle      String  @unique
+  name        String
+  // community, college_club, institution, company or other; empty shows no
+  // badge.
+  kind        String?
+  // Where it is based: a city or a campus.
+  city        String?
+  tagline     String?
+  // A storage path, not a URL: orgs/{id}/logo-{uuid}, stored as -256.webp.
+  logoPath    String? @map("logo_path")
+  // The organization this one belongs to, such as a college for its club.
+  parentId    String? @map("parent_id") @db.Uuid
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz
+
+  owner    User           @relation(fields: [ownerUserId], references: [id], onDelete: Restrict)
+  parent   Organization?  @relation("parent", fields: [parentId], references: [id], onDelete: SetNull)
+  children Organization[] @relation("parent")
+  events   Event[]
+  links    OrganizationLink[]
+  members  OrganizationMember[]
+
+  @@index([ownerUserId])
+  @@index([parentId])
+  @@map("organizations")
+}
+
+// An organization's team, as EventMember: admin, organizer or volunteer
+// (the owner is organizations.owner_user_id, never a row here). A role here
+// reaches every event the organization hosts; the higher role wins.
+model OrganizationMember {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  // Stored lowercase.
+  email          String
+  displayName    String    @map("display_name")
+  role           String
+  userId         String?   @map("user_id") @db.Uuid
+  joinedAt       DateTime? @map("joined_at") @db.Timestamptz
+  invitedById    String?   @map("invited_by_id") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime  @default(now()) @map("updated_at") @db.Timestamptz
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User?        @relation("orgMember", fields: [userId], references: [id], onDelete: Cascade)
+  invitedBy    User?        @relation("orgInviter", fields: [invitedById], references: [id], onDelete: SetNull)
+
+  @@unique([organizationId, email])
+  @@unique([organizationId, userId])
+  @@index([email])
+  @@index([userId])
+  @@index([invitedById])
+  @@map("organization_members")
+}
+
+// The organization's social and web links, in the order the owner set; as
+// EventLink.
+model OrganizationLink {
+  id             BigInt @id @default(autoincrement())
+  organizationId String @map("organization_id") @db.Uuid
+  // One of LINK_KINDS in packages/core/src/links.ts.
+  kind           String
+  // https for the web, mailto: for email, tel: for a phone.
+  url            String
+  // 0 to 11: the order on the page, and the cap of twelve.
+  position       Int
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, position])
+  @@map("organization_links")
 }
 
 // An event, from the moment it is named in the Create Event popup. Most
@@ -68,8 +157,9 @@ model User {
 // dates, time zone and (for offline and hybrid) the venue before it can be
 // published.
 //
-// Hosted by a person for now. Organizations will add a second, exclusive
-// host column when that screen is built.
+// Hosted by a person, alone (organization empty: their Personal workspace)
+// or as the owner of an organization. Set once, on creating; an event does
+// not move between workspaces (20261210090000_organization_events).
 model Event {
   id           String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   hostUserId   String  @map("host_user_id") @db.Uuid
@@ -133,20 +223,22 @@ model Event {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz
 
-  host             User    @relation(fields: [hostUserId], references: [id], onDelete: Restrict)
+  host             User          @relation(fields: [hostUserId], references: [id], onDelete: Restrict)
+  organizationId   String?       @map("organization_id") @db.Uuid
+  organization     Organization? @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   // Raised by one on each save of the registration form, so a save made
   // from an older copy is refused rather than overwriting newer work.
-  formVersion      BigInt  @default(1) @map("form_version")
+  formVersion      BigInt        @default(1) @map("form_version")
   // Signs this event's QR passes with the server's key; raised to retire
   // every pass issued before.
-  ticketKeyVersion Int     @default(1) @map("ticket_key_version")
+  ticketKeyVersion Int           @default(1) @map("ticket_key_version")
   // More than one way in: check-ins record which door (event_doors). Off,
   // no door is asked for or recorded. On needs two or more open doors.
-  doorsEnabled     Boolean @default(false) @map("doors_enabled")
+  doorsEnabled     Boolean       @default(false) @map("doors_enabled")
   // Event Page switches: the ticket asked for before the questions, and
   // scanning people out and back in at the door.
-  ticketsFirst     Boolean @default(false) @map("tickets_first")
-  checkoutEnabled  Boolean @default(false) @map("checkout_enabled")
+  ticketsFirst     Boolean       @default(false) @map("tickets_first")
+  checkoutEnabled  Boolean       @default(false) @map("checkout_enabled")
 
   links         EventLink[]
   days          EventDay[]
@@ -161,6 +253,7 @@ model Event {
   orders        Order[]
 
   @@index([hostUserId, startsAt])
+  @@index([organizationId, startsAt])
   // The events directory: listed events in date order.
   @@index([listed, startsAt])
   @@map("events")
@@ -446,18 +539,18 @@ model RegistrationAnswer {
 // A guest let in: once per event day, or once for an event without days.
 // When and by whom come from the database, never from what was sent.
 model CheckIn {
-  id             BigInt   @id @default(autoincrement())
-  registrationId String   @map("registration_id") @db.Uuid
-  eventId        String   @map("event_id") @db.Uuid
-  eventDayId     BigInt?  @map("event_day_id")
-  checkedInAt    DateTime @default(now()) @map("checked_in_at") @db.Timestamptz
-  checkedInBy    String?  @map("checked_in_by") @db.Uuid
+  id             BigInt    @id @default(autoincrement())
+  registrationId String    @map("registration_id") @db.Uuid
+  eventId        String    @map("event_id") @db.Uuid
+  eventDayId     BigInt?   @map("event_day_id")
+  checkedInAt    DateTime  @default(now()) @map("checked_in_at") @db.Timestamptz
+  checkedInBy    String?   @map("checked_in_by") @db.Uuid
   // manual or scan.
-  method         String   @default("manual")
+  method         String    @default("manual")
   // Which door let them in, when the event has doors: the scanner's, or for
   // a volunteer assigned one, theirs (the database fills and holds it).
   // Empty without doors, and for a check-in from Guests with none known.
-  doorId         String?  @map("door_id") @db.Uuid
+  doorId         String?   @map("door_id") @db.Uuid
   // Scanned out: when, by whom. Null while inside; re-entry clears it.
   outAt          DateTime? @map("out_at") @db.Timestamptz
   outBy          String?   @map("out_by") @db.Uuid
@@ -512,8 +605,13 @@ model AuditLog {
   event Event? @relation(fields: [eventId], references: [id], onDelete: SetNull, onUpdate: NoAction)
   actor User?  @relation("auditActions", fields: [actorId], references: [id], onDelete: SetNull, onUpdate: NoAction)
 
+  // No relation: an organization's entries outlive it (the log is
+  // append-only, so a key that cleared itself could never let a delete go).
+  organizationId String? @map("organization_id") @db.Uuid
+
   @@index([eventId, at(sort: Desc)])
   @@index([actorId])
+  @@index([organizationId, at(sort: Desc)])
   @@map("audit_log")
 }
 

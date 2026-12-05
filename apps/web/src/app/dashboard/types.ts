@@ -3,13 +3,13 @@ import type { EventRole } from "@makemyevent/core";
 /**
  * The dashboard's data shapes and URLs, in one place: the layout, both pages,
  * the toolbar and its client parts all read them. Plain types, no Prisma
- * import — the organization model does not exist yet, and this screen does
- * not need it to.
+ * import, so client parts can take them.
  */
 
 /**
- * Somewhere a person's events live and new ones can be created: today only
- * themselves. Events others invited them to are a HostWorkspace instead.
+ * Somewhere a person's events live and new ones can be created: themselves,
+ * or an organization they own. Events others invited them to are a
+ * HostWorkspace instead.
  */
 export type Workspace = {
 	id: string;
@@ -18,7 +18,19 @@ export type Workspace = {
 	href: string;
 	/** A person's own events, as opposed to an organization's. */
 	personal: boolean;
+	/** An organization's settings, for its team. */
+	settingsHref?: string;
+	/**
+	 * Whether they may create events here: false for an organization where
+	 * they are a volunteer. Left out, they may.
+	 */
+	canCreate?: boolean;
 };
+
+/** The workspaces new events can be created in. */
+export function creatable<T extends Workspace>(workspaces: readonly T[]): T[] {
+	return workspaces.filter((space) => space.canCreate !== false);
+}
 
 /**
  * Someone whose events this person is on the team of: one row each in the

@@ -38,10 +38,16 @@ export function WorkspaceSwitcher({
 	const organized = viewFromSegment(useSelectedLayoutSegment()) === "organized";
 	const named = parseHost(useSearchParams().get("host"));
 	const hostId = organized ? named : null;
-	const host = hostId ? hosts.find((space) => space.id === hostId) : undefined;
+	const host = hostId
+		? (workspaces.find((space) => space.id === hostId) ??
+			hosts.find((space) => space.id === hostId))
+		: undefined;
 	const own = workspaces[0];
 	const activeId = host?.id ?? own?.id;
 	const activeName = host ? host.name : own?.personal ? "Personal" : own?.name;
+	// Only an organization this person owns has settings to open.
+	const settingsHref =
+		host && "settingsHref" in host ? host.settingsHref : undefined;
 
 	return (
 		<div className={styles.switcher} ref={wrapRef}>
@@ -101,15 +107,24 @@ export function WorkspaceSwitcher({
 					</>
 				) : null}
 
-				{/* An organization is how a team shares one set of events. Until
-				    someone needs that, their own workspace is the only one they
-				    create in; "Invited to" lists other people's. */}
+				{/* An organization is a host with its own name and public page. */}
 				<div className={styles.panelAdd}>
-					{/* Not built yet: said, rather than a link to nowhere. */}
-					<span className={styles.panelItem} aria-disabled="true">
+					{settingsHref ? (
+						<Link
+							className={styles.panelItem}
+							href={settingsHref}
+							onClick={() => setOpen(false)}
+						>
+							Organization settings
+						</Link>
+					) : null}
+					<Link
+						className={styles.panelItem}
+						href="/dashboard/organizations/new"
+						onClick={() => setOpen(false)}
+					>
 						Create an organization
-						<span className={styles.soonTag}>Coming soon</span>
-					</span>
+					</Link>
 				</div>
 			</div>
 		</div>

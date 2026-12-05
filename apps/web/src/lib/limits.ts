@@ -131,6 +131,34 @@ export const LIMITS = {
 		withoutRedis: "local",
 		says: "You've created a lot of events just now.",
 	},
+	/** A handle claims a public address, so few a day: no squatting runs. */
+	"org.create": {
+		rules: [
+			{ by: "user", count: 5, per: HOUR },
+			{ by: "user", count: 10, per: DAY },
+			{ by: "ip", count: 60, per: HOUR },
+		],
+		withoutRedis: "local",
+		says: "You've created a lot of organizations just now.",
+	},
+	/** Saving the profile in settings; it may carry a logo. */
+	"org.update": {
+		rules: [
+			{ by: "user", count: 30, per: 10 * MINUTE },
+			{ by: "ip", count: 300, per: 10 * MINUTE },
+		],
+		withoutRedis: "local",
+		says: "You're saving changes too fast.",
+	},
+	/** "Is this handle free?" while someone types; a read, but anyone can ask. */
+	"org.handle": {
+		rules: [
+			{ by: "user", count: 60, per: MINUTE },
+			{ by: "ip", count: 600, per: MINUTE },
+		],
+		withoutRedis: "local",
+		says: "Too many address checks.",
+	},
 	/** Saving, editing, removing: one person working quickly. */
 	"event.write": {
 		rules: [

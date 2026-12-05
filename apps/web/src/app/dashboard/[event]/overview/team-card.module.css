@@ -423,3 +423,41 @@
 		justify-content: flex-end;
 	}
 }
+
+/* Reached through the event's organization: said under the name of
+   someone also on the event's team, beside the role of someone who is
+   not. The link opens the organization's team (or its page). */
+.via,
+.viaRole {
+	color: var(--muted);
+	font-size: var(--text-caption);
+	line-height: 1.3;
+}
+
+.via {
+	flex-basis: 100%;
+}
+
+.viaRole {
+	display: block;
+	font-weight: 400;
+}
+
+.via a,
+.viaRole a {
+	color: inherit;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.via a:hover,
+.viaRole a:hover {
+	color: var(--ink);
+}
+
+.via a:focus-visible,
+.viaRole a:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+	border-radius: 2px;
+}
