@@ -51,8 +51,9 @@ export type DashboardPlace =
 /**
  * /dashboard and /dashboard/attending are the lists; /dashboard/{event} and
  * /dashboard/{event}/{section} are one event. "attending" is a reserved
- * event address, so the two never meet. Anything else (settings, deeper
- * paths) is not a page these skeletons know, and null.
+ * event address, so the two never meet. Anything else (settings,
+ * organizations, deeper paths) is not a page these skeletons know, and
+ * null: those keep their own loading.tsx.
  */
 export function placeOf(pathname: string): DashboardPlace | null {
 	const parts = pathname.split("/").filter(Boolean);
@@ -61,7 +62,7 @@ export function placeOf(pathname: string): DashboardPlace | null {
 	const [, first = "", second] = parts;
 	if (first === "attending")
 		return second === undefined ? { area: "lists", view: "attending" } : null;
-	if (first === "settings") return null;
+	if (first === "settings" || first === "organizations") return null;
 	let slug: string;
 	try {
 		slug = decodeURIComponent(first);

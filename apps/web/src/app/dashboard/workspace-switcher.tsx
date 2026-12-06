@@ -6,6 +6,7 @@ import { useSearchParams, useSelectedLayoutSegment } from "next/navigation";
 import { useId } from "react";
 import {
 	type HostWorkspace,
+	isWorkspace,
 	parseHost,
 	viewFromSegment,
 	type Workspace,
@@ -39,15 +40,12 @@ export function WorkspaceSwitcher({
 	const named = parseHost(useSearchParams().get("host"));
 	const hostId = organized ? named : null;
 	const host = hostId
-		? (workspaces.find((space) => space.id === hostId) ??
+		? (workspaces.find((space) => isWorkspace(space, hostId)) ??
 			hosts.find((space) => space.id === hostId))
 		: undefined;
 	const own = workspaces[0];
 	const activeId = host?.id ?? own?.id;
 	const activeName = host ? host.name : own?.personal ? "Personal" : own?.name;
-	// Only an organization this person owns has settings to open.
-	const settingsHref =
-		host && "settingsHref" in host ? host.settingsHref : undefined;
 
 	return (
 		<div className={styles.switcher} ref={wrapRef}>
@@ -109,15 +107,6 @@ export function WorkspaceSwitcher({
 
 				{/* An organization is a host with its own name and public page. */}
 				<div className={styles.panelAdd}>
-					{settingsHref ? (
-						<Link
-							className={styles.panelItem}
-							href={settingsHref}
-							onClick={() => setOpen(false)}
-						>
-							Organization settings
-						</Link>
-					) : null}
 					<Link
 						className={styles.panelItem}
 						href="/dashboard/organizations/new"

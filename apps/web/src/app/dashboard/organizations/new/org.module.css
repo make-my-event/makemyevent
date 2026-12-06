@@ -1,5 +1,4 @@
-/* Create an Organization: the form in a card on the dashboard backdrop, a
-   preview of the public page beside it (below it on narrow screens). Same
+/* Create an Organization: the form in a card on the dashboard backdrop. Same
    materials as the rest of the dashboard: surface cards with a card-edge,
    perforation hairlines inside, border-strong on anything typed into. */
 
@@ -61,21 +60,12 @@
 	color: var(--muted);
 }
 
+/* One column at a reading width: a form, not a spread. */
 .layout {
 	display: grid;
 	gap: var(--space-m);
 	align-items: start;
-}
-
-@media (min-width: 960px) {
-	.layout {
-		grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
-	}
-
-	.aside {
-		position: sticky;
-		top: calc(var(--header-height) + var(--space-s));
-	}
+	max-width: 80ch;
 }
 
 /* A top-level card: solid surface, card-edge outline, soft shadow. */
@@ -357,27 +347,7 @@
 	border-radius: var(--radius-m);
 }
 
-/* ---- Preview ------------------------------------------------------- */
-
-.previewLabel {
-	margin: 0 0 var(--space-xs);
-	color: var(--muted);
-	font-size: var(--text-small);
-	font-weight: 500;
-}
-
-.preview {
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-s);
-	padding: var(--space-m);
-}
-
-.previewTop {
-	display: flex;
-	align-items: center;
-	gap: var(--space-s);
-}
+/* ---- Logo, type and place (settings Overview) ---------------------- */
 
 .mark {
 	display: grid;
@@ -399,33 +369,6 @@
 	width: 100%;
 	height: 100%;
 	object-fit: cover;
-}
-
-.previewText {
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-2xs);
-	min-width: 0;
-}
-
-.previewName {
-	margin: 0;
-	font-family: var(--font-display);
-	font-size: var(--text-h3);
-	font-weight: 700;
-	line-height: 1.3;
-	overflow-wrap: anywhere;
-}
-
-.placeholder {
-	color: var(--muted);
-}
-
-.previewAddress {
-	margin: 0;
-	color: var(--muted);
-	font-size: var(--text-small);
-	overflow-wrap: anywhere;
 }
 
 .meta {
@@ -455,11 +398,6 @@
 .place svg {
 	width: 14px;
 	height: 14px;
-}
-
-.previewTagline {
-	margin: 0;
-	overflow-wrap: anywhere;
 }
 
 /* ---- Done ---------------------------------------------------------- */

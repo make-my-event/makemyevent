@@ -11,7 +11,7 @@ import { createEvent } from "./create-event-action";
 import styles from "./create-event.module.css";
 import { HostPicker } from "./host-picker";
 import toolbar from "./toolbar.module.css";
-import { creatable, parseHost, type Workspace } from "./types";
+import { creatable, isWorkspace, parseHost, type Workspace } from "./types";
 
 /**
  * Create Event: the toolbar's primary action, and the popup it opens.
@@ -61,9 +61,9 @@ export function CreateEventButton({
 	const dialogRef = useModalDialog(open);
 	// The workspace open in the list, when it is one they can create in.
 	const named = parseHost(useSearchParams().get("host"));
-	const active = creatable(workspaces).some((space) => space.id === named)
-		? (named as string)
-		: activeWorkspaceId;
+	const active =
+		creatable(workspaces).find((space) => isWorkspace(space, named))?.id ??
+		activeWorkspaceId;
 
 	// showModal() focuses the first control it finds, which is Close; the
 	// name is what the popup was opened for. After the render that mounts

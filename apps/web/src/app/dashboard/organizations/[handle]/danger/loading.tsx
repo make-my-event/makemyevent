@@ -1,4 +1,4 @@
-import form from "../../../new/org.module.css";
+import form from "../../new/org.module.css";
 import styles from "../settings.module.css";
 
 /** Shaped like Danger zone: the heading and two cards. */

@@ -198,7 +198,7 @@ function withOrgTeam(
 ): TeamMember[] {
 	if (!org) return own;
 	const href = viewerInOrg
-		? `/dashboard/organizations/${encodeURIComponent(org.handle)}/settings/team`
+		? `/dashboard/organizations/${encodeURIComponent(org.handle)}#team`
 		: `/${encodeURIComponent(org.handle)}`;
 	const rows = own.map((member) => ({ ...member }));
 	const extra: TeamMember[] = [];

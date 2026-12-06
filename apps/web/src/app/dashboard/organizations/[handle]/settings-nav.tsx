@@ -16,12 +16,11 @@ type Section = {
 
 /**
  * The settings sections, in the order the owner will need them. The owner
- * and admins see them all; organizers and volunteers see the team and
- * Danger zone (to leave).
+ * and admins see them all; organizers and volunteers see Overview (the
+ * profile and the team) and Danger zone (to leave).
  */
 const SECTIONS: Section[] = [
-	{ segment: null, label: "Profile", ready: true, managers: true },
-	{ segment: "team", label: "Team members", ready: true, managers: false },
+	{ segment: null, label: "Overview", ready: true, managers: false },
 	{
 		segment: "payouts",
 		label: "Finance and payouts",
@@ -50,7 +49,7 @@ export function SettingsNav({
 	orgRole: OrgRole | null;
 }) {
 	const current = useSelectedLayoutSegment();
-	const base = `/dashboard/organizations/${encodeURIComponent(handle)}/settings`;
+	const base = `/dashboard/organizations/${encodeURIComponent(handle)}`;
 	const shown = SECTIONS.filter(
 		(section) => role === null || !section.managers || managesTeam(role),
 	);

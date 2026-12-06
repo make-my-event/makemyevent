@@ -13,6 +13,8 @@ import { OrganizedList } from "../../organized-list";
 import {
 	type OrganizedEvent,
 	organizedHref,
+	isPersonId,
+	isWorkspace,
 	parseHost,
 	parsePhase,
 	parseQuery,
@@ -45,8 +47,12 @@ export default async function OrganizedPage({ searchParams }: Props) {
 	const named = parseHost(params.host);
 	const workspaces = await asUser(user, (tx) => ownWorkspaces(tx, user));
 	// An organization of theirs, or else the person who invited them.
-	const org = workspaces.find((space) => !space.personal && space.id === named);
-	const host = named === user.id || org ? null : named;
+	const org = workspaces.find(
+		(space) => !space.personal && isWorkspace(space, named),
+	);
+	// Someone who invited them, by id; a slug that is not one of theirs
+	// shows their own workspace.
+	const host = org || named === user.id || !isPersonId(named) ? null : named;
 	const scope: Scope = org
 		? { org: org.id }
 		: host
@@ -66,7 +72,7 @@ export default async function OrganizedPage({ searchParams }: Props) {
 				events={await workspaceEvents(user, scope)}
 				query={query}
 				phase={phase}
-				host={host ?? org?.id ?? null}
+				host={host ?? org?.handle ?? null}
 				invited={Boolean(host)}
 				now={new Date()}
 				createAction={

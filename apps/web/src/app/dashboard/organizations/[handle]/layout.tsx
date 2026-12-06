@@ -1,13 +1,15 @@
 import Link from "next/link";
+import { RightIcon } from "@/components/icons";
 import { Suspense } from "react";
 import { UnsavedChangesGuard } from "@/app/dashboard/[event]/unsaved-changes";
-import form from "../../new/org.module.css";
+import { organizedHref } from "../../types";
+import form from "../new/org.module.css";
 import { orgSettings } from "./load-org";
 import { SettingsNav } from "./settings-nav";
 import styles from "./settings.module.css";
 
 /**
- * An organization's settings, at /dashboard/organizations/{handle}/settings:
+ * An organization's home in the dashboard, at /dashboard/organizations/{handle}:
  * the organization's name and the way to its page, the sections beside
  * whichever one is open. Its team only; anyone else gets a 404.
  *
@@ -51,9 +53,20 @@ async function Head({ handle }: { handle: string }) {
 	const { org } = await orgSettings(handle);
 	return (
 		<div className={styles.head}>
-			<div className={styles.headText}>
-				<h1 className={styles.title}>{org.name}</h1>
-				<p className={styles.lead}>Settings for makemyevent.org/{org.handle}</p>
+			<div className={styles.headStart}>
+				{/* Back to this organization's events, the list the gear opened from. */}
+				<Link
+					className={styles.back}
+					href={organizedHref("", null, org.handle)}
+					title={`${org.name} events`}
+				>
+					<RightIcon className={styles.backIcon} />
+					<span className={styles.srOnly}>{org.name} events</span>
+				</Link>
+				<div className={styles.headText}>
+					<h1 className={styles.title}>{org.name}</h1>
+					<p className={styles.lead}>makemyevent.org/{org.handle}</p>
+				</div>
 			</div>
 			<Link className={styles.secondary} href={`/${org.handle}`}>
 				View page
@@ -72,9 +85,12 @@ async function Nav({ handle }: { handle: string }) {
 function HeadSkeleton() {
 	return (
 		<div className={styles.head} aria-hidden="true">
-			<div className={styles.headText}>
-				<span className={form.boneTitle} />
-				<span className={form.boneLead} />
+			<div className={styles.headStart}>
+				<span className={styles.back} />
+				<div className={styles.headText}>
+					<span className={form.boneTitle} />
+					<span className={form.boneLead} />
+				</div>
 			</div>
 		</div>
 	);

@@ -1,21 +1,10 @@
 import { MEMBER_ROLES, type MemberRole, managesTeam } from "@makemyevent/core";
-import type { Metadata } from "next";
 import type { TeamMember } from "@/app/dashboard/[event]/overview/team-card";
 import { asUser } from "@/lib/db";
 import { twoStepFirst } from "@/lib/require-user";
-import { orgSettings, settingsPath } from "../load-org";
-import styles from "../settings.module.css";
-import { OrgTeam } from "./org-team";
-
-type Props = { params: Promise<{ handle: string }> };
-
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-	const { org } = await orgSettings((await params).handle);
-	return {
-		title: `Team members · ${org.name}`,
-		robots: { index: false, follow: false },
-	};
-}
+import { orgSettings, settingsPath } from "./load-org";
+import styles from "./settings.module.css";
+import { OrgTeam } from "./team/org-team";
 
 function isMemberRole(role: string): role is MemberRole {
 	return (MEMBER_ROLES as readonly string[]).includes(role);
@@ -30,12 +19,12 @@ const YOU_ARE = {
 } as const;
 
 /**
- * Team members: who runs the organization with its owner, and in what role.
- * A role here reaches every event the organization hosts. The owner and
- * admins add, change and remove; the rest of the team sees the list.
+ * Team members, under the profile on Overview: who runs the organization
+ * with its owner, and in what role. A role here reaches every event the
+ * organization hosts. The owner and admins add, change and remove; the rest
+ * of the team sees the list.
  */
-export default async function TeamSettingsPage({ params }: Props) {
-	const { handle } = await params;
+export async function TeamSection({ handle }: { handle: string }) {
 	const { user, org, role } = await orgSettings(handle);
 
 	const { owner, rows } = await asUser(user, async (tx) => ({
@@ -87,9 +76,15 @@ export default async function TeamSettingsPage({ params }: Props) {
 	const canManage = managesTeam(role);
 
 	return (
-		<div className={styles.profile}>
+		<section
+			className={styles.profile}
+			id="team"
+			aria-labelledby="team-heading"
+		>
 			<div className={styles.headText}>
-				<h2 className={styles.sectionTitle}>Team members</h2>
+				<h2 className={styles.sectionTitle} id="team-heading">
+					Team members
+				</h2>
 				<p className={styles.lead}>
 					A role here reaches every event {org.name} hosts. You're{" "}
 					{YOU_ARE[role]}.
@@ -101,9 +96,9 @@ export default async function TeamSettingsPage({ params }: Props) {
 				members={members}
 				canManage={canManage}
 				twoStepHref={
-					canManage ? twoStepFirst(user, settingsPath(handle, "team")) : null
+					canManage ? twoStepFirst(user, settingsPath(handle)) : null
 				}
 			/>
-		</div>
+		</section>
 	);
 }

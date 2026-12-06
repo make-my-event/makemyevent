@@ -1,6 +1,6 @@
 import "server-only";
-import { type EventRole, managesTeam } from "@makemyevent/core";
-import { notFound, redirect } from "next/navigation";
+import type { EventRole } from "@makemyevent/core";
+import { notFound } from "next/navigation";
 import { cache } from "react";
 import { claimInvites } from "@/app/dashboard/claim-invites";
 import { asUser } from "@/lib/db";
@@ -11,7 +11,7 @@ const HANDLE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export type OrgRole = EventRole;
 
 export function settingsPath(handle: string, section?: string): string {
-	const base = `/dashboard/organizations/${encodeURIComponent(handle)}/settings`;
+	const base = `/dashboard/organizations/${encodeURIComponent(handle)}`;
 	return section ? `${base}/${section}` : base;
 }
 
@@ -58,16 +58,6 @@ export const orgSettings = cache(async (handle: string) => {
 	});
 	if (!found) notFound();
 	return { user, ...found };
-});
-
-/**
- * The same, for a section only the owner and admins open (Profile). Anyone
- * else on the team is sent to Team members, which they may see.
- */
-export const managedOrganization = cache(async (handle: string) => {
-	const settings = await orgSettings(handle);
-	if (!managesTeam(settings.role)) redirect(settingsPath(handle, "team"));
-	return settings;
 });
 
 /**

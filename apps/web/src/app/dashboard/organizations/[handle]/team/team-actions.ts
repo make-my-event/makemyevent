@@ -45,8 +45,9 @@ const ROLE_HINTS: Record<MemberRole, string> = {
 		"As a volunteer you can see the guest lists and check guests in at its events.",
 };
 
+/** Overview, where the team sits under the profile. */
 function teamPage(handle: string) {
-	return settingsPath(handle, "team");
+	return settingsPath(handle);
 }
 
 function isRefused(error: unknown): boolean {
@@ -212,7 +213,7 @@ async function sendOrgInvite(
 		roleLabel: ROLE_LABELS[role],
 		roleHint: ROLE_HINTS[role],
 		email,
-		url: `${env.appUrl}${teamPage(handle)}`,
+		url: `${env.appUrl}${teamPage(handle)}#team`,
 		cta: "Open the organization",
 	};
 	const result = await sendEmail({

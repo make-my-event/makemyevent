@@ -6,6 +6,7 @@ import {
 	ORG_NAME_MAX,
 	ORG_TAGLINE_MAX,
 } from "@makemyevent/core";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import {
@@ -17,8 +18,8 @@ import { TickIcon, UploadIcon } from "@/components/icons";
 import { SaveBar } from "@/components/ui/save-bar";
 import { useDraft } from "@/components/ui/use-draft";
 import { useOnline } from "@/components/ui/use-online";
-import { FieldError, Preview } from "../../new/create-org-form";
-import form from "../../new/org.module.css";
+import { FieldError } from "../new/create-org-form";
+import form from "../new/org.module.css";
 import styles from "./settings.module.css";
 
 type Values = {
@@ -63,7 +64,7 @@ type LogoChange = { file: File; url: string } | "remove" | null;
  * Profile settings: the organization's public page as it is now, every
  * field editable but the address. Edits are held until Save changes, as on
  * an event's pages; leaving with edits asks first (UnsavedChangesGuard).
- * The preview beside the form shows the page as it will look.
+ * Opened from the pencil on Overview; Cancel and a save go back to it.
  */
 export function ProfileForm({
 	orgId,
@@ -71,7 +72,10 @@ export function ProfileForm({
 	parents,
 	logoUrl: savedLogoUrl,
 	saved: savedProp,
+	viewHref,
 }: {
+	/** Overview, where the profile is shown rather than edited. */
+	viewHref: string;
 	orgId: string;
 	handle: string;
 	parents: readonly { id: string; name: string }[];
@@ -197,7 +201,8 @@ export function ProfileForm({
 		setLogo(null);
 		setError(null);
 		setJustSaved(true);
-		// The saved logo's address and the header's name come from the server.
+		// Back to the profile as shown, read again from the server.
+		router.push(viewHref);
 		router.refresh();
 		return true;
 	}
@@ -218,9 +223,14 @@ export function ProfileForm({
 					className={`${form.card} ${form.form}`}
 					aria-labelledby={`${id}-title`}
 				>
-					<h2 className={styles.sectionTitle} id={`${id}-title`}>
-						Profile
-					</h2>
+					<div className={styles.cardHead}>
+						<h2 className={styles.sectionTitle} id={`${id}-title`}>
+							Edit profile
+						</h2>
+						<Link className={form.secondary} href={viewHref}>
+							Cancel
+						</Link>
+					</div>
 
 					<div className={form.field}>
 						<label className={form.label} htmlFor={`${id}-name`}>
@@ -441,21 +451,6 @@ export function ProfileForm({
 						<FieldError id={`${id}-logo-error`} message={errorFor("logo")} />
 					</div>
 				</section>
-
-				<div className={form.aside}>
-					<p className={form.previewLabel} id={`${id}-preview`}>
-						Preview
-					</p>
-					<Preview
-						labelledBy={`${id}-preview`}
-						name={draft.name.trim()}
-						handle={handle}
-						kind={draft.kind}
-						city={draft.city.trim()}
-						tagline={draft.tagline.trim()}
-						logoUrl={logoUrl}
-					/>
-				</div>
 			</div>
 
 			<SocialLinksCard

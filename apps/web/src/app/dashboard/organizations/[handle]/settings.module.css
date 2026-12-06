@@ -3,15 +3,15 @@
    section beside them. Same materials as the event dashboard's sidebar. */
 
 .srOnly {
-	composes: srOnly from "../../../../../components/ui/ui.module.css";
+	composes: srOnly from "../../../../components/ui/ui.module.css";
 }
 
 .secondary {
-	composes: secondary from "../../../../../components/ui/ui.module.css";
+	composes: secondary from "../../../../components/ui/ui.module.css";
 }
 
 .soonTag {
-	composes: soonTag from "../../../../../components/ui/ui.module.css";
+	composes: soonTag from "../../../../components/ui/ui.module.css";
 }
 
 /* ---- Page ---------------------------------------------------------- */
@@ -29,6 +29,22 @@
 	justify-content: space-between;
 	gap: var(--space-s);
 	margin-block-end: var(--space-m);
+}
+
+.headStart {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--space-s);
+	min-width: 0;
+}
+
+/* Back to the organization's events: the event header's quiet square. */
+.back {
+	composes: back from "../../[event]/event-header.module.css";
+}
+
+.backIcon {
+	composes: backIcon from "../../[event]/event-header.module.css";
 }
 
 .headText {
@@ -138,6 +154,164 @@ a.navItem:focus-visible {
 	}
 }
 
+/* ---- Overview ------------------------------------------------------ */
+
+/* A card's title, with its one action (the pencil, Cancel) at the end. */
+.cardHead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-s);
+}
+
+.pencil {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: none;
+	width: var(--control);
+	height: var(--control);
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-m);
+	color: var(--muted);
+	transition:
+		border-color var(--motion),
+		color var(--motion);
+}
+
+.pencil:hover {
+	border-color: var(--border-strong);
+	color: var(--ink);
+}
+
+.pencil:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+.pencil svg {
+	width: 16px;
+	height: 16px;
+}
+
+/* The profile as it is: logo, type and place, tagline, parent, links. */
+.view {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-m);
+	padding: var(--space-m);
+}
+
+.viewBody {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--space-m);
+}
+
+.viewText {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-xs);
+	min-width: 0;
+	padding-block-start: var(--space-2xs);
+}
+
+/* The logo, large enough to read: the same square as on the public page. */
+.viewMark {
+	composes: mark from "../new/org.module.css";
+	width: 96px;
+	height: 96px;
+	border-radius: var(--radius-l);
+	font-size: var(--text-h2);
+}
+
+@media (max-width: 479px) {
+	.viewMark {
+		width: 72px;
+		height: 72px;
+		font-size: var(--text-h3);
+	}
+}
+
+/* H2: in scale with the logo beside it. */
+.viewName {
+	margin: 0;
+	font-family: var(--font-display);
+	font-size: var(--text-h2);
+	font-weight: 700;
+	line-height: 1.2;
+	overflow-wrap: anywhere;
+}
+
+.viewSlug {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-xs);
+}
+
+.viewAddress {
+	min-width: 0;
+	color: var(--muted);
+	font-family: var(--font-mono);
+	font-size: var(--text-small);
+	overflow-wrap: anywhere;
+	text-decoration: none;
+}
+
+.viewAddress:hover {
+	color: var(--ink);
+	text-decoration: underline;
+}
+
+.viewAddress:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+	border-radius: 2px;
+}
+
+.viewTagline {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+.viewMuted {
+	margin: 0;
+	color: var(--muted);
+	font-size: var(--text-small);
+}
+
+.viewLinks {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-xs);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.viewLink {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: var(--control);
+	height: var(--control);
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-m);
+	background: var(--tint);
+	color: var(--ink);
+	transition: border-color var(--motion);
+}
+
+.viewLink:hover {
+	border-color: var(--border-strong);
+}
+
+.viewLink:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
 /* ---- Profile ------------------------------------------------------- */
 
 .profile {
@@ -156,7 +330,7 @@ a.navItem:focus-visible {
 
 /* The address, read-only: it cannot change. */
 .fixedAddress {
-	composes: input from "../../../../../components/ui/ui.module.css";
+	composes: input from "../../../../components/ui/ui.module.css";
 	border-color: var(--perforation);
 	background: var(--tint);
 	color: var(--muted);
@@ -166,7 +340,7 @@ a.navItem:focus-visible {
 
 /* Each act on its own card: what it does, and the one button for it. */
 .dangerCard {
-	composes: card from "../../new/org.module.css";
+	composes: card from "../new/org.module.css";
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
@@ -197,7 +371,7 @@ a.navItem:focus-visible {
 }
 
 .dangerButton {
-	composes: secondary discard from "../../../create-event.module.css";
+	composes: secondary discard from "../../create-event.module.css";
 	flex-shrink: 0;
 }
 

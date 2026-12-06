@@ -18,6 +18,8 @@ export type Workspace = {
 	href: string;
 	/** A person's own events, as opposed to an organization's. */
 	personal: boolean;
+	/** An organization's slug: what ?host= carries for it. */
+	handle?: string;
 	/** An organization's settings, for its team. */
 	settingsHref?: string;
 	/**
@@ -44,14 +46,36 @@ export type HostWorkspace = {
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** An organization's slug, as packages/core's handle rules allow. */
+const HANDLE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-/** The host a URL names, or null for the person's own workspace. */
+/**
+ * The host a URL names, or null for the person's own workspace: an
+ * organization by its slug (?host=playfest; slugs never change, so links
+ * keep working), or a person who invited them by their id.
+ */
 export function parseHost(
 	value: string | string[] | null | undefined,
 ): string | null {
-	return typeof value === "string" && UUID.test(value)
-		? value.toLowerCase()
+	if (typeof value !== "string") return null;
+	const lower = value.toLowerCase();
+	if (UUID.test(lower)) return lower;
+	return lower.length >= 3 && lower.length <= 30 && HANDLE.test(lower)
+		? lower
 		: null;
+}
+
+/** Whether ?host= names this workspace: by slug, or by id in older links. */
+export function isWorkspace(
+	space: { id: string; handle?: string },
+	named: string | null,
+): boolean {
+	return named !== null && (space.handle === named || space.id === named);
+}
+
+/** Whether ?host= is a person's id rather than an organization's slug. */
+export function isPersonId(named: string | null): named is string {
+	return named !== null && UUID.test(named);
 }
 
 /**

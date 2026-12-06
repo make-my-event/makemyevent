@@ -188,7 +188,7 @@ async function OwnerActions({
 	return (
 		<Link
 			className={styles.edit}
-			href={`/dashboard/organizations/${handle}/settings`}
+			href={`/dashboard/organizations/${handle}?edit`}
 		>
 			Edit profile
 		</Link>

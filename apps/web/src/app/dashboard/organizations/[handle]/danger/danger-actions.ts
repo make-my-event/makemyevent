@@ -75,7 +75,7 @@ export async function transferOrganization(
 
 	// The hub shows "Edit profile" to its owner.
 	publicOrgChanged(handle);
-	redirect(settingsPath(handle, "team"));
+	redirect(`${settingsPath(handle)}#team`);
 }
 
 /**

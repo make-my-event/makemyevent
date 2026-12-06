@@ -38,7 +38,7 @@ export function workspacesFor(user: Parameters<typeof displayNameOf>[0]) {
  * Whom the person can create and list events for: themselves (Personal),
  * then each organization they own or are on the team of, by name (a
  * volunteer's is listed, not created in). An organization's workspace is
- * /dashboard?host={its id}, beside the people who invited them, whose ids
+ * /dashboard?host={its slug}, beside the people who invited them, whose ids
  * ride on the same parameter.
  */
 export async function ownWorkspaces(
@@ -68,9 +68,10 @@ export async function ownWorkspaces(
 		...orgs.map((org) => ({
 			id: org.id,
 			name: org.name,
-			href: organizedHref("", null, org.id),
+			href: organizedHref("", null, org.handle),
 			personal: false,
-			settingsHref: `/dashboard/organizations/${org.handle}/settings`,
+			handle: org.handle,
+			settingsHref: `/dashboard/organizations/${org.handle}`,
 			// A volunteer runs the door at its events; they create none.
 			canCreate:
 				org.ownerUserId === user.id || org.members[0]?.role !== "volunteer",

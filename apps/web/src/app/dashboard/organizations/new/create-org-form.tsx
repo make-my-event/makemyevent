@@ -8,15 +8,13 @@ import {
 	ORG_NAME_MAX,
 	ORG_TAGLINE_MAX,
 	orgHandle,
-	orgKindLabel,
 } from "@makemyevent/core";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { ErrorIcon } from "@/components/error-icon";
-import { PinIcon, TickIcon, UploadIcon } from "@/components/icons";
+import { TickIcon, UploadIcon } from "@/components/icons";
 import { useOnline } from "@/components/ui/use-online";
-import { monogram } from "@/lib/initials";
 import styles from "./org.module.css";
 
 type Field =
@@ -493,21 +491,6 @@ export function CreateOrgForm({
 					</button>
 				</div>
 			</form>
-
-			<div className={styles.aside}>
-				<p className={styles.previewLabel} id={`${id}-preview`}>
-					Preview
-				</p>
-				<Preview
-					labelledBy={`${id}-preview`}
-					name={name.trim()}
-					handle={handle}
-					kind={kind}
-					city={city.trim()}
-					tagline={tagline.trim()}
-					logoUrl={logoUrl}
-				/>
-			</div>
 		</div>
 	);
 }
@@ -621,65 +604,5 @@ export function FieldError({
 			<ErrorIcon />
 			{message}
 		</p>
-	);
-}
-
-/** The public page's top, as it will look: what is filled in, nothing invented. */
-export function Preview({
-	labelledBy,
-	name,
-	handle,
-	kind,
-	city,
-	tagline,
-	logoUrl,
-}: {
-	labelledBy: string;
-	name: string;
-	handle: string;
-	kind: string;
-	city: string;
-	tagline: string;
-	logoUrl: string | null;
-}) {
-	const kindLabel = orgKindLabel(kind);
-	return (
-		<section
-			className={`${styles.card} ${styles.preview}`}
-			aria-labelledby={labelledBy}
-		>
-			<div className={styles.previewTop}>
-				<span className={styles.mark} aria-hidden="true">
-					{logoUrl ? (
-						// biome-ignore lint/performance/noImgElement: a local file before upload; next/image cannot take a blob URL
-						<img src={logoUrl} alt="" />
-					) : name ? (
-						monogram(name)
-					) : null}
-				</span>
-				<div className={styles.previewText}>
-					<p className={styles.previewName}>
-						{name || (
-							<span className={styles.placeholder}>Your organization</span>
-						)}
-					</p>
-					<p className={styles.previewAddress}>
-						makemyevent.org/{handle || "your-address"}
-					</p>
-				</div>
-			</div>
-			{kindLabel || city ? (
-				<p className={styles.meta}>
-					{kindLabel ? <span className={styles.badge}>{kindLabel}</span> : null}
-					{city ? (
-						<span className={styles.place}>
-							<PinIcon />
-							{city}
-						</span>
-					) : null}
-				</p>
-			) : null}
-			{tagline ? <p className={styles.previewTagline}>{tagline}</p> : null}
-		</section>
 	);
 }
