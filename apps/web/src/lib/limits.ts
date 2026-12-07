@@ -242,6 +242,35 @@ export const LIMITS = {
 		withoutRedis: "local",
 		says: "You've downloaded a lot of guest lists just now.",
 	},
+	"finance.export": {
+		rules: [
+			{ by: "user", count: 20, per: HOUR },
+			{ by: "ip", count: 200, per: HOUR },
+		],
+		withoutRedis: "local",
+		says: "You've downloaded a lot of transaction lists just now.",
+	},
+	"payout.save": {
+		rules: [
+			{ by: "user", count: 10, per: HOUR },
+			{ by: "ip", count: 50, per: HOUR },
+		],
+		withoutRedis: "local",
+		says: "You've changed payout details a lot just now. Try again in an hour.",
+	},
+	"withdrawal.request": {
+		rules: [
+			{ by: "user", count: 10, per: HOUR },
+			{ by: "ip", count: 50, per: HOUR },
+		],
+		withoutRedis: "local",
+		says: "You've asked to withdraw a lot just now. Try again in an hour.",
+	},
+	"withdrawal.admin": {
+		rules: [{ by: "user", count: 120, per: HOUR }],
+		withoutRedis: "local",
+		says: "Too many changes just now. Try again shortly.",
+	},
 	"guest.block": {
 		rules: [
 			{ by: "user", count: 60, per: 10 * MINUTE },

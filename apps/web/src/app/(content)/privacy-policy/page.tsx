@@ -26,7 +26,7 @@ export default function PrivacyPage() {
 						What we collect, why we collect it, and what you can ask us to do
 						with it.
 					</p>
-					<p className={styles.updated}>Last updated 28 November 2026</p>
+					<p className={styles.updated}>Last updated 7 December 2026</p>
 
 					<div className={styles.body}>
 						<h2>Who we are</h2>
@@ -71,10 +71,10 @@ export default function PrivacyPage() {
 						<p>
 							The event details you publish, the cover image you upload, and the
 							registration list for that event. To receive money from paid
-							tickets you give your identity and bank account details, which
-							Cashfree verifies before it settles anything to you. We keep only
-							what we need to identify your payout account and reconcile what
-							was paid.
+							tickets you give your bank account or UPI ID and billing details,
+							including PAN. We store account numbers, UPI IDs and PAN
+							encrypted, show them only in part, and use them only to pay you
+							and to keep tax records.
 						</p>
 						<h3>When you write to us</h3>
 						<p>
@@ -103,10 +103,10 @@ export default function PrivacyPage() {
 							store card numbers, CVVs, UPI PINs or net banking passwords.
 						</p>
 						<p>
-							Cashfree splits each payment and settles the organiser&rsquo;s
-							share directly to the organiser&rsquo;s verified bank account.
-							Cashfree handles the data it is given under its own privacy
-							policy, as well as ours.
+							MakeMyEvent receives each payment through Cashfree and pays the
+							organiser&rsquo;s share to them after the event. Cashfree handles
+							the data it is given under its own privacy policy, as well as
+							ours.
 						</p>
 
 						<h2>Your QR ticket</h2>
@@ -134,7 +134,7 @@ export default function PrivacyPage() {
 							</li>
 							<li>
 								<strong>Cashfree Payments</strong>, which processes payments for
-								paid tickets and settles organisers&rsquo; payouts.
+								paid tickets.
 							</li>
 							<li>
 								<strong>Vercel</strong>, which runs the website. Every request

@@ -73,6 +73,7 @@ async function RoleSidebar({
 			eventSlug={slug}
 			defaultExpanded={expanded}
 			role={event?.role}
+			finance={event?.finance ?? false}
 		/>
 	);
 }

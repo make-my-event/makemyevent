@@ -30,7 +30,7 @@ const SECTIONS: Section[] = [
 	{
 		segment: "billing",
 		label: "Bank and billing",
-		ready: false,
+		ready: true,
 		managers: true,
 	},
 	{ segment: "analytics", label: "Analytics", ready: false, managers: true },

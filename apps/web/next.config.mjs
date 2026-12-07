@@ -71,6 +71,17 @@ const nextConfig = {
 			},
 		];
 	},
+	// Addresses of the site before this one, still in Google's index and in
+	// old links. Each goes to the page that replaced it rather than a 404.
+	// The paths are on the reserved list (packages/core organizations.ts),
+	// so no organization can ever own them.
+	async redirects() {
+		return [
+			{ source: "/login", destination: "/signin", permanent: true },
+			{ source: "/privacy", destination: "/privacy-policy", permanent: true },
+			{ source: "/terms", destination: "/terms-of-service", permanent: true },
+		];
+	},
 };
 
 export default nextConfig;

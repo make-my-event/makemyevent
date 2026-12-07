@@ -8,6 +8,7 @@ import { publicOrgChanged } from "@/lib/public-org";
 import { limited } from "@/lib/rate-limit";
 import { actingUser, bringingPeopleIn } from "@/lib/require-user";
 import { removeImages } from "@/lib/storage";
+import { PERSONAL_HREF } from "../../../types";
 import { settingsPath } from "../load-org";
 
 /**
@@ -134,7 +135,8 @@ export async function deleteOrganization(
 
 	if (logoPath) await removeImages([`${logoPath}-256.webp`]).catch(() => {});
 	publicOrgChanged(handle);
-	redirect("/dashboard");
+	// Personal: /dashboard may remember the organization just deleted.
+	redirect(PERSONAL_HREF);
 }
 
 /** Leaves the team: anyone but the owner, who hands it on first. */
@@ -159,5 +161,6 @@ export async function leaveOrganization(
 	if (count === 0)
 		return { ok: false, message: "You're not on this organization's team." };
 
-	redirect("/dashboard");
+	// Personal: /dashboard may remember the organization just left.
+	redirect(PERSONAL_HREF);
 }
