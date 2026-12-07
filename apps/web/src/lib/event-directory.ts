@@ -298,6 +298,78 @@ export function directoryCities(): Promise<string[]> {
 	)();
 }
 
+/** The most event pages one sitemap lists (the protocol's own limit). */
+const SITEMAP_MAX = 50_000;
+
+/**
+ * The event pages search engines may index, for the sitemap: listed and
+ * published or completed, the same rule as the page's own robots tag
+ * (event/[slug]/page.tsx). Newest first, so if the cap is ever reached the
+ * oldest drop off. Found through the (listed, starts_at) index; cached for
+ * an hour and cleared with the directory when an event changes.
+ */
+export function sitemapEvents(): Promise<
+	{ slug: string; updatedAt: string }[]
+> {
+	return unstable_cache(
+		() =>
+			asVisitor(async (tx) => {
+				const rows = await tx.$queryRaw<{ slug: string; updated_at: Date }[]>`
+					SELECT e.slug, e.updated_at
+					FROM events e
+					WHERE e.listed
+						AND e.status IN ('published', 'completed')
+					ORDER BY e.starts_at DESC NULLS LAST, e.id
+					LIMIT ${SITEMAP_MAX}
+				`;
+				return rows.map((r) => ({
+					slug: r.slug,
+					updatedAt: r.updated_at.toISOString(),
+				}));
+			}),
+		["sitemap-events"],
+		{ revalidate: 3600, tags: [TAG] },
+	)();
+}
+
+/**
+ * The organization pages search engines may index, for the sitemap: those
+ * listing an event right now, by the same rules as their page (upcoming, or
+ * past in the last PAST_DAYS), so the sitemap and the page's robots tag
+ * agree ([handle]/page.tsx). Cached for an hour, cleared with the directory.
+ */
+export function sitemapOrganizations(): Promise<{ handle: string }[]> {
+	return unstable_cache(
+		() =>
+			asVisitor(
+				(tx) =>
+					tx.$queryRaw<{ handle: string }[]>`
+					SELECT o.handle
+					FROM organizations o
+					WHERE EXISTS (
+						SELECT 1 FROM events e
+						WHERE e.organization_id = o.id
+							AND e.listed
+							AND e.starts_at IS NOT NULL
+							AND (
+								(coalesce(e.ends_at, e.starts_at) >= now() AND e.status = 'published')
+								OR (
+									e.status IN ('published', 'completed')
+									AND (coalesce(e.ends_at, e.starts_at) < now() OR e.status = 'completed')
+									AND coalesce(e.ends_at, e.starts_at)
+										>= now() - make_interval(days => ${PAST_DAYS}::int)
+								)
+							)
+					)
+					ORDER BY o.handle
+					LIMIT ${SITEMAP_MAX}
+				`,
+			),
+		["sitemap-organizations"],
+		{ revalidate: 3600, tags: [TAG] },
+	)();
+}
+
 export type DirectoryTicket = {
 	eventId: string;
 	/** Minor units, as a string: a bigint doesn't survive JSON. */

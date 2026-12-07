@@ -1,5 +1,5 @@
 import { BUSINESS, PAID_TICKET_FEE_TEXT } from "@/lib/business";
-import { SITE_NAME, SITE_ORIGIN } from "@/lib/site";
+import { SITE_NAME, SITE_ORIGIN, siteUrl } from "@/lib/site";
 
 /**
  * Structured data for search engines and AI answer engines (schema.org,
@@ -30,7 +30,7 @@ export const ORGANIZATION: Thing = {
 	"@type": "Organization",
 	"@id": ORG_ID,
 	name: BUSINESS.name,
-	url: `${SITE_ORIGIN}/`,
+	url: siteUrl("/"),
 	logo: `${SITE_ORIGIN}/makemyevent-symbol-467x512.png`,
 	email: BUSINESS.email,
 	telephone: BUSINESS.phone,
@@ -56,7 +56,7 @@ export const WEBSITE: Thing = {
 	"@type": "WebSite",
 	"@id": `${SITE_ORIGIN}/#website`,
 	name: SITE_NAME,
-	url: `${SITE_ORIGIN}/`,
+	url: siteUrl("/"),
 	publisher: { "@id": ORG_ID },
 	inLanguage: "en-IN",
 };
@@ -65,7 +65,7 @@ export const SOFTWARE: Thing = {
 	"@type": "WebApplication",
 	"@id": `${SITE_ORIGIN}/#app`,
 	name: SITE_NAME,
-	url: `${SITE_ORIGIN}/`,
+	url: siteUrl("/"),
 	applicationCategory: "BusinessApplication",
 	applicationSubCategory: "Event registration and ticketing",
 	operatingSystem: "Any (web browser)",
@@ -98,7 +98,7 @@ export function breadcrumbs(trail: { name: string; path: string }[]): Thing {
 			"@type": "ListItem",
 			position: i + 1,
 			name: step.name,
-			item: new URL(step.path, SITE_ORIGIN).href,
+			item: siteUrl(step.path),
 		})),
 	};
 }

@@ -6,7 +6,7 @@ import { LinkKindIcon } from "@/app/dashboard/[event]/edit/link-icons";
 import backdrop from "@/app/dashboard/backdrop.module.css";
 import { Brand } from "@/components/brand";
 import { cashfreeMode } from "@/lib/cashfree";
-import { env } from "@/lib/env";
+import { siteUrl } from "@/lib/site";
 import { posterShape } from "@/lib/poster-shape";
 import {
 	draftFor,
@@ -63,8 +63,7 @@ async function load(
 	return draft ? { event: draft, preview: true } : null;
 }
 
-const pageUrl = (slug: string) =>
-	`${env.appUrl}/event/${encodeURIComponent(slug)}`;
+const pageUrl = (slug: string) => siteUrl(`/event/${encodeURIComponent(slug)}`);
 
 function posterOf(event: PublicEvent) {
 	if (!event.posterPath) return null;
@@ -396,7 +395,7 @@ export default async function EventPage({ params }: Props) {
 													target={
 														link.url.startsWith("https:") ? "_blank" : undefined
 													}
-													rel="noopener noreferrer nofollow"
+													rel="noopener noreferrer nofollow ugc"
 													title={PLATFORMS[link.kind].label}
 												>
 													<LinkKindIcon kind={link.kind} />
