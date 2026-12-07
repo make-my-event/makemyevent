@@ -7,7 +7,7 @@ import { asUser } from "@/lib/db";
 import { requireUser, twoStepFirst } from "@/lib/require-user";
 import { type CurrentUser, getCurrentUser } from "@/lib/supabase/identity";
 import { claimInvites } from "../claim-invites";
-import { opensSection } from "./sections";
+import { FINANCE_SECTION, opensSection } from "./sections";
 
 /**
  * One query for the event, the reader's role on it, and what the sections
@@ -71,17 +71,22 @@ async function queryEvent(slug: string, user: CurrentUser) {
 		// Their role, as every policy sees it: the database's one answer, two
 		// steps and private drafts included. A published event is readable by
 		// anyone, so this, not finding it, says they run it.
-		const [row] = await tx.$queryRaw<{ role: EventRole | null }[]>`
-			SELECT app.team_role(${event.id}::uuid) AS role
+		// And whether they may see its money, which their role alone does not
+		// say (app.finance_access).
+		const [row] = await tx.$queryRaw<
+			{ role: EventRole | null; finance: boolean }[]
+		>`
+			SELECT app.team_role(${event.id}::uuid) AS role,
+			       app.finance_access(${event.id}::uuid) AS finance
 		`;
-		return { event, role: row?.role ?? null };
+		return { event, role: row?.role ?? null, finance: row?.finance ?? false };
 	});
 	if (!found?.role) return null;
-	const { event: rest, role } = found;
+	const { event: rest, role, finance } = found;
 	// viewer: who is reading, for the section's own queries, which must run
 	// as them (never as the host) so their role's limits apply.
 	const viewer: Person = { id: user.id, aal: user.aal };
-	return { ...rest, role, viewer };
+	return { ...rest, role, finance, viewer };
 }
 
 export type ManagedEvent = NonNullable<Awaited<ReturnType<typeof queryEvent>>>;
@@ -121,7 +126,12 @@ export async function loadManagedEvent(
 	const here = `/dashboard/${encodeURIComponent(slug)}/${section}`;
 	const user = await requireUser(here, "team");
 	const event = await resolveEvent(slug, user);
-	if (!event || !opensSection(event.role, section)) notFound();
+	if (
+		!event ||
+		!opensSection(event.role, section) ||
+		(section === FINANCE_SECTION && !event.finance)
+	)
+		notFound();
 	// Only the owner of a private draft gets here without the second step:
 	// where they would bring someone in, they are sent to set it up.
 	return { ...event, twoStepHref: twoStepFirst(user, here) };

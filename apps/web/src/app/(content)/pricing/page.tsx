@@ -102,8 +102,8 @@ export default function PricingPage() {
 							</li>
 							<li>
 								<Tick />
-								Ticket revenue split and settled directly to your verified bank
-								account
+								Your balance paid out to your bank account or UPI after the
+								event
 							</li>
 							<li>
 								<Tick />
@@ -122,11 +122,12 @@ export default function PricingPage() {
 						<h2>How payouts work</h2>
 						<p>
 							Attendees pay through Cashfree Payments, an RBI-authorised payment
-							aggregator. Each payment is split automatically with Cashfree Easy
-							Split: the platform fee is kept, and the rest of the ticket
-							revenue is settled directly to the bank account of the Event
-							Organiser, once Cashfree has verified them. MakeMyEvent never
-							holds the organiser&rsquo;s share.
+							aggregator. MakeMyEvent receives the payment and keeps the
+							platform fee. The rest is the organiser&rsquo;s balance, shown on
+							the event&rsquo;s Finance page. From 24 hours after the event ends
+							(3 days for a first payout), the organiser asks for a withdrawal,
+							and we send the whole balance to their bank account or UPI ID with
+							the bank reference.
 						</p>
 
 						<h2>An example</h2>

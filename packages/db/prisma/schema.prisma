@@ -46,22 +46,29 @@ model User {
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz
 
-  hostedEvents  Event[]
-  registrations Registration[]
-  memberships   EventMember[]    @relation("member")
-  invitations   EventMember[]    @relation("inviter")
-  orgMemberships OrganizationMember[] @relation("orgMember")
-  orgInvitations OrganizationMember[] @relation("orgInviter")
-  invitedGuests Registration[]   @relation("invitedGuests")
-  checkIns      CheckIn[]        @relation("checkIns")
-  checkOuts     CheckIn[]        @relation("checkOuts")
-  blocked       BlockedContact[] @relation("blockedContacts")
-  auditActions  AuditLog[]       @relation("auditActions")
-  recoveryCodes RecoveryCode[]
-  twoStepTries  TwoStepTries?
-  ticketDesigns TicketDesign[]   @relation("ticketDesigns")
-  orders        Order[]
-  organizations Organization[]
+  hostedEvents       Event[]
+  registrations      Registration[]
+  memberships        EventMember[]        @relation("member")
+  invitations        EventMember[]        @relation("inviter")
+  orgMemberships     OrganizationMember[] @relation("orgMember")
+  orgInvitations     OrganizationMember[] @relation("orgInviter")
+  invitedGuests      Registration[]       @relation("invitedGuests")
+  checkIns           CheckIn[]            @relation("checkIns")
+  checkOuts          CheckIn[]            @relation("checkOuts")
+  blocked            BlockedContact[]     @relation("blockedContacts")
+  auditActions       AuditLog[]           @relation("auditActions")
+  recoveryCodes      RecoveryCode[]
+  twoStepTries       TwoStepTries?
+  ticketDesigns      TicketDesign[]       @relation("ticketDesigns")
+  orders             Order[]
+  payoutDetails      PayoutDetails?       @relation("payoutDetailsOwner")
+  payoutEdits        PayoutDetails[]      @relation("payoutDetailsEditor")
+  billingDetails     BillingDetails?      @relation("billingDetailsOwner")
+  billingEdits       BillingDetails[]     @relation("billingDetailsEditor")
+  withdrawalsAsked   Withdrawal[]         @relation("withdrawalRequester")
+  withdrawalsDecided Withdrawal[]         @relation("withdrawalDecider")
+  platformAdmin      PlatformAdmin?
+  organizations      Organization[]
 
   @@map("users")
 }
@@ -94,12 +101,14 @@ model Organization {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz
 
-  owner    User           @relation(fields: [ownerUserId], references: [id], onDelete: Restrict)
-  parent   Organization?  @relation("parent", fields: [parentId], references: [id], onDelete: SetNull)
-  children Organization[] @relation("parent")
-  events   Event[]
-  links    OrganizationLink[]
-  members  OrganizationMember[]
+  owner          User                 @relation(fields: [ownerUserId], references: [id], onDelete: Restrict)
+  parent         Organization?        @relation("parent", fields: [parentId], references: [id], onDelete: SetNull)
+  children       Organization[]       @relation("parent")
+  events         Event[]
+  links          OrganizationLink[]
+  members        OrganizationMember[]
+  payoutDetails  PayoutDetails?
+  billingDetails BillingDetails?
 
   @@index([ownerUserId])
   @@index([parentId])
@@ -240,17 +249,20 @@ model Event {
   ticketsFirst     Boolean       @default(false) @map("tickets_first")
   checkoutEnabled  Boolean       @default(false) @map("checkout_enabled")
 
-  links         EventLink[]
-  days          EventDay[]
-  ticketTypes   TicketType[]
-  registrations Registration[]
-  members       EventMember[]
-  doors         EventDoor[]
-  formFields    FormField[]
-  blocked       BlockedContact[]
-  auditLog      AuditLog[]
-  addresses     EventAddress[]
-  orders        Order[]
+  links          EventLink[]
+  days           EventDay[]
+  ticketTypes    TicketType[]
+  registrations  Registration[]
+  members        EventMember[]
+  doors          EventDoor[]
+  formFields     FormField[]
+  blocked        BlockedContact[]
+  auditLog       AuditLog[]
+  addresses      EventAddress[]
+  orders         Order[]
+  withdrawals    Withdrawal[]
+  payoutDetails  PayoutDetails?
+  billingDetails BillingDetails?
 
   @@index([hostUserId, startsAt])
   @@index([organizationId, startsAt])
@@ -807,17 +819,126 @@ model PaymentEvent {
 // writes rows that sum to zero: cashfree_receivable, gateway_fee,
 // platform_fee and organizer_payable.
 model LedgerEntry {
-  id          BigInt   @id @default(autoincrement())
-  orderId     String   @map("order_id") @db.Uuid
-  eventId     String   @map("event_id") @db.Uuid
-  account     String
-  amountMinor BigInt   @map("amount_minor")
-  currency    String
-  at          DateTime @default(now()) @db.Timestamptz
+  id           BigInt   @id @default(autoincrement())
+  // An order's money, or a withdrawal's: exactly one (20261214090000_withdrawals).
+  orderId      String?  @map("order_id") @db.Uuid
+  withdrawalId String?  @map("withdrawal_id") @db.Uuid
+  eventId      String   @map("event_id") @db.Uuid
+  account      String
+  amountMinor  BigInt   @map("amount_minor")
+  currency     String
+  at           DateTime @default(now()) @db.Timestamptz
 
-  order Order @relation(fields: [orderId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "ledger_entries_order_fkey")
+  order      Order?      @relation(fields: [orderId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "ledger_entries_order_fkey")
+  withdrawal Withdrawal? @relation(fields: [withdrawalId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "ledger_entries_withdrawal_fkey")
 
   @@index([orderId])
+  @@index([withdrawalId])
   @@index([eventId, at])
   @@map("ledger_entries")
+}
+
+// Who may mark a withdrawal paid or rejected: MakeMyEvent's own people,
+// added by hand (20261214090000_withdrawals). No role reads it.
+model PlatformAdmin {
+  userId    String   @id @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "platform_admins_user_fkey")
+
+  @@map("platform_admins")
+}
+
+// Where a workspace's money goes by default: an organization's, or a
+// person's for the events they host themselves. The *_secret columns hold
+// ciphertext the app encrypted (lib/payout-crypto.ts) and only a platform
+// admin's reveal returns.
+model PayoutDetails {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId         String?  @unique(map: "payout_details_organization_id_key") @map("organization_id") @db.Uuid
+  userId                 String?  @unique(map: "payout_details_user_id_key") @map("user_id") @db.Uuid
+  eventId                String?  @unique(map: "payout_details_event_id_key") @map("event_id") @db.Uuid
+  // bank or upi
+  method                 String
+  holderName             String   @map("holder_name")
+  ifsc                   String?
+  destinationHint        String   @map("destination_hint")
+  destinationSecret      String   @map("destination_secret")
+  destinationFingerprint String   @map("destination_fingerprint")
+  updatedBy              String?  @map("updated_by") @db.Uuid
+  createdAt              DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt              DateTime @default(now()) @map("updated_at") @db.Timestamptz
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "payout_details_organization_fkey")
+  user         User?         @relation("payoutDetailsOwner", fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "payout_details_user_fkey")
+  event        Event?        @relation(fields: [eventId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "payout_details_event_fkey")
+  editor       User?         @relation("payoutDetailsEditor", fields: [updatedBy], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "payout_details_updated_by_fkey")
+
+  @@map("payout_details")
+}
+
+// Who MakeMyEvent's fee invoices go to, and the PAN withdrawals are recorded
+// against: an organization's or host's default, or one event's own.
+model BillingDetails {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String?  @unique(map: "billing_details_organization_id_key") @map("organization_id") @db.Uuid
+  userId         String?  @unique(map: "billing_details_user_id_key") @map("user_id") @db.Uuid
+  eventId        String?  @unique(map: "billing_details_event_id_key") @map("event_id") @db.Uuid
+  legalName      String   @map("legal_name")
+  addressLine1   String   @map("address_line1")
+  addressLine2   String?  @map("address_line2")
+  city           String
+  stateCode      String   @map("state_code")
+  postcode       String
+  gstin          String?
+  panHint        String   @map("pan_hint")
+  panSecret      String   @map("pan_secret")
+  billingEmail   String   @map("billing_email")
+  updatedBy      String?  @map("updated_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime @default(now()) @map("updated_at") @db.Timestamptz
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "billing_details_organization_fkey")
+  user         User?         @relation("billingDetailsOwner", fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "billing_details_user_fkey")
+  event        Event?        @relation(fields: [eventId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "billing_details_event_fkey")
+  editor       User?         @relation("billingDetailsEditor", fields: [updatedBy], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "billing_details_updated_by_fkey")
+
+  @@map("billing_details")
+}
+
+// A request to withdraw an event's balance, and where it was sent. Written
+// only through app.request_withdrawal and its siblings.
+model Withdrawal {
+  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventId                String    @map("event_id") @db.Uuid
+  requestedBy            String?   @map("requested_by") @db.Uuid
+  idempotencyKey         String    @unique(map: "withdrawals_idempotency_key_key") @map("idempotency_key")
+  amountMinor            BigInt    @map("amount_minor")
+  currency               String
+  method                 String
+  holderName             String    @map("holder_name")
+  ifsc                   String?
+  destinationHint        String    @map("destination_hint")
+  destinationSecret      String    @map("destination_secret")
+  destinationFingerprint String    @map("destination_fingerprint")
+  panHint                String    @map("pan_hint")
+  panSecret              String    @map("pan_secret")
+  newDestination         Boolean   @map("new_destination")
+  heldUntil              DateTime? @map("held_until") @db.Timestamptz
+  // requested, paid, rejected or cancelled
+  status                 String    @default("requested")
+  utr                    String?
+  reason                 String?
+  decidedBy              String?   @map("decided_by") @db.Uuid
+  decidedAt              DateTime? @map("decided_at") @db.Timestamptz
+  createdAt              DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt              DateTime  @default(now()) @map("updated_at") @db.Timestamptz
+
+  event     Event         @relation(fields: [eventId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "withdrawals_event_fkey")
+  requester User?         @relation("withdrawalRequester", fields: [requestedBy], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "withdrawals_requested_by_fkey")
+  decider   User?         @relation("withdrawalDecider", fields: [decidedBy], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "withdrawals_decided_by_fkey")
+  ledger    LedgerEntry[]
+
+  @@index([eventId, createdAt(sort: Desc)])
+  @@map("withdrawals")
 }

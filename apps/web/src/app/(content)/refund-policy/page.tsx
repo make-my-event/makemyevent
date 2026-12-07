@@ -20,7 +20,7 @@ export default function RefundPolicyPage() {
 					<p className={styles.lede}>
 						When you get your money back, how long it takes, and who to ask.
 					</p>
-					<p className={styles.updated}>Last updated 28 November 2026</p>
+					<p className={styles.updated}>Last updated 7 December 2026</p>
 
 					<div className={styles.body}>
 						<h2>How MakeMyEvent works</h2>
@@ -29,8 +29,9 @@ export default function RefundPolicyPage() {
 							registration platform. Events listed on it are organised by
 							independent third-party Event Organisers. When you buy a ticket,
 							the payment is collected through our payment partner, Cashfree
-							Payments, and the ticket proceeds are settled to the Event
-							Organiser. This policy sets out when a ticket is refunded and how.
+							Payments, received by MakeMyEvent, and paid out to the Event
+							Organiser after the event. This policy sets out when a ticket is
+							refunded and how.
 						</p>
 
 						<h2>Event cancellation or postponement</h2>

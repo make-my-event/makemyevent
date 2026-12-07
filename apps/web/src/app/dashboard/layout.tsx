@@ -4,6 +4,7 @@ import FormBuilderLoading from "./[event]/form-builder/loading";
 import GuestsLoading from "./[event]/guests/loading";
 import ScanLoading from "./[event]/scan-qr/loading";
 import TicketsLoading from "./[event]/tickets/loading";
+import FinanceLoading from "./[event]/finance/loading";
 import { EventHeaderSkeleton } from "./[event]/event-header";
 import SectionLoading from "./[event]/[section]/loading";
 import OverviewLoading from "./[event]/overview/loading";
@@ -42,6 +43,7 @@ export default function DashboardLayout({
 				formBuilder: <FormBuilderLoading />,
 				guests: <GuestsLoading />,
 				tickets: <TicketsLoading />,
+				finance: <FinanceLoading />,
 				scan: <ScanLoading />,
 				section: <SectionLoading />,
 			}}

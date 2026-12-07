@@ -168,6 +168,12 @@ jobs:
       - name: An invited guest on a paid ticket says how they paid
         run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/offline-payment.sql
 
+      - name: An event's money is seen only by those with finance access
+        run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/finance.sql
+
+      - name: Withdrawals follow every rule, and only a platform admin pays one
+        run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/withdrawals.sql
+
       - name: Group booking takes every place together, within limits
         run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/group-booking.sql
 
