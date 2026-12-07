@@ -1,5 +1,5 @@
 import type { Tx } from "@makemyevent/db";
-import { organizedHref, type Workspace } from "./types";
+import { organizedHref, PERSONAL_HREF, type Workspace } from "./types";
 
 /**
  * The person's display name, from the session the server has verified: the
@@ -28,7 +28,7 @@ export function workspacesFor(user: Parameters<typeof displayNameOf>[0]) {
 		{
 			id: "me",
 			name: displayNameOf(user),
-			href: "/dashboard",
+			href: PERSONAL_HREF,
 			personal: true,
 		},
 	] as const satisfies readonly Workspace[];

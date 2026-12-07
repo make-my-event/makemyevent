@@ -10,6 +10,8 @@ import { fileURLToPath } from "node:url";
  * A new one without either fails this test.
  */
 const NO_LIMIT: Record<string, string> = {
+	"app/admin/withdrawals/actions.ts payWithdrawal": "asks in decide()",
+	"app/admin/withdrawals/actions.ts rejectWithdrawal": "asks in decide()",
 	"app/auth/signout/route.ts POST": "ends the caller's own session",
 	"app/dashboard/[event]/guests/actions.ts getGuest": "a read",
 	"app/dashboard/[event]/guests/guest-writes.ts guestFormValues": "a read",

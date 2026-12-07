@@ -27,7 +27,7 @@ export default function AboutPage() {
 							To make running an event, free or paid, as simple for a community
 							organiser as it is for a large conference: a clear page, honest
 							pricing, a ticket every attendee can trust, and money that reaches
-							the organiser directly.
+							the organiser soon after the event.
 						</p>
 
 						<h2>Why it exists</h2>

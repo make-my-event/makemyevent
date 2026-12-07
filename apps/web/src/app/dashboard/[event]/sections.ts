@@ -19,6 +19,13 @@ export function opensSection(role: EventRole, section: string): boolean {
 }
 
 /**
+ * Finance is not opened by a role alone: an organization's organizers reach
+ * every event of it, but not its money. The database answers who may
+ * (app.finance_access); this only says the section is that one.
+ */
+export const FINANCE_SECTION = "finance";
+
+/**
  * Every section's name, by its address segment. The sidebar draws them; a
  * section without a page of its own yet shows a placeholder under its name.
  */
@@ -33,5 +40,6 @@ export const SECTION_LABELS: Readonly<Record<string, string>> = {
 	"post-event": "Post Event",
 	schedule: "Schedule",
 	tickets: "Tickets",
+	finance: "Finance",
 	partners: "Partners & Sponsors",
 };

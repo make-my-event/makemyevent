@@ -45,6 +45,12 @@ export type HostWorkspace = {
 	href: string;
 };
 
+/**
+ * Personal, said outright: ?host=me forgets the workspace /dashboard would
+ * otherwise go back to (workspace-cookie.ts), then shows a plain /dashboard.
+ */
+export const PERSONAL_HREF = "/dashboard?host=me";
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** An organization's slug, as packages/core's handle rules allow. */
 const HANDLE = /^[a-z0-9]+(-[a-z0-9]+)*$/;

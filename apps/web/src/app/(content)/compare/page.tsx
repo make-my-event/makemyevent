@@ -7,7 +7,8 @@ import { COMPARE_SECTION } from "./section";
 
 export const metadata = publicPageMetadata({
 	path: "/compare",
-	title: "MakeMyEvent alternatives and comparisons",
+	// Absolute: the template would add "— MakeMyEvent" a second time.
+	title: { absolute: "MakeMyEvent alternatives and comparisons" },
 	description:
 		"MakeMyEvent, Google Forms + UPI, Eventbrite and Luma side by side for events in India: fees in rupees, UPI payments, QR passes and check-in.",
 });

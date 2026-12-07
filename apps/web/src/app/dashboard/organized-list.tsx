@@ -8,6 +8,7 @@ import {
 	EVENT_PHASES,
 	type EventPhase,
 	type OrganizedEvent,
+	PERSONAL_HREF,
 	PHASE_LABELS,
 	organizedHref,
 } from "./types";
@@ -45,7 +46,7 @@ export function OrganizedList({
 			<EmptyState
 				title="No events here"
 				body="You aren't on the team of any of this person's events any more. Events you are invited to show up here."
-				action={{ label: "Go to Personal", href: organizedHref("", null) }}
+				action={{ label: "Go to Personal", href: PERSONAL_HREF }}
 			/>
 		);
 	}

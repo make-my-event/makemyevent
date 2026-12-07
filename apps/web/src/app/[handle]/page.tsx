@@ -9,7 +9,8 @@ import backdrop from "@/app/dashboard/backdrop.module.css";
 import { PinIcon } from "@/components/icons";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { env } from "@/lib/env";
+import { siteUrl } from "@/lib/site";
+import { organizationEvents } from "@/lib/event-directory";
 import { monogram } from "@/lib/initials";
 import { type PublicOrg, publicOrganization } from "@/lib/public-org";
 import { imageUrl } from "@/lib/storage";
@@ -47,9 +48,26 @@ async function load(raw: string): Promise<PublicOrg | null> {
 	return publicOrganization(handle);
 }
 
-const pageUrl = (handle: string) => `${env.appUrl}/${handle}`;
+const pageUrl = (handle: string) => siteUrl(`/${handle}`);
 const logoOf = (org: PublicOrg) =>
 	org.logoPath ? imageUrl(`${org.logoPath}-256.webp`) : null;
+
+/**
+ * Search engines index an organization's page only while it lists events:
+ * the same two reads the page itself shows (cached, so this adds no query).
+ * A page with nothing on it but a name is thin, and anyone can make one, so
+ * it stays out, as Google advises for pages from accounts with no record yet
+ * (Search Central, "Prevent user-generated spam", updated 2026-10-26) and as
+ * Meetup does for its group pages. Links on it are still followed, so its
+ * events are found.
+ */
+async function hasListedEvents(organizationId: string): Promise<boolean> {
+	const [upcoming, past] = await Promise.all([
+		organizationEvents(organizationId, "upcoming"),
+		organizationEvents(organizationId, "past"),
+	]);
+	return upcoming.total + past.total > 0;
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const org = await load((await params).handle);
@@ -60,7 +78,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 		title: org.name,
 		description,
 		alternates: { canonical: pageUrl(org.handle) },
-		robots: { index: false, follow: false },
+		robots: (await hasListedEvents(org.id))
+			? { index: true, follow: true }
+			: { index: false, follow: true },
 		openGraph: {
 			type: "website",
 			title: org.name,
@@ -129,7 +149,7 @@ export default async function OrganizationPage({ params }: Props) {
 											target={
 												link.url.startsWith("https:") ? "_blank" : undefined
 											}
-											rel="noopener noreferrer nofollow"
+											rel="noopener noreferrer nofollow ugc"
 											title={PLATFORMS[link.kind].label}
 										>
 											<LinkKindIcon kind={link.kind} />

@@ -12,11 +12,12 @@ import {
 import type { EventRole } from "@makemyevent/core";
 import { placeOf, usePendingNav } from "../pending-nav-context";
 import styles from "./event-shell.module.css";
-import { opensSection, SECTION_LABELS } from "./sections";
+import { FINANCE_SECTION, opensSection, SECTION_LABELS } from "./sections";
 import { SIDEBAR_COOKIE } from "./sidebar-cookie";
 import {
 	CfpIcon,
 	EventPageIcon,
+	FinanceIcon,
 	FormIcon,
 	GuestsIcon,
 	OverviewIcon,
@@ -61,6 +62,11 @@ const SECTIONS = [
 		segment: "tickets",
 		label: SECTION_LABELS.tickets ?? "",
 		Icon: TicketsIcon,
+	},
+	{
+		segment: "finance",
+		label: SECTION_LABELS.finance ?? "",
+		Icon: FinanceIcon,
 	},
 	{ segment: "rsvp", label: SECTION_LABELS.rsvp ?? "", Icon: RsvpIcon },
 	{ segment: "cfp", label: SECTION_LABELS.cfp ?? "", Icon: CfpIcon },
@@ -108,11 +114,14 @@ export function EventSidebar({
 	eventSlug,
 	defaultExpanded,
 	role,
+	finance,
 }: {
 	eventSlug: string;
 	defaultExpanded: boolean;
 	/** The reader's role; only the sections it opens are listed. Every section until it is known. */
 	role?: EventRole | undefined;
+	/** Whether they may see the event's money; Finance is listed until it is known. */
+	finance?: boolean | undefined;
 }) {
 	const navId = useId();
 	const segment = useSelectedLayoutSegment();
@@ -174,7 +183,9 @@ export function EventSidebar({
 
 	const base = `/dashboard/${encodeURIComponent(eventSlug)}`;
 	const sections = SECTIONS.filter(
-		({ segment: path }) => !role || opensSection(role, path),
+		({ segment: path }) =>
+			(!role || opensSection(role, path)) &&
+			(path !== FINANCE_SECTION || finance !== false),
 	);
 
 	// Phones: keep the open section's chip in view, centred, whenever it

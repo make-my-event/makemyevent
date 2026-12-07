@@ -22,6 +22,20 @@ export const SITE_NAME = "MakeMyEvent";
  */
 export const isProductionSite = new URL(env.appUrl).origin === SITE_ORIGIN;
 
+/**
+ * A public page's full address, always on SITE_ORIGIN, whichever deployment
+ * renders it. Canonicals, share cards, structured data and the sitemap all
+ * build addresses here, so a page has one spelling everywhere. The home
+ * page is "https://www.makemyevent.org", no slash: Next.js writes its
+ * canonical that way whatever it is given, so everything else matches it.
+ */
+export function siteUrl(path: string): string {
+	const url = new URL(path, SITE_ORIGIN);
+	return url.pathname === "/" && !url.search && !url.hash
+		? url.origin
+		: url.href;
+}
+
 /** Pages that are public and worth finding in search, for the sitemap. */
 export const PUBLIC_PATHS = [
 	"/",
@@ -72,11 +86,11 @@ export function publicPageMetadata({
 	return {
 		title,
 		description,
-		alternates: { canonical: path },
+		alternates: { canonical: siteUrl(path) },
 		openGraph: {
 			type: "website",
 			siteName: SITE_NAME,
-			url: path,
+			url: siteUrl(path),
 			title: shareTitle,
 			description,
 			images: [{ ...SOCIAL_CARD, type: "image/png" }],

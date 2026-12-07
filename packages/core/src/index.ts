@@ -19,3 +19,6 @@ export * from "./directory";
 export * from "./offline-payment";
 export * from "./team-booking";
 export * from "./organizations";
+export * from "./finance";
+export * from "./billing";
+export * from "./payouts";

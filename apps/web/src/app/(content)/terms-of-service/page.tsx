@@ -20,7 +20,7 @@ export default function TermsPage() {
 					<p className={styles.lede}>
 						What you can expect from MakeMyEvent, and what we expect from you.
 					</p>
-					<p className={styles.updated}>Last updated 28 November 2026</p>
+					<p className={styles.updated}>Last updated 7 December 2026</p>
 
 					<div className={styles.body}>
 						<h2>Who we are</h2>
@@ -93,25 +93,33 @@ export default function TermsPage() {
 							</li>
 						</ul>
 
-						<h3>Payouts and split settlement</h3>
+						<h3>Payouts</h3>
 						<ul>
 							<li>
-								To sell paid tickets you complete verification with our payment
-								partner, Cashfree Payments, including your identity and the bank
-								account payouts go to. Paid tickets can be sold only once you
-								are verified.
+								To sell paid tickets you first save your payout details: a bank
+								account or UPI ID in the account holder&rsquo;s name, and your
+								billing details, including PAN. We check that the name matches
+								before we pay anything.
 							</li>
 							<li>
-								Attendees pay through Cashfree. Each payment is split: our
-								platform fee of {PAID_TICKET_FEE_TEXT} per paid ticket, which
-								includes payment gateway charges, is kept, and the rest of the
-								ticket revenue is settled directly to your verified bank account
-								through Cashfree Easy Split. We do not hold your share.
+								Attendees pay through our payment partner, Cashfree Payments,
+								and the payment is received by MakeMyEvent. We keep our platform
+								fee of {PAID_TICKET_FEE_TEXT} per paid ticket, which includes
+								payment gateway charges. The rest is your balance, shown on your
+								event&rsquo;s Finance page.
 							</li>
 							<li>
-								Settlement follows Cashfree&rsquo;s settlement cycle. We may
-								hold a settlement while a payment is disputed, while a refund is
-								owed, or while we review an event under these terms.
+								You can ask to withdraw your balance from 24 hours after your
+								event ends, or 3 days after it ends for your first payout. A
+								withdrawal takes the whole balance and goes to the payout
+								details shown for the event. We send it by bank transfer or UPI
+								and give you the bank reference (UTR).
+							</li>
+							<li>
+								We may hold a withdrawal while a payment is disputed, while a
+								refund is owed, or while we review an event under these terms.
+								If we turn a withdrawal down, we tell you why, and the balance
+								stays yours.
 							</li>
 							<li>
 								Applicable taxes, if any, are charged as the law requires. You
@@ -128,9 +136,9 @@ export default function TermsPage() {
 								<Link href="/refund-policy">
 									Refund &amp; Cancellation Policy
 								</Link>
-								. You bear that cost. Where it has already been settled to you,
-								we may recover it from your future settlements or ask you to
-								repay it.
+								. You bear that cost. Where it has already been paid out to you,
+								we may recover it from your future payouts or ask you to repay
+								it.
 							</li>
 							<li>
 								Your own cancellation policy for attendees must be stated on the
