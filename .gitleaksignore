@@ -1,0 +1,6 @@
+# Findings checked by hand and known not to be secrets. One per line, as
+# gitleaks prints them: commit:file:rule:line.
+
+# The NestJS starter README's CircleCI badge link, a public token of the
+# NestJS project, not ours. The file was replaced long ago.
+5bd426d4abdba31dd6bd1a23dcfe4c5b1e1a3333:apps/api/README.md:generic-api-key:5
