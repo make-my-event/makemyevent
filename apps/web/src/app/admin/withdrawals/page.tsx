@@ -5,7 +5,13 @@ import { notFound } from "next/navigation";
 import styles from "@/app/dashboard/payouts/payouts.module.css";
 import { asUser } from "@/lib/db";
 import { requireUser } from "@/lib/require-user";
-import { payWithdrawal, rejectWithdrawal, revealWithdrawal } from "./actions";
+import {
+	payWithdrawal,
+	payWithdrawalBatch,
+	rejectWithdrawal,
+	rejectWithdrawalBatch,
+	revealWithdrawal,
+} from "./actions";
 import { DecideWithdrawal } from "./decide";
 import admin from "./admin.module.css";
 
@@ -35,6 +41,7 @@ type Row = {
 	reason: string | null;
 	created_at: Date;
 	decided_at: Date | null;
+	batch_id: string | null;
 };
 
 const when = new Intl.DateTimeFormat("en-IN", {
@@ -48,6 +55,42 @@ const STATUS: Record<string, string> = {
 	rejected: "Not sent",
 	cancelled: "Cancelled by the organizer",
 };
+
+/** Where a request goes, as one transfer needs it the same for all. */
+function destinationOf(r: Row): string {
+	return [r.method, r.destination_hint, r.ifsc, r.holder_name, r.pan_hint].join(
+		"|",
+	);
+}
+
+/**
+ * The requests to send, as transfers: a press's batch is one, with one
+ * reference, when everything in it goes to the same place; otherwise (an
+ * event with details of its own) each request is its own.
+ */
+function transfers(open: readonly Row[]): Row[][] {
+	const batches = new Map<string, Row[]>();
+	const out: Row[][] = [];
+	for (const r of open) {
+		if (!r.batch_id) {
+			out.push([r]);
+			continue;
+		}
+		const list = batches.get(r.batch_id);
+		if (list) list.push(r);
+		else {
+			const fresh = [r];
+			batches.set(r.batch_id, fresh);
+			out.push(fresh);
+		}
+	}
+	return out.flatMap((group) =>
+		group.length > 1 &&
+		group.every((r) => destinationOf(r) === destinationOf(group[0] as Row))
+			? [group]
+			: group.map((r) => [r]),
+	);
+}
 
 /**
  * MakeMyEvent's side of withdrawals: what organizers asked for, oldest
@@ -83,25 +126,51 @@ export default async function AdminWithdrawalsPage() {
 					<p className={styles.empty}>Nothing to send.</p>
 				) : (
 					<ul className={admin.list}>
-						{open.map((r) => {
-							const held =
-								r.held_until !== null && r.held_until.getTime() > now;
+						{transfers(open).map((group) => {
+							const r = group[0] as Row;
+							const batch = group.length > 1 ? r.batch_id : null;
+							const amount = group.reduce((n, w) => n + w.amount_minor, 0n);
+							const held = group.some(
+								(w) => w.held_until !== null && w.held_until.getTime() > now,
+							);
+							const heldUntil = group
+								.map((w) => w.held_until)
+								.filter((at): at is Date => at !== null)
+								.sort((a, b) => b.getTime() - a.getTime())[0];
 							const target = { id: r.id, slug: r.event_slug };
 							return (
-								<li key={r.id} className={admin.item}>
+								<li key={batch ?? r.id} className={admin.item}>
 									<div className={admin.itemHead}>
-										<p className={admin.amount}>
-											{formatRupees(r.amount_minor)}
-										</p>
+										<p className={admin.amount}>{formatRupees(amount)}</p>
 										<p className={admin.event}>
-											<Link
-												href={`/dashboard/${encodeURIComponent(r.event_slug)}/finance`}
-											>
-												{r.event_title}
-											</Link>
+											{batch ? (
+												`${group.length} events in one press`
+											) : (
+												<Link
+													href={`/dashboard/${encodeURIComponent(r.event_slug)}/finance`}
+												>
+													{r.event_title}
+												</Link>
+											)}
 											{r.organization_name ? ` · ${r.organization_name}` : ""}
 										</p>
 									</div>
+									{batch ? (
+										<ul className={admin.members}>
+											{group.map((w) => (
+												<li key={w.id}>
+													<Link
+														href={`/dashboard/${encodeURIComponent(w.event_slug)}/finance`}
+													>
+														{w.event_title}
+													</Link>
+													<span className={styles.mono}>
+														{formatRupees(w.amount_minor)}
+													</span>
+												</li>
+											))}
+										</ul>
+									) : null}
 									<dl className={styles.details}>
 										<dt>To</dt>
 										<dd>
@@ -124,9 +193,9 @@ export default async function AdminWithdrawalsPage() {
 										</dd>
 										<dt>Destination</dt>
 										<dd>
-											{r.new_destination
-												? held && r.held_until
-													? `New: held until ${when.format(r.held_until)}`
+											{group.some((w) => w.new_destination)
+												? held && heldUntil
+													? `New: held until ${when.format(heldUntil)}`
 													: "New: hold ended"
 												: "Their saved payout details"}
 										</dd>
@@ -134,8 +203,16 @@ export default async function AdminWithdrawalsPage() {
 									<DecideWithdrawal
 										held={held}
 										reveal={revealWithdrawal.bind(null, r.id)}
-										pay={payWithdrawal.bind(null, target)}
-										reject={rejectWithdrawal.bind(null, target)}
+										pay={
+											batch
+												? payWithdrawalBatch.bind(null, batch)
+												: payWithdrawal.bind(null, target)
+										}
+										reject={
+											batch
+												? rejectWithdrawalBatch.bind(null, batch)
+												: rejectWithdrawal.bind(null, target)
+										}
 									/>
 								</li>
 							);

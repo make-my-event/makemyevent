@@ -68,7 +68,7 @@ export default async function FinancePage({ params, searchParams }: Props) {
 		typeof query.before === "string" ? query.before : undefined,
 	);
 
-	const { sums, recorded, rows, payouts, timing, saved, billing, org } =
+	const { sums, recorded, rows, payouts, timing, saved, billing, org, batch } =
 		await asUser(event.viewer, async (tx) => {
 			const sums = await ticketSums(tx, event.id);
 			const recorded = await recordedSums(tx, event.id);
@@ -119,8 +119,17 @@ export default async function FinancePage({ params, searchParams }: Props) {
 						FROM app.event_billing_hint(${event.id}::uuid)`;
 			const org = await tx.event.findUnique({
 				where: { id: event.id },
-				select: { organization: { select: { name: true } } },
+				select: { organization: { select: { name: true, handle: true } } },
 			});
+			// The press this event's waiting request was part of, if it was
+			// asked for on the organization's page: as much of it as this
+			// person may see.
+			const [batch] = await tx.$queryRaw<{ events: number; amount: bigint }[]>`
+						SELECT count(*)::int AS events, sum(w.amount_minor)::bigint AS amount
+						FROM withdrawals w
+						WHERE w.status = 'requested' AND w.batch_id = (
+							SELECT batch_id FROM withdrawals
+							WHERE event_id = ${event.id}::uuid AND status = 'requested')`;
 			return {
 				sums,
 				recorded,
@@ -130,6 +139,7 @@ export default async function FinancePage({ params, searchParams }: Props) {
 				saved,
 				billing,
 				org: org?.organization ?? null,
+				batch: batch && batch.events > 0 ? batch : null,
 			};
 		});
 
@@ -233,12 +243,28 @@ export default async function FinancePage({ params, searchParams }: Props) {
 								{waiting.heldUntil && waiting.heldUntil.getTime() > Date.now()
 									? `A new destination: held until ${exactTime(waiting.heldUntil, event.timeZone)}, then we send it.`
 									: "We email you once it's sent."}
+								{batch && org ? (
+									<>
+										{" "}
+										{batch.events > 1
+											? `Part of a ${formatRupees(batch.amount)} withdrawal for ${batch.events} events, asked for on `
+											: "Asked for on "}
+										<Link
+											className={styles.inlineLink}
+											href={`/dashboard/organizations/${encodeURIComponent(org.handle)}/finance`}
+										>
+											{org.name}'s Finance page
+										</Link>
+										.
+									</>
+								) : null}
 							</p>
 							<CancelWithdrawal
 								action={cancelWithdrawal.bind(null, {
 									slug,
 									withdrawalId: waiting.id,
 								})}
+								{...cancelWords(waiting.amountMinor, batch, org)}
 							/>
 						</div>
 					) : canWithdraw && destination && billing ? (
@@ -426,6 +452,45 @@ function Tile({
 			<dd className={styles.tileNote}>{note}</dd>
 		</div>
 	);
+}
+
+/**
+ * The cancel popup's words. A request that was part of a press on the
+ * organization's page says that only this event comes out of it.
+ */
+function cancelWords(
+	amount: bigint,
+	batch: { events: number; amount: bigint } | null,
+	org: { name: string; handle: string } | null,
+): { title: string; body: React.ReactNode; confirmLabel: string } {
+	const sum = formatRupees(amount);
+	if (!batch || !org)
+		return {
+			title: `Cancel the ${sum} withdrawal?`,
+			body: "Nothing is sent. The money stays yours and is ready to withdraw again.",
+			confirmLabel: `Cancel ${sum} withdrawal`,
+		};
+	const others = batch.events - 1;
+	return {
+		title: "Cancel this event's withdrawal?",
+		body: (
+			<>
+				{sum} from this event comes out of it.{" "}
+				{others > 0
+					? `The other ${others} ${others === 1 ? "event" : "events"} (${formatRupees(batch.amount - amount)}) ${others === 1 ? "is" : "are"} still sent. `
+					: "Anything else asked for with it is still sent. "}
+				To cancel all of it, use{" "}
+				<Link
+					className={styles.inlineLink}
+					href={`/dashboard/organizations/${encodeURIComponent(org.handle)}/finance`}
+				>
+					{org.name}'s Finance page
+				</Link>
+				.
+			</>
+		),
+		confirmLabel: `Cancel ${sum} for this event`,
+	};
 }
 
 /** Why the organizer can't withdraw yet, in words. */
