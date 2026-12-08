@@ -457,3 +457,22 @@
 	color: var(--muted);
 	font-size: var(--text-small);
 }
+
+/* A link inside a sentence: underlined, so it doesn't rely on colour. */
+.inlineLink {
+	color: inherit;
+	text-decoration: underline;
+	text-decoration-color: var(--border-strong);
+	text-underline-offset: 3px;
+	transition: text-decoration-color var(--motion);
+}
+
+.inlineLink:hover {
+	text-decoration-color: currentColor;
+}
+
+.inlineLink:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+	border-radius: var(--radius-compact);
+}

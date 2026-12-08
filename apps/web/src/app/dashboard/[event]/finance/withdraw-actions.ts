@@ -7,38 +7,17 @@ import { asUser } from "@/lib/db";
 import { limited } from "@/lib/rate-limit";
 import { bringingPeopleIn } from "@/lib/require-user";
 import { money, sendNotice } from "../../payouts/payout-mail";
+import { KEY_PATTERN, refusal } from "./withdraw-refusals";
 
 export type WithdrawResult =
 	| { ok: true }
 	| { ok: false; message: string }
 	| null;
 
-/** What the database's refusals mean, in words. */
-const REFUSALS: Record<string, string> = {
-	"not allowed": "You can't withdraw from this event.",
-	cancelled:
-		"This event is cancelled. Withdrawals are held while guests are refunded.",
-	"not yet": "Withdrawals for this event haven't opened yet.",
-	open: "A withdrawal is already waiting. Cancel it first to ask again.",
-	nothing: "There's nothing to withdraw.",
-	"no details":
-		"No payout details are saved. Add them beside the summary first.",
-	"no billing": "Add billing details first: the PAN is needed to withdraw.",
-	decided: "That withdrawal has already been decided.",
-};
-
-function refusal(error: unknown): string | null {
-	const text = error instanceof Error ? error.message : String(error);
-	const match = /withdraw: ([a-z ]+)/.exec(text);
-	return match ? (REFUSALS[match[1] ?? ""] ?? null) : null;
-}
-
 function text(form: FormData, name: string): string {
 	const value = form.get(name);
 	return typeof value === "string" ? value : "";
 }
-
-const KEY_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
 
 /**
  * Asks to withdraw the event's whole balance to its payout details: its own

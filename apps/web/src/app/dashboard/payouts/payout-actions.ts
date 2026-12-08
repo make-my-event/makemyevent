@@ -32,7 +32,7 @@ function text(form: FormData, name: string): string {
 function pageOf(scope: PayoutScope): string {
 	switch (scope.kind) {
 		case "org":
-			return `/dashboard/organizations/${encodeURIComponent(scope.handle)}/billing`;
+			return `/dashboard/organizations/${encodeURIComponent(scope.handle)}/finance`;
 		case "event":
 			return `/dashboard/${encodeURIComponent(scope.slug)}/finance`;
 		default:

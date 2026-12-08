@@ -1,8 +1,16 @@
 "use client";
 
-import { useActionState, useEffect, useId, useRef, useState } from "react";
+import {
+	useActionState,
+	useCallback,
+	useEffect,
+	useId,
+	useRef,
+	useState,
+} from "react";
 import { ErrorIcon } from "@/components/error-icon";
 import form from "../../payouts/payouts.module.css";
+import { Popup } from "../../popup";
 import styles from "./finance.module.css";
 import type { WithdrawResult } from "./withdraw-actions";
 
@@ -113,25 +121,71 @@ export function WithdrawPanel({
 	);
 }
 
-/** Cancels a withdrawal still waiting. */
-export function CancelWithdrawal({ action }: { action: Action }) {
+/**
+ * Cancels a withdrawal still waiting, after a popup that says what comes
+ * out of it and what stays: never on the first press. The popup opens
+ * with focus on Close, so Enter never cancels by accident.
+ */
+export function CancelWithdrawal({
+	action,
+	title,
+	body,
+	confirmLabel,
+}: {
+	action: Action;
+	/** The question: "Cancel the ₹831.25 withdrawal?" */
+	title: string;
+	/** What comes out of it and what stays. */
+	body: React.ReactNode;
+	/** What the button does: "Cancel ₹831.25 withdrawal". */
+	confirmLabel: string;
+}) {
+	const [open, setOpen] = useState(false);
 	const [state, formAction, pending] = useActionState(action, null);
+	const close = useCallback(() => setOpen(false), []);
+
+	useEffect(() => {
+		if (state?.ok) setOpen(false);
+	}, [state]);
+
 	return (
-		<form action={formAction} className={styles.cancelForm}>
+		<>
 			<button
-				type="submit"
+				type="button"
 				className={form.secondary}
-				disabled={pending}
-				aria-busy={pending || undefined}
+				onClick={() => setOpen(true)}
 			>
-				{pending ? "Cancelling…" : "Cancel withdrawal"}
+				Cancel withdrawal
 			</button>
-			{state && !state.ok ? (
-				<p className={form.formError} role="alert">
-					<ErrorIcon />
-					{state.message}
-				</p>
-			) : null}
-		</form>
+			<Popup open={open} onClose={close} title={title}>
+				<form action={formAction} className={form.form}>
+					<div className={styles.confirmText}>{body}</div>
+					{state && !state.ok ? (
+						<p className={form.formError} role="alert">
+							<ErrorIcon />
+							{state.message}
+						</p>
+					) : null}
+					<div className={form.actions}>
+						<button
+							type="button"
+							className={form.secondary}
+							onClick={close}
+							disabled={pending}
+						>
+							Keep it
+						</button>
+						<button
+							type="submit"
+							className={form.primary}
+							disabled={pending}
+							aria-busy={pending || undefined}
+						>
+							{pending ? "Cancelling…" : confirmLabel}
+						</button>
+					</div>
+				</form>
+			</Popup>
+		</>
 	);
 }

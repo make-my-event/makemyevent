@@ -1,0 +1,225 @@
+/* An organization's Finance: the event Finance page's cards, tiles and
+   tables (composed from it, so the two never drift), with the events
+   table and the withdrawal popup of its own. */
+
+.srOnly {
+	composes: srOnly from "../../../[event]/finance/finance.module.css";
+}
+
+.bone {
+	composes: bone from "../../../[event]/finance/finance.module.css";
+}
+
+.page {
+	composes: page from "../../../[event]/finance/finance.module.css";
+}
+
+.card {
+	composes: card from "../../../[event]/finance/finance.module.css";
+}
+
+.header {
+	composes: header from "../../../[event]/finance/finance.module.css";
+}
+
+.title {
+	composes: title from "../../../[event]/finance/finance.module.css";
+}
+
+.tiles {
+	composes: tiles from "../../../[event]/finance/finance.module.css";
+}
+
+.tile {
+	composes: tile from "../../../[event]/finance/finance.module.css";
+}
+
+.tileStrong {
+	composes: tileStrong from "../../../[event]/finance/finance.module.css";
+}
+
+.tileLabel {
+	composes: tileLabel from "../../../[event]/finance/finance.module.css";
+}
+
+.tileValue {
+	composes: tileValue from "../../../[event]/finance/finance.module.css";
+}
+
+.tileNote {
+	composes: tileNote from "../../../[event]/finance/finance.module.css";
+}
+
+.withdraw {
+	composes: withdraw from "../../../[event]/finance/finance.module.css";
+}
+
+.withdrawText {
+	composes: withdrawText from "../../../[event]/finance/finance.module.css";
+}
+
+.withdrawButton {
+	composes: withdrawButton from "../../../[event]/finance/finance.module.css";
+}
+
+.confirmText {
+	composes: confirmText from "../../../[event]/finance/finance.module.css";
+}
+
+.scroll {
+	composes: scroll from "../../../[event]/finance/finance.module.css";
+}
+
+.table {
+	composes: table from "../../../[event]/finance/finance.module.css";
+}
+
+.head {
+	composes: head from "../../../[event]/finance/finance.module.css";
+}
+
+.row {
+	composes: row from "../../../[event]/finance/finance.module.css";
+}
+
+.end {
+	composes: end from "../../../[event]/finance/finance.module.css";
+}
+
+.num {
+	composes: num from "../../../[event]/finance/finance.module.css";
+}
+
+.when {
+	composes: when from "../../../[event]/finance/finance.module.css";
+}
+
+.caption {
+	composes: caption from "../../../[event]/finance/finance.module.css";
+}
+
+.status {
+	composes: status from "../../../[event]/finance/finance.module.css";
+}
+
+.reason {
+	composes: reason from "../../../[event]/finance/finance.module.css";
+}
+
+.emptyRow {
+	composes: emptyRow from "../../../[event]/finance/finance.module.css";
+}
+
+.pager {
+	composes: pager from "../../../[event]/finance/finance.module.css";
+}
+
+.pagerLink {
+	composes: pagerLink from "../../../[event]/finance/finance.module.css";
+}
+
+.popup {
+	composes: popup from "../../../[event]/finance/finance.module.css";
+}
+
+.billingLine {
+	composes: billingLine from "../../../[event]/finance/finance.module.css";
+}
+
+.boneTitle {
+	composes: boneTitle from "../../../[event]/finance/finance.module.css";
+}
+
+.boneTile {
+	composes: boneTile from "../../../[event]/finance/finance.module.css";
+}
+
+.boneTable {
+	composes: boneTable from "../../../[event]/finance/finance.module.css";
+}
+
+/* The summary and the payout details side by side when there's room. The
+   settings menu takes a column, so the split comes later than on an
+   event's page. */
+.top {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--space-s);
+	align-items: start;
+}
+
+@media (min-width: 1240px) {
+	.top {
+		grid-template-columns: minmax(0, 3fr) minmax(300px, 2fr);
+	}
+}
+
+/* Every column readable before it scrolls. */
+.events {
+	min-width: 760px;
+}
+
+.payouts {
+	min-width: 720px;
+}
+
+.eventCell {
+	max-width: 260px;
+	font-weight: 500;
+}
+
+.eventLink {
+	display: block;
+	overflow: hidden;
+	color: var(--ink);
+	text-decoration: underline;
+	text-decoration-color: var(--perforation);
+	text-underline-offset: 3px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.eventLink:hover {
+	text-decoration-color: currentColor;
+}
+
+.eventLink:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+	border-radius: var(--radius-compact);
+}
+
+.from {
+	max-width: 200px;
+}
+
+.from span {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.statusReady {
+	border-color: var(--stamp);
+	background: var(--stamp-tint);
+}
+
+.statusHeld {
+	border-color: var(--alert);
+	color: var(--alert);
+}
+
+/* After a press: said under the line, in full width. */
+.sentNote {
+	flex-basis: 100%;
+	margin: 0;
+	color: var(--muted);
+	font-size: var(--text-caption);
+}
+
+.boneLine {
+	width: min(100%, 360px);
+	height: var(--control-compact);
+	border-radius: var(--radius-compact);
+}
