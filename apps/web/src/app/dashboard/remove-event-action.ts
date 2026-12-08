@@ -40,12 +40,12 @@ export async function removalSummary(eventId: string): Promise<RemovalSummary> {
 		});
 		if (!event || event.hostUserId !== user.id)
 			return { ok: false, message: NOT_YOURS };
-		const [guests, paidGuests, checkIns, team] = await Promise.all([
-			tx.registration.count({ where: { eventId } }),
-			tx.registration.count({ where: { eventId, source: "paid" } }),
-			tx.checkIn.count({ where: { eventId } }),
-			tx.eventMember.count({ where: { eventId } }),
-		]);
+		const guests = await tx.registration.count({ where: { eventId } });
+		const paidGuests = await tx.registration.count({
+			where: { eventId, source: "paid" },
+		});
+		const checkIns = await tx.checkIn.count({ where: { eventId } });
+		const team = await tx.eventMember.count({ where: { eventId } });
 		return { ok: true, guests, paidGuests, checkIns, team };
 	});
 }

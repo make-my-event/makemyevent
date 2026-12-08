@@ -67,6 +67,10 @@ export type Person = { id: string; aal: "aal1" | "aal2" };
  * request. `person` null is a visitor: the policies show them only what is
  * public.
  *
+ * The transaction is one connection, which runs one query at a time: `work`
+ * awaits its queries in turn, never `Promise.all` on `tx` (pg queues them
+ * with a deprecation warning today, and pg 9 refuses them).
+ *
  * `person` must come from a session the server has verified, never from the
  * request.
  */
