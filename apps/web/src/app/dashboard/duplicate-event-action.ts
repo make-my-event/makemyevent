@@ -53,11 +53,11 @@ export async function duplicatePreview(
 		});
 		if (!event || event.hostUserId !== user.id)
 			return { ok: false, message: NOT_YOURS };
-		const [team, tickets, questions] = await Promise.all([
-			tx.eventMember.count({ where: { eventId } }),
-			tx.ticketType.count({ where: { eventId } }),
-			tx.formField.count({ where: { eventId, archivedAt: null } }),
-		]);
+		const team = await tx.eventMember.count({ where: { eventId } });
+		const tickets = await tx.ticketType.count({ where: { eventId } });
+		const questions = await tx.formField.count({
+			where: { eventId, archivedAt: null },
+		});
 		return { ok: true, team, tickets, questions };
 	});
 }

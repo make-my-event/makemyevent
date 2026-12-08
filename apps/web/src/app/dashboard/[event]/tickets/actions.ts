@@ -261,10 +261,10 @@ export async function deleteTicket(
 	if (slow) return refused(slow.message);
 	try {
 		const outcome = await asUser(user, async (tx) => {
-			const [tickets, holders] = await Promise.all([
-				tx.ticketType.count({ where: { eventId } }),
-				tx.registration.count({ where: { eventId, ticketTypeId: ticketId } }),
-			]);
+			const tickets = await tx.ticketType.count({ where: { eventId } });
+			const holders = await tx.registration.count({
+				where: { eventId, ticketTypeId: ticketId },
+			});
 			if (tickets <= 1)
 				return refused(
 					"An event needs at least one ticket. Add another first.",

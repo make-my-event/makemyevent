@@ -35,9 +35,11 @@ export default async function BillingPage({ params }: Props) {
 	if (role !== "owner" && role !== "admin") notFound();
 	const user = await requireUser(settingsPath(handle, "billing"), "people");
 	const scope = { kind: "org", orgId: org.id, handle: org.handle } as const;
-	const [saved, billing] = await asUser(user, (tx) =>
-		Promise.all([savedPayout(tx, scope), savedBilling(tx, scope)]),
-	);
+	const [saved, billing] = await asUser(user, async (tx) => {
+		const payout = await savedPayout(tx, scope);
+		const billed = await savedBilling(tx, scope);
+		return [payout, billed] as const;
+	});
 
 	return (
 		<div className={styles.profile}>
