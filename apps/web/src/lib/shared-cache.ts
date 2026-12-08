@@ -1,4 +1,5 @@
 import "server-only";
+import { singleFlight } from "./single-flight";
 
 /**
  * A few seconds' memory of an answer, shared by every server instance
@@ -59,6 +60,8 @@ function report(error: unknown) {
 
 const keyOf = (key: string) => `cache:${key}`;
 
+const refill = singleFlight();
+
 async function read(key: string): Promise<string | null> {
 	if (!upstash()) {
 		const hit = local.get(key);
@@ -111,9 +114,12 @@ export async function remembered<T>(
 			// Not ours, or damaged: worked out again below.
 		}
 	}
-	const fresh = await work();
-	await write(key, JSON.stringify(fresh), ttlMs);
-	return fresh;
+	// Everyone who misses at once on this instance shares one refill.
+	return refill(key, async () => {
+		const fresh = await work();
+		await write(key, JSON.stringify(fresh), ttlMs);
+		return fresh;
+	});
 }
 
 /** Forgets `key`, so the next read works it out again. */
