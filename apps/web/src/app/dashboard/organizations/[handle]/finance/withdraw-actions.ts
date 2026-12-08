@@ -62,18 +62,16 @@ export async function requestOrgWithdrawal(
 			const [made] = await tx.$queryRaw<{ batch: string | null }[]>`
 				SELECT app.request_org_withdrawal(${target.orgId}::uuid, ${key})::text AS batch`;
 			if (!made?.batch) throw new Error("withdraw: not allowed");
-			const [rows, people, org] = await Promise.all([
-				tx.withdrawal.findMany({
-					where: { batchId: made.batch, status: "requested" },
-					select: { amountMinor: true, destinationHint: true, heldUntil: true },
-				}),
-				tx.$queryRaw<{ to: string[] | null }[]>`
-					SELECT app.batch_recipients(${made.batch}::uuid) AS to`,
-				tx.organization.findUniqueOrThrow({
-					where: { id: target.orgId },
-					select: { name: true },
-				}),
-			]);
+			const rows = await tx.withdrawal.findMany({
+				where: { batchId: made.batch, status: "requested" },
+				select: { amountMinor: true, destinationHint: true, heldUntil: true },
+			});
+			const people = await tx.$queryRaw<{ to: string[] | null }[]>`
+				SELECT app.batch_recipients(${made.batch}::uuid) AS to`;
+			const org = await tx.organization.findUniqueOrThrow({
+				where: { id: target.orgId },
+				select: { name: true },
+			});
 			const held = rows
 				.map((r) => r.heldUntil)
 				.filter((at): at is Date => at !== null && at.getTime() > Date.now())

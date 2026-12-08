@@ -224,14 +224,12 @@ async function decideBatch(
 			>`SELECT amount_minor, destination_hint FROM app.admin_withdrawals()
 				WHERE batch_id = ${batchId}::uuid AND status = 'requested'`;
 			await run(tx);
-			const [batch, [people]] = await Promise.all([
-				tx.withdrawalBatch.findUnique({
-					where: { id: batchId },
-					select: { organization: { select: { name: true, handle: true } } },
-				}),
-				tx.$queryRaw<{ to: string[] | null }[]>`
-					SELECT app.batch_recipients(${batchId}::uuid) AS to`,
-			]);
+			const batch = await tx.withdrawalBatch.findUnique({
+				where: { id: batchId },
+				select: { organization: { select: { name: true, handle: true } } },
+			});
+			const [people] = await tx.$queryRaw<{ to: string[] | null }[]>`
+				SELECT app.batch_recipients(${batchId}::uuid) AS to`;
 			return {
 				amount: waiting.reduce((n, w) => n + w.amount_minor, 0n),
 				events: waiting.length,

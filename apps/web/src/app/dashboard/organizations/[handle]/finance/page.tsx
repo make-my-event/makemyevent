@@ -79,12 +79,10 @@ export default async function OrgFinancePage({ params, searchParams }: Props) {
 	const { rows, withdrawals, bank, billing, ownDetails } = await asUser(
 		user,
 		async (tx) => {
-			const [rows, withdrawals, bank, billing] = await Promise.all([
-				orgFinance(tx, org.id),
-				orgWithdrawals(tx, org.id),
-				savedPayout(tx, scope),
-				savedBilling(tx, scope),
-			]);
+			const rows = await orgFinance(tx, org.id);
+			const withdrawals = await orgWithdrawals(tx, org.id);
+			const bank = await savedPayout(tx, scope);
+			const billing = await savedBilling(tx, scope);
 			const now = new Date();
 			const ready = rows
 				.filter((r) => orgEventState(r, now) === "ready")
