@@ -25,9 +25,11 @@ const HERE = "/account/payouts";
 export default async function AccountPayoutsPage() {
 	const user = await requireUser(HERE, "people");
 	const scope = { kind: "user", userId: user.id } as const;
-	const [saved, billing] = await asUser(user, (tx) =>
-		Promise.all([savedPayout(tx, scope), savedBilling(tx, scope)]),
-	);
+	const [saved, billing] = await asUser(user, async (tx) => {
+		const payout = await savedPayout(tx, scope);
+		const billed = await savedBilling(tx, scope);
+		return [payout, billed] as const;
+	});
 
 	return (
 		<main className={styles.accountPage}>
@@ -36,7 +38,7 @@ export default async function AccountPayoutsPage() {
 				saved={savedView(saved)}
 				action={savePayoutDetails.bind(null, scope)}
 				told="you"
-				lead="Withdrawals from events you host yourself go here, unless an event's Finance page sets its own. Organizations have their own, under Bank and billing."
+				lead="Withdrawals from events you host yourself go here, unless an event's Finance page sets its own. Organizations have their own, on the organization's Finance page."
 			/>
 			<BillingDetails
 				saved={billingView(billing)}

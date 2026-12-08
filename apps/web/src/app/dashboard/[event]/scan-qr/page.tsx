@@ -30,55 +30,53 @@ export default async function ScanPage({ params }: Props) {
 	const canManage = event.role !== "volunteer";
 
 	const data = await asUser(event.viewer, async (tx) => {
-		const [days, fields, doorState, doors, members] = await Promise.all([
-			tx.eventDay.findMany({
-				where: { eventId: event.id },
-				select: { day: true },
-				orderBy: { day: "asc" },
-			}),
-			canManage
-				? tx.formField.findMany({
-						where: { eventId: event.id, archivedAt: null },
-						orderBy: { position: "asc" },
-						select: {
-							id: true,
-							kind: true,
-							core: true,
-							label: true,
-							placeholder: true,
-							help: true,
-							required: true,
-							settings: true,
-							showIf: true,
-						},
-					})
-				: [],
-			tx.event.findUniqueOrThrow({
-				where: { id: event.id },
-				select: { doorsEnabled: true, checkoutEnabled: true },
-			}),
-			tx.eventDoor.findMany({
-				where: { eventId: event.id, retiredAt: null },
-				orderBy: [{ position: "asc" }, { createdAt: "asc" }],
-				select: { id: true, name: true },
-			}),
-			// Volunteers and their doors: the viewer's own, and (for those who
-			// manage the event) everyone's, to assign.
-			tx.eventMember.findMany({
-				where: {
-					eventId: event.id,
-					role: "volunteer",
-					...(canManage ? {} : { userId: event.viewer.id }),
-				},
-				orderBy: [{ displayName: "asc" }, { id: "asc" }],
-				select: {
-					id: true,
-					userId: true,
-					displayName: true,
-					door: { select: { doorId: true } },
-				},
-			}),
-		]);
+		const days = await tx.eventDay.findMany({
+			where: { eventId: event.id },
+			select: { day: true },
+			orderBy: { day: "asc" },
+		});
+		const fields = canManage
+			? await tx.formField.findMany({
+					where: { eventId: event.id, archivedAt: null },
+					orderBy: { position: "asc" },
+					select: {
+						id: true,
+						kind: true,
+						core: true,
+						label: true,
+						placeholder: true,
+						help: true,
+						required: true,
+						settings: true,
+						showIf: true,
+					},
+				})
+			: [];
+		const doorState = await tx.event.findUniqueOrThrow({
+			where: { id: event.id },
+			select: { doorsEnabled: true, checkoutEnabled: true },
+		});
+		const doors = await tx.eventDoor.findMany({
+			where: { eventId: event.id, retiredAt: null },
+			orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+			select: { id: true, name: true },
+		});
+		// Volunteers and their doors: the viewer's own, and (for those who
+		// manage the event) everyone's, to assign.
+		const members = await tx.eventMember.findMany({
+			where: {
+				eventId: event.id,
+				role: "volunteer",
+				...(canManage ? {} : { userId: event.viewer.id }),
+			},
+			orderBy: [{ displayName: "asc" }, { id: "asc" }],
+			select: {
+				id: true,
+				userId: true,
+				displayName: true,
+				door: { select: { doorId: true } },
+			},
+		});
 		return {
 			days,
 			fields,

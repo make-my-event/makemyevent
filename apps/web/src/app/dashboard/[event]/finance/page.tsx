@@ -68,60 +68,68 @@ export default async function FinancePage({ params, searchParams }: Props) {
 		typeof query.before === "string" ? query.before : undefined,
 	);
 
-	const { sums, recorded, rows, payouts, timing, saved, billing, org } =
+	const { sums, recorded, rows, payouts, timing, saved, billing, org, batch } =
 		await asUser(event.viewer, async (tx) => {
-			const [sums, recorded, rows, payouts, [timing], [saved], [billing], org] =
-				await Promise.all([
-					ticketSums(tx, event.id),
-					recordedSums(tx, event.id),
-					tx.order.findMany({
-						where: transactionWhere(event.id, before),
-						orderBy: [...TRANSACTION_ORDER],
-						take: PAGE + 1,
-						select: TRANSACTION_SELECT,
-					}),
-					tx.withdrawal.findMany({
-						where: { eventId: event.id },
-						orderBy: { createdAt: "desc" },
-						select: WITHDRAWAL_SELECT,
-					}),
-					tx.$queryRaw<{ opensAt: Date | null; returning: boolean }[]>`
+			const sums = await ticketSums(tx, event.id);
+			const recorded = await recordedSums(tx, event.id);
+			const rows = await tx.order.findMany({
+				where: transactionWhere(event.id, before),
+				orderBy: [...TRANSACTION_ORDER],
+				take: PAGE + 1,
+				select: TRANSACTION_SELECT,
+			});
+			const payouts = await tx.withdrawal.findMany({
+				where: { eventId: event.id },
+				orderBy: { createdAt: "desc" },
+				select: WITHDRAWAL_SELECT,
+			});
+			const [timing] = await tx.$queryRaw<
+				{ opensAt: Date | null; returning: boolean }[]
+			>`
 						SELECT app.withdrawal_opens_at(${event.id}::uuid) AS "opensAt",
-							app.paid_out_before(${event.id}::uuid) AS returning`,
-					tx.$queryRaw<
-						{
-							source: "event" | "organization" | "host";
-							method: string;
-							holder_name: string;
-							ifsc: string | null;
-							destination_hint: string;
-							updated_at: Date;
-						}[]
-					>`SELECT source, method, holder_name, ifsc, destination_hint,
+							app.paid_out_before(${event.id}::uuid) AS returning`;
+			const [saved] = await tx.$queryRaw<
+				{
+					source: "event" | "organization" | "host";
+					method: string;
+					holder_name: string;
+					ifsc: string | null;
+					destination_hint: string;
+					updated_at: Date;
+				}[]
+			>`SELECT source, method, holder_name, ifsc, destination_hint,
 							updated_at
-						FROM app.event_payout_hint(${event.id}::uuid)`,
-					tx.$queryRaw<
-						{
-							source: "event" | "organization" | "host";
-							legal_name: string;
-							address_line1: string;
-							address_line2: string | null;
-							city: string;
-							state_code: string;
-							postcode: string;
-							gstin: string | null;
-							pan_hint: string;
-							billing_email: string;
-							updated_at: Date;
-						}[]
-					>`SELECT source, legal_name, address_line1, address_line2, city,
+						FROM app.event_payout_hint(${event.id}::uuid)`;
+			const [billing] = await tx.$queryRaw<
+				{
+					source: "event" | "organization" | "host";
+					legal_name: string;
+					address_line1: string;
+					address_line2: string | null;
+					city: string;
+					state_code: string;
+					postcode: string;
+					gstin: string | null;
+					pan_hint: string;
+					billing_email: string;
+					updated_at: Date;
+				}[]
+			>`SELECT source, legal_name, address_line1, address_line2, city,
 							state_code, postcode, gstin, pan_hint, billing_email, updated_at
-						FROM app.event_billing_hint(${event.id}::uuid)`,
-					tx.event.findUnique({
-						where: { id: event.id },
-						select: { organization: { select: { name: true } } },
-					}),
-				]);
+						FROM app.event_billing_hint(${event.id}::uuid)`;
+			const org = await tx.event.findUnique({
+				where: { id: event.id },
+				select: { organization: { select: { name: true, handle: true } } },
+			});
+			// The press this event's waiting request was part of, if it was
+			// asked for on the organization's page: as much of it as this
+			// person may see.
+			const [batch] = await tx.$queryRaw<{ events: number; amount: bigint }[]>`
+						SELECT count(*)::int AS events, sum(w.amount_minor)::bigint AS amount
+						FROM withdrawals w
+						WHERE w.status = 'requested' AND w.batch_id = (
+							SELECT batch_id FROM withdrawals
+							WHERE event_id = ${event.id}::uuid AND status = 'requested')`;
 			return {
 				sums,
 				recorded,
@@ -131,6 +139,7 @@ export default async function FinancePage({ params, searchParams }: Props) {
 				saved,
 				billing,
 				org: org?.organization ?? null,
+				batch: batch && batch.events > 0 ? batch : null,
 			};
 		});
 
@@ -234,12 +243,28 @@ export default async function FinancePage({ params, searchParams }: Props) {
 								{waiting.heldUntil && waiting.heldUntil.getTime() > Date.now()
 									? `A new destination: held until ${exactTime(waiting.heldUntil, event.timeZone)}, then we send it.`
 									: "We email you once it's sent."}
+								{batch && org ? (
+									<>
+										{" "}
+										{batch.events > 1
+											? `Part of a ${formatRupees(batch.amount)} withdrawal for ${batch.events} events, asked for on `
+											: "Asked for on "}
+										<Link
+											className={styles.inlineLink}
+											href={`/dashboard/organizations/${encodeURIComponent(org.handle)}/finance`}
+										>
+											{org.name}'s Finance page
+										</Link>
+										.
+									</>
+								) : null}
 							</p>
 							<CancelWithdrawal
 								action={cancelWithdrawal.bind(null, {
 									slug,
 									withdrawalId: waiting.id,
 								})}
+								{...cancelWords(waiting.amountMinor, batch, org)}
 							/>
 						</div>
 					) : canWithdraw && destination && billing ? (
@@ -427,6 +452,45 @@ function Tile({
 			<dd className={styles.tileNote}>{note}</dd>
 		</div>
 	);
+}
+
+/**
+ * The cancel popup's words. A request that was part of a press on the
+ * organization's page says that only this event comes out of it.
+ */
+function cancelWords(
+	amount: bigint,
+	batch: { events: number; amount: bigint } | null,
+	org: { name: string; handle: string } | null,
+): { title: string; body: React.ReactNode; confirmLabel: string } {
+	const sum = formatRupees(amount);
+	if (!batch || !org)
+		return {
+			title: `Cancel the ${sum} withdrawal?`,
+			body: "Nothing is sent. The money stays yours and is ready to withdraw again.",
+			confirmLabel: `Cancel ${sum} withdrawal`,
+		};
+	const others = batch.events - 1;
+	return {
+		title: "Cancel this event's withdrawal?",
+		body: (
+			<>
+				{sum} from this event comes out of it.{" "}
+				{others > 0
+					? `The other ${others} ${others === 1 ? "event" : "events"} (${formatRupees(batch.amount - amount)}) ${others === 1 ? "is" : "are"} still sent. `
+					: "Anything else asked for with it is still sent. "}
+				To cancel all of it, use{" "}
+				<Link
+					className={styles.inlineLink}
+					href={`/dashboard/organizations/${encodeURIComponent(org.handle)}/finance`}
+				>
+					{org.name}'s Finance page
+				</Link>
+				.
+			</>
+		),
+		confirmLabel: `Cancel ${sum} for this event`,
+	};
 }
 
 /** Why the organizer can't withdraw yet, in words. */

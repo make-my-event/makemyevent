@@ -63,16 +63,14 @@ export default async function TicketsPage({ params }: Props) {
 		// everyone let in.
 		const today = utcToZoned(new Date(), event.timeZone ?? "UTC").date;
 		const day = full.days.find((d) => ISO_DAY(d.day) === today);
-		const [checkedIn, waiting] = await Promise.all([
-			tx.checkIn.count({
-				where: { eventId: event.id, ...(day ? { eventDayId: day.id } : {}) },
-			}),
-			tx.registration.groupBy({
-				by: ["ticketTypeId"],
-				where: { eventId: event.id, status: "waitlisted" },
-				_count: { _all: true },
-			}),
-		]);
+		const checkedIn = await tx.checkIn.count({
+			where: { eventId: event.id, ...(day ? { eventDayId: day.id } : {}) },
+		});
+		const waiting = await tx.registration.groupBy({
+			by: ["ticketTypeId"],
+			where: { eventId: event.id, status: "waitlisted" },
+			_count: { _all: true },
+		});
 		// Whether a paid ticket can be sold: the payment gateway needs a
 		// mobile number, from a required phone question every guest sees.
 		const phone = await tx.$queryRaw<{ id: string | null }[]>`

@@ -8,7 +8,8 @@
 		"EAS_BUILD",
 		"CHROME_PATH",
 		"K6_PATH",
-		"QUALITY_ORIGIN"
+		"QUALITY_ORIGIN",
+		"LOADTEST_DB_REF"
 	],
 	"tasks": {
 		"build": {

@@ -34,14 +34,12 @@ export default async function TicketDesignPage({ params }: Props) {
 			},
 		});
 		if (!ticket) return null;
-		const [place, questions, tickets] = await Promise.all([
-			tx.event.findUniqueOrThrow({
-				where: { id: event.id },
-				select: { format: true, venueName: true, venueAddress: true },
-			}),
-			passQuestions(tx, event.id),
-			tx.ticketType.count({ where: { eventId: event.id } }),
-		]);
+		const place = await tx.event.findUniqueOrThrow({
+			where: { id: event.id },
+			select: { format: true, venueName: true, venueAddress: true },
+		});
+		const questions = await passQuestions(tx, event.id);
+		const tickets = await tx.ticketType.count({ where: { eventId: event.id } });
 		return { ticket, place, questions, tickets };
 	});
 	if (!data) notFound();

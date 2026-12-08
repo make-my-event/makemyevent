@@ -67,6 +67,7 @@ model User {
   billingEdits       BillingDetails[]     @relation("billingDetailsEditor")
   withdrawalsAsked   Withdrawal[]         @relation("withdrawalRequester")
   withdrawalsDecided Withdrawal[]         @relation("withdrawalDecider")
+  withdrawalBatches  WithdrawalBatch[]
   platformAdmin      PlatformAdmin?
   organizations      Organization[]
 
@@ -101,14 +102,15 @@ model Organization {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz
 
-  owner          User                 @relation(fields: [ownerUserId], references: [id], onDelete: Restrict)
-  parent         Organization?        @relation("parent", fields: [parentId], references: [id], onDelete: SetNull)
-  children       Organization[]       @relation("parent")
-  events         Event[]
-  links          OrganizationLink[]
-  members        OrganizationMember[]
-  payoutDetails  PayoutDetails?
-  billingDetails BillingDetails?
+  owner             User                 @relation(fields: [ownerUserId], references: [id], onDelete: Restrict)
+  parent            Organization?        @relation("parent", fields: [parentId], references: [id], onDelete: SetNull)
+  children          Organization[]       @relation("parent")
+  events            Event[]
+  links             OrganizationLink[]
+  members           OrganizationMember[]
+  withdrawalBatches WithdrawalBatch[]
+  payoutDetails     PayoutDetails?
+  billingDetails    BillingDetails?
 
   @@index([ownerUserId])
   @@index([parentId])
@@ -933,12 +935,34 @@ model Withdrawal {
   decidedAt              DateTime? @map("decided_at") @db.Timestamptz
   createdAt              DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt              DateTime  @default(now()) @map("updated_at") @db.Timestamptz
+  // Requests made together, from the organization's Finance page.
+  batchId                String?   @map("batch_id") @db.Uuid
 
-  event     Event         @relation(fields: [eventId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "withdrawals_event_fkey")
-  requester User?         @relation("withdrawalRequester", fields: [requestedBy], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "withdrawals_requested_by_fkey")
-  decider   User?         @relation("withdrawalDecider", fields: [decidedBy], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "withdrawals_decided_by_fkey")
+  event     Event            @relation(fields: [eventId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "withdrawals_event_fkey")
+  batch     WithdrawalBatch? @relation(fields: [batchId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "withdrawals_batch_fkey")
+  requester User?            @relation("withdrawalRequester", fields: [requestedBy], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "withdrawals_requested_by_fkey")
+  decider   User?            @relation("withdrawalDecider", fields: [decidedBy], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "withdrawals_decided_by_fkey")
   ledger    LedgerEntry[]
 
   @@index([eventId, createdAt(sort: Desc)])
+  @@index([batchId])
   @@map("withdrawals")
+}
+
+/// One press of Withdraw on an organization's Finance page: a withdrawal
+/// per event that was ready, sent and marked together
+/// (20261215090000_org_finance).
+model WithdrawalBatch {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  requestedBy    String?  @map("requested_by") @db.Uuid
+  idempotencyKey String   @unique(map: "withdrawal_batches_idempotency_key_key") @map("idempotency_key")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "withdrawal_batches_organization_fkey")
+  requester    User?        @relation(fields: [requestedBy], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "withdrawal_batches_requested_by_fkey")
+  withdrawals  Withdrawal[]
+
+  @@index([organizationId, createdAt(sort: Desc)])
+  @@map("withdrawal_batches")
 }
