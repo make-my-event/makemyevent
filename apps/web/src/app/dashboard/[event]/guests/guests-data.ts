@@ -85,47 +85,45 @@ export async function guestPage(
 ): Promise<GuestPage> {
 	const filter = guestWhere(eventId, query);
 	const after = query.after;
-	const [rows, total] = await Promise.all([
-		tx.registration.findMany({
-			where: after
-				? {
-						AND: [
-							filter,
-							{
-								OR: [
-									{ createdAt: { lt: after.at } },
-									{ createdAt: after.at, id: { lt: after.id } },
-								],
-							},
-						],
-					}
-				: filter,
-			orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-			take: GUEST_PAGE_SIZE + 1,
-			select: {
-				id: true,
-				attendeeName: true,
-				attendeeEmail: true,
-				ticketTypeId: true,
-				ticketCode: true,
-				source: true,
-				status: true,
-				createdAt: true,
-				bookingId: true,
-				bookingSeat: true,
-				teamName: true,
-				checkIns: {
-					orderBy: { checkedInAt: "desc" },
-					take: 1,
-					select: { checkedInAt: true },
-				},
-				answers: {
-					select: { fieldId: true, value: true, otherText: true },
-				},
+	const rows = await tx.registration.findMany({
+		where: after
+			? {
+					AND: [
+						filter,
+						{
+							OR: [
+								{ createdAt: { lt: after.at } },
+								{ createdAt: after.at, id: { lt: after.id } },
+							],
+						},
+					],
+				}
+			: filter,
+		orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+		take: GUEST_PAGE_SIZE + 1,
+		select: {
+			id: true,
+			attendeeName: true,
+			attendeeEmail: true,
+			ticketTypeId: true,
+			ticketCode: true,
+			source: true,
+			status: true,
+			createdAt: true,
+			bookingId: true,
+			bookingSeat: true,
+			teamName: true,
+			checkIns: {
+				orderBy: { checkedInAt: "desc" },
+				take: 1,
+				select: { checkedInAt: true },
 			},
-		}),
-		tx.registration.count({ where: filter }),
-	]);
+			answers: {
+				select: { fieldId: true, value: true, otherText: true },
+			},
+		},
+	});
+	const total = await tx.registration.count({ where: filter });
 
 	// What answerText needs of each question: its kind and its options.
 	// Written through checkForm, so their shape is the form's own.

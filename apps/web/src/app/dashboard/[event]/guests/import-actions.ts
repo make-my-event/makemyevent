@@ -248,28 +248,26 @@ async function check(
 			.filter((a) => phoneFields.has(a.fieldId))
 			.map((a) => String(a.value)),
 	);
-	const [guests, blocked] = await Promise.all([
-		emails.length
-			? tx.registration.findMany({
-					where: {
-						eventId,
-						status: { not: "cancelled" },
-						attendeeEmail: { in: emails },
-					},
-					select: { attendeeEmail: true },
-				})
-			: [],
-		tx.blockedContact.findMany({
-			where: {
-				eventId,
-				OR: [
-					{ kind: "email", value: { in: emails } },
-					{ kind: "phone", value: { in: phones } },
-				],
-			},
-			select: { kind: true, value: true },
-		}),
-	]);
+	const guests = emails.length
+		? await tx.registration.findMany({
+				where: {
+					eventId,
+					status: { not: "cancelled" },
+					attendeeEmail: { in: emails },
+				},
+				select: { attendeeEmail: true },
+			})
+		: [];
+	const blocked = await tx.blockedContact.findMany({
+		where: {
+			eventId,
+			OR: [
+				{ kind: "email", value: { in: emails } },
+				{ kind: "phone", value: { in: phones } },
+			],
+		},
+		select: { kind: true, value: true },
+	});
 	const already = new Set(guests.map((g) => g.attendeeEmail));
 	const blockedSet = new Set(blocked.map((b) => `${b.kind}:${b.value}`));
 	for (const row of results) {

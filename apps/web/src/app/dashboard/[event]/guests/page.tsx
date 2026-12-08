@@ -63,22 +63,22 @@ export default async function GuestsPage({ params, searchParams }: Props) {
 		const page = await guestPage(tx, event.id, query, fields);
 		// The cards' counts and the Glance's "last registered": each on an
 		// index of its own.
-		const [latest, invited, blocked, checkedIn] = await Promise.all([
-			tx.registration.findFirst({
-				where: { eventId: event.id, status: "confirmed" },
-				orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-				select: { createdAt: true },
-			}),
-			tx.registration.count({
-				where: {
-					eventId: event.id,
-					source: "invite",
-					status: { not: "cancelled" },
-				},
-			}),
-			tx.blockedContact.count({ where: { eventId: event.id } }),
-			tx.checkIn.count({ where: { eventId: event.id } }),
-		]);
+		const latest = await tx.registration.findFirst({
+			where: { eventId: event.id, status: "confirmed" },
+			orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+			select: { createdAt: true },
+		});
+		const invited = await tx.registration.count({
+			where: {
+				eventId: event.id,
+				source: "invite",
+				status: { not: "cancelled" },
+			},
+		});
+		const blocked = await tx.blockedContact.count({
+			where: { eventId: event.id },
+		});
+		const checkedIn = await tx.checkIn.count({ where: { eventId: event.id } });
 		// With check-out scan on: who is inside now, from the door's own
 		// shared count (a few seconds old at most).
 		const day = await checkInDay(tx, event.id);
