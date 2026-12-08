@@ -77,12 +77,16 @@ export const LIMITS = {
 	 * Registering on an event's public page: a form anyone can open, which
 	 * takes a place and emails a pass to the address typed. The pass itself
 	 * is also counted per inbox (passes.recipient). A venue's Wi-Fi is one
-	 * network for a crowd registering at the door, so the network's is wide.
+	 * network for a crowd registering at the door, and a mobile carrier puts
+	 * many phones behind one address, so the network's is wide: at 60, a
+	 * launch-rush test refused real-looking guests sharing one address
+	 * (quality/k6/event-rush.js). The bot check, the inbox and the site cap
+	 * still hold back abuse.
 	 */
 	"event.register": {
 		rules: [
 			{ by: "email", count: 5, per: HOUR },
-			{ by: "ip", count: 60, per: 10 * MINUTE },
+			{ by: "ip", count: 300, per: 10 * MINUTE },
 			{ by: "site", count: 20_000, per: HOUR },
 		],
 		withoutRedis: "local",
