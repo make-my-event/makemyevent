@@ -1,50 +1,10 @@
-/* The withdrawals admin page: open requests as cards, decided ones as
-   lines. Parts from the payout screens (payouts.module.css). */
+/* The withdrawals admin page: what to send and what was decided, each a
+   table; a row's Send opens the rest in a popup. Parts from the payout
+   screens (payouts.module.css). */
 
 .page {
 	composes: accountPage from "../../dashboard/payouts/payouts.module.css";
-	max-width: 880px;
-}
-
-.list {
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-s);
-	margin: 0;
-	padding: 0;
-	list-style: none;
-}
-
-.item {
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-s);
-	padding: var(--space-s);
-	border: 1px solid var(--perforation);
-	border-radius: var(--radius-m);
-	background: var(--paper);
-}
-
-.itemHead {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: baseline;
-	gap: var(--space-2xs) var(--space-s);
-}
-
-.amount {
-	margin: 0;
-	font-family: var(--font-mono);
-	font-size: var(--text-h3);
-	font-variant-numeric: tabular-nums;
-	font-weight: 700;
-}
-
-.event {
-	min-width: 0;
-	margin: 0;
-	font-size: var(--text-small);
-	overflow-wrap: anywhere;
+	max-width: 1080px;
 }
 
 .decide {
@@ -98,38 +58,6 @@
 	opacity: 0.6;
 }
 
-.decided {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: baseline;
-	gap: var(--space-2xs) var(--space-s);
-	padding-bottom: var(--space-xs);
-	border-bottom: 1px dashed var(--perforation);
-	font-size: var(--text-small);
-}
-
-.decided:last-child {
-	border-bottom: 0;
-}
-
-.amountSmall {
-	font-family: var(--font-mono);
-	font-variant-numeric: tabular-nums;
-	font-weight: 700;
-}
-
-.decidedText {
-	flex: 1;
-	min-width: 0;
-	overflow-wrap: anywhere;
-}
-
-.when {
-	color: var(--muted);
-	font-family: var(--font-mono);
-	font-size: var(--text-caption);
-}
-
 /* A batch's events, each with its share of the one transfer. */
 .members {
 	display: flex;
@@ -145,4 +73,224 @@
 	display: flex;
 	justify-content: space-between;
 	gap: var(--space-s);
+}
+
+/* "₹841.25 across 2 requests", beside the heading. */
+.total {
+	margin: 0;
+	color: var(--muted);
+	font-size: var(--text-small);
+}
+
+.table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: var(--text-small);
+	line-height: 1.4;
+}
+
+.table th {
+	padding: var(--space-xs) var(--space-s);
+	border-block: 1px dashed var(--perforation);
+	background: var(--paper);
+	color: var(--muted);
+	font-family: var(--font-mono);
+	font-size: var(--text-micro);
+	font-weight: 400;
+	letter-spacing: 0.06em;
+	text-align: start;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.table td {
+	padding: var(--space-xs) var(--space-s);
+	border-bottom: 1px dashed var(--perforation);
+	vertical-align: middle;
+}
+
+.table tbody tr:last-child td {
+	border-bottom: 0;
+}
+
+.table .end {
+	text-align: end;
+	white-space: nowrap;
+}
+
+.when {
+	color: var(--muted);
+	font-family: var(--font-mono);
+	font-size: var(--text-caption);
+	white-space: nowrap;
+}
+
+.who {
+	max-width: 280px;
+	overflow-wrap: anywhere;
+}
+
+.action {
+	text-align: end;
+}
+
+.status {
+	display: inline-flex;
+	padding: 1px var(--space-xs);
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-full);
+	background: var(--paper);
+	font-size: var(--text-caption);
+	font-weight: 500;
+	white-space: nowrap;
+}
+
+.statusHeld,
+.statusAlert {
+	border-color: var(--alert);
+	color: var(--alert);
+}
+
+.caption {
+	display: block;
+	color: var(--muted);
+	font-family: var(--font-mono);
+	font-size: var(--text-caption);
+	white-space: nowrap;
+}
+
+.reasonText {
+	display: block;
+	max-width: 260px;
+	color: var(--muted);
+	font-size: var(--text-caption);
+}
+
+.more {
+	composes: secondary from "../../dashboard/payouts/payouts.module.css";
+	align-self: flex-start;
+	text-decoration: none;
+}
+
+/* The Send popup: wide enough for the details beside their labels. */
+.popup {
+	composes: dialog from "../../../components/ui/ui.module.css";
+	width: min(100% - 2 * var(--dashboard-gutter), 600px);
+	max-width: none;
+	overflow-y: auto;
+	text-align: start;
+}
+
+/* The popup's parts, one under another. */
+.popup > div > :not(:first-child) {
+	margin-block-start: var(--space-s);
+}
+
+.copyRow {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-xs);
+}
+
+.copy {
+	min-height: var(--control-compact);
+	padding-inline: var(--space-xs);
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-compact);
+	background: var(--surface);
+	color: var(--ink);
+	font-size: var(--text-caption);
+	font-weight: 500;
+	cursor: pointer;
+	transition: background-color var(--motion);
+}
+
+.copy:hover {
+	background: var(--tint);
+}
+
+.copy:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+/* On a phone each row is three short lines, never a sideways scroll:
+   the amount, its status and Send; who it's for; when, and where to. */
+@media (max-width: 960px) {
+	.table thead {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	.table,
+	.table tbody {
+		display: block;
+	}
+
+	.table tr {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2xs) var(--space-xs);
+		padding: var(--space-xs) var(--space-s);
+		border-bottom: 1px dashed var(--perforation);
+	}
+
+	.table tbody tr:last-child {
+		border-bottom: 0;
+	}
+
+	.table td {
+		padding: 0;
+		border: 0;
+	}
+
+	.table .amount {
+		order: 1;
+		flex: 1;
+		font-weight: 700;
+		text-align: start;
+	}
+
+	.statusCell {
+		order: 2;
+	}
+
+	.action {
+		order: 3;
+	}
+
+	.who {
+		order: 4;
+		flex-basis: 100%;
+		max-width: none;
+	}
+
+	.when {
+		order: 5;
+	}
+
+	.to {
+		order: 6;
+		color: var(--muted);
+		font-size: var(--text-caption);
+	}
+
+	.to::before {
+		content: "·\00a0";
+	}
+
+	.to:has(.noRef) {
+		display: none;
+	}
+
+	.statusCell .caption {
+		display: inline;
+		margin-inline-start: var(--space-2xs);
+	}
 }

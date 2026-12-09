@@ -215,6 +215,8 @@
 
 .fieldError svg {
 	flex: none;
+	width: var(--space-s);
+	height: var(--space-s);
 }
 
 /* ---- Not built yet ---------------------------------------------------------- */
