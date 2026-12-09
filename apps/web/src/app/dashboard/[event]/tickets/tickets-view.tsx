@@ -1182,8 +1182,8 @@ function NumberField({
  *   Collect GST  Soon                                 ( )
  *   Include platform fee                              (•)
  *     Gateway fee (2.36%)                         ₹11.80
- *     Platform fee (0.64% + ₹5)                    ₹8.20
- *     Guest pays                                    ₹520
+ *     Platform fee (0.64% + ₹3)                    ₹6.20
+ *     Guest pays                                    ₹518
  *     You receive                                   ₹500
  */
 function PaidFields({
@@ -1268,7 +1268,7 @@ function PaidFields({
 							<dd>{shown(fee?.gateway)}</dd>
 						</div>
 						<div className={styles.feeLine}>
-							<dt>Platform fee (0.64% + ₹5)</dt>
+							<dt>Platform fee (0.64% + ₹3)</dt>
 							<dd>{shown(fee?.platform)}</dd>
 						</div>
 						<div className={`${styles.feeLine} ${styles.feeTotal}`}>

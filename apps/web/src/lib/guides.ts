@@ -349,7 +349,7 @@ export const COMPARISONS: readonly Guide[] = [
 			{
 				heading: "A worked example",
 				paragraphs: [
-					`On a ₹500 ticket, MakeMyEvent's fee is 3% of ₹500 plus ₹5, which is ₹20, and that already includes the payment gateway. There is nothing else to add.`,
+					`On a ₹500 ticket, MakeMyEvent's fee is 3% of ₹500 plus ₹3, which is ₹18, and that already includes the payment gateway. There is nothing else to add.`,
 				],
 			},
 		],

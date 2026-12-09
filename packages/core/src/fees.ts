@@ -1,19 +1,19 @@
 /**
  * What a paid ticket costs the guest and leaves the organizer, in paise.
  *
- * The fee is 3% + ₹5 of the ticket's price, gateway charges included, shown
+ * The fee is 3% + ₹3 of the ticket's price, gateway charges included, shown
  * in two parts:
  *
  *   gateway   2.36%        Cashfree's 2% plus 18% GST on it
- *   platform  0.64% + ₹5   MakeMyEvent's part (no GST: not registered)
+ *   platform  0.64% + ₹3   MakeMyEvent's part (no GST: not registered)
  *
  * Each percentage part is rounded up to the paisa on its own, so the fee
- * never comes out under 3% + ₹5. The organizer chooses who pays it: the
+ * never comes out under 3% + ₹3. The organizer chooses who pays it: the
  * guest, on top of the price, or the organizer, out of their share.
  *
  * Only whole numbers (bigint) are used: money is never a float. The
  * database works the same amounts out in app.paid_fee() (the paid_checkout
- * migration), and the database's are the ones charged; a test in
+ * migration, then fee_fixed_three), and the database's are the ones charged; a test in
  * packages/db checks the two agree.
  */
 
@@ -21,7 +21,7 @@
 export const PAID_FEE = {
 	gatewayBasisPoints: 236n,
 	platformBasisPoints: 64n,
-	platformFixedMinor: 500n,
+	platformFixedMinor: 300n,
 } as const;
 
 /** The lowest price a paid ticket may have: ₹10. */

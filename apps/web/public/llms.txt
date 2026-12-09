@@ -1,11 +1,11 @@
 # MakeMyEvent
 
-> MakeMyEvent is an event registration and ticketing platform from India for colleges, clubs, communities and independent organisers. Organisers publish an event page, collect registrations through their own form, sell free or paid tickets, email every guest a signed QR pass, and check guests in at the door by scanning passes with any phone. Free events cost nothing; paid tickets cost 3% + ₹5 each, payment gateway fee included.
+> MakeMyEvent is an event registration and ticketing platform from India for colleges, clubs, communities and independent organisers. Organisers publish an event page, collect registrations through their own form, sell free or paid tickets, email every guest a signed QR pass, and check guests in at the door by scanning passes with any phone. Free events cost nothing; paid tickets cost 3% + ₹3 each, payment gateway fee included.
 
 ## Product
 
 - [Home](https://www.makemyevent.org/): What MakeMyEvent does and who it is for
-- [Pricing](https://www.makemyevent.org/pricing): Free events at ₹0; paid tickets at 3% + ₹5, with a worked example
+- [Pricing](https://www.makemyevent.org/pricing): Free events at ₹0; paid tickets at 3% + ₹3, with a worked example
 - [Upcoming events](https://www.makemyevent.org/events): Public events hosted on MakeMyEvent
 
 ## Use cases
