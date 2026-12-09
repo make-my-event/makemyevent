@@ -298,7 +298,7 @@ test("checkout works the amounts out from the ticket", { skip }, async () => {
 	const email = guest();
 	const r = await checkout(e, email);
 	assert.equal(r.outcome, "created");
-	assert.equal(r.total_minor, "52000");
+	assert.equal(r.total_minor, "51800");
 	assert.equal(r.purchaser_phone, "+919876543210");
 
 	const absorbed = await paidEvent({ price: 50_000, paidBy: "organizer" });
@@ -308,7 +308,7 @@ test("checkout works the amounts out from the ticket", { skip }, async () => {
 	);
 	assert.deepEqual(rows[0], {
 		total_minor: "50000",
-		organizer_share_minor: "48000",
+		organizer_share_minor: "48200",
 	});
 });
 
@@ -321,6 +321,30 @@ test("a second checkout for the same email resumes the first", {
 	const again = await checkout(e, email);
 	assert.equal(again.outcome, "resumed");
 	assert.equal(again.order_id, first.order_id);
+});
+
+test("an order from before a price change is made again, not resumed", {
+	skip,
+}, async () => {
+	const e = await paidEvent({ price: 50_000 });
+	const email = guest();
+	const first = await checkout(e, email);
+	assert.equal(first.total_minor, "51800");
+	await pool.query(
+		"UPDATE ticket_types SET price_minor = 60000 WHERE id = $1",
+		[e.ticket],
+	);
+	const again = await checkout(e, email);
+	assert.equal(again.outcome, "created");
+	assert.notEqual(again.order_id, first.order_id);
+	assert.equal(
+		BigInt(again.total_minor),
+		60_000n + feeFor(60_000n, "guest").fee,
+	);
+	const { rows } = await pool.query("SELECT status FROM orders WHERE id = $1", [
+		first.order_id,
+	]);
+	assert.equal(rows[0].status, "expired");
 });
 
 test("checkout refuses a free ticket, and a missing phone answer", {
@@ -385,9 +409,9 @@ test("settling: one place, one balanced ledger, however often", {
 	const email = guest();
 	const order = (await checkout(e, email)).order_id;
 	assert.ok(order);
-	const first = await settle(order, 52_000n, "cf-pay-1");
+	const first = await settle(order, 51_800n, "cf-pay-1");
 	assert.equal(first.outcome, "paid");
-	const second = await settle(order, 52_000n, "cf-pay-1");
+	const second = await settle(order, 51_800n, "cf-pay-1");
 	assert.equal(second.outcome, "already");
 	assert.equal(second.registration_id, first.registration_id);
 
@@ -413,14 +437,14 @@ test("settling: one place, one balanced ledger, however often", {
 	assert.deepEqual(audit.rows, [{ action: "order.paid" }]);
 });
 
-test("a group: the amounts times the quantity, ₹5 a ticket", {
+test("a group: the amounts times the quantity, ₹3 a ticket", {
 	skip,
 }, async () => {
 	const e = await paidEvent({ price: 50_000, perBooking: 4 });
 	const r = await checkout(e, guest(), { quantity: 3 });
 	assert.equal(r.outcome, "created");
-	// 3 × (₹500 + ₹20 fee).
-	assert.equal(r.total_minor, "156000");
+	// 3 × (₹500 + ₹18 fee).
+	assert.equal(r.total_minor, "155400");
 	const { rows } = await pool.query(
 		`SELECT quantity, price_minor::text, gateway_fee_minor::text,
 		   platform_fee_minor::text, organizer_share_minor::text
@@ -431,7 +455,7 @@ test("a group: the amounts times the quantity, ₹5 a ticket", {
 		quantity: 3,
 		price_minor: "50000",
 		gateway_fee_minor: "3540",
-		platform_fee_minor: "2460",
+		platform_fee_minor: "1860",
 		organizer_share_minor: "150000",
 	});
 	assert.equal(
@@ -483,7 +507,7 @@ test("settling a group: every place, one booking, answers once", {
 			const { rows } = await c.query<{
 				outcome: string;
 				registration_id: string;
-			}>("SELECT * FROM app.settle_payment($1, 'cf-group-1', 156000, 'INR')", [
+			}>("SELECT * FROM app.settle_payment($1, 'cf-group-1', 155400, 'INR')", [
 				order,
 			]);
 			await c.query("COMMIT");
@@ -544,7 +568,7 @@ test("a payment for any other amount or currency is refused", {
 	assert.ok(order);
 	assert.match(await outcome(settle(order, 51_999n)), /amount mismatch/);
 	assert.match(
-		await outcome(settle(order, 52_000n, undefined, "USD")),
+		await outcome(settle(order, 51_800n, undefined, "USD")),
 		/amount mismatch/,
 	);
 	const { rows } = await pool.query("SELECT status FROM orders WHERE id = $1", [
@@ -565,8 +589,8 @@ test("paid after the hold ran out and the place went: paid_no_place", {
 	);
 	const taken = (await checkout(e, guest())).order_id;
 	assert.ok(taken);
-	assert.equal((await settle(taken, 52_000n)).outcome, "paid");
-	const r = await settle(late, 52_000n);
+	assert.equal((await settle(taken, 51_800n)).outcome, "paid");
+	const r = await settle(late, 51_800n);
 	assert.equal(r.outcome, "no_place");
 	const { rows } = await pool.query(
 		"SELECT o.status, (SELECT count(*)::int FROM ledger_entries l WHERE l.order_id = o.id) AS rows FROM orders o WHERE o.id = $1",
@@ -579,7 +603,7 @@ test("only app_payments confirms a payment", { skip }, async () => {
 	const e = await paidEvent();
 	const order = (await checkout(e, guest())).order_id;
 	for (const attempt of [
-		"SELECT * FROM app.settle_payment($1, 'cf-x', 52000, 'INR')",
+		"SELECT * FROM app.settle_payment($1, 'cf-x', 51800, 'INR')",
 		"SELECT app.record_payment_event(repeat('a', 64), 'x', $1, '{}')",
 		"SELECT app.note_failed_attempt($1, 'FAILED')",
 		"UPDATE orders SET status = 'paid' WHERE id = $1",
@@ -621,7 +645,7 @@ test("the ledger is never changed or removed, even by its owner", {
 	const e = await paidEvent();
 	const order = (await checkout(e, guest())).order_id;
 	assert.ok(order);
-	await settle(order, 52_000n);
+	await settle(order, 51_800n);
 	for (const change of [
 		"UPDATE ledger_entries SET amount_minor = 0 WHERE order_id = $1",
 		"DELETE FROM ledger_entries WHERE order_id = $1",
@@ -702,6 +726,6 @@ test("a question deleted while paying doesn't cost the place", {
 	).order_id;
 	assert.ok(order);
 	await pool.query("DELETE FROM form_fields WHERE id = $1", [extra]);
-	const r = await settle(order, 52_000n);
+	const r = await settle(order, 51_800n);
 	assert.equal(r.outcome, "paid");
 });

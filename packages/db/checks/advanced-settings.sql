@@ -152,7 +152,7 @@ SELECT pg_temp.expect('the team: one booking, each member their own place',
 SELECT pg_temp.expect('the order: priced for three, the team kept',
   (SELECT format('%s:%s:%s', quantity, total_minor, team ->> 'name')
      FROM orders WHERE purchaser_email = 'p@test.local' AND status = 'pending'),
-  '3:156000:Bits');
+  '3:155400:Bits');
 
 SELECT id AS team_order FROM orders
  WHERE purchaser_email = 'p@test.local' AND status = 'pending' \gset
@@ -160,7 +160,7 @@ GRANT EXECUTE ON FUNCTION pg_temp.expect(text, text, text) TO app_payments;
 SET LOCAL ROLE app_payments;
 SELECT pg_temp.expect('settled to each member',
   (SELECT string_agg(format('%s:%s', outcome, attendee_email), ',')
-     FROM app.settle_payment(:'team_order'::uuid, 'cf-team-check', 156000, 'INR')),
+     FROM app.settle_payment(:'team_order'::uuid, 'cf-team-check', 155400, 'INR')),
   'paid:p@test.local,paid:q@test.local,paid:r@test.local');
 RESET ROLE;
 
