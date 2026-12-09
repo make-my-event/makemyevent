@@ -310,4 +310,17 @@ SELECT pg_temp.expect('others see no batches',
   (SELECT count(*)::text FROM withdrawal_batches
      WHERE organization_id = 'dddddddd-0000-4000-8000-0000000000a1'), '0');
 
+-- The admin page's decided list: the platform admin only, draft events'
+-- titles included.
+SELECT pg_temp.as_person('aaaaaaaa-0000-4000-8000-0000000000a1');
+SELECT pg_temp.expect('an owner does not read the admin list',
+  pg_temp.try($$SELECT * FROM app.admin_decided_withdrawals(50)$$),
+  'withdraw: not allowed');
+SELECT pg_temp.as_person('aaaaaaaa-0000-4000-8000-0000000000a6');
+SELECT pg_temp.expect('the platform admin reads decided ones with their titles',
+  (SELECT (count(*) FILTER (WHERE event_title IS NULL))::text || ' '
+          || (count(*) > 0)::text
+     FROM app.admin_decided_withdrawals(1000)),
+  '0 true');
+
 ROLLBACK;
