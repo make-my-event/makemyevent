@@ -31,7 +31,7 @@ export const BUSINESS = {
  * The platform fee on each paid ticket, payment gateway charges included.
  * Free tickets carry none. Shown on /pricing, the homepage and in the terms.
  */
-export const PAID_TICKET_FEE = { percent: 3, fixedRupees: 5 } as const;
+export const PAID_TICKET_FEE = { percent: 3, fixedRupees: 3 } as const;
 
 export const PAID_TICKET_FEE_TEXT = `${PAID_TICKET_FEE.percent}% + ₹${PAID_TICKET_FEE.fixedRupees}`;
 

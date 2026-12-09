@@ -1,7 +1,7 @@
 -- Group booking (20261206090000_group_booking): one person books several
 -- places at once, up to the ticket's limit per booking and the places left;
 -- each place its own registration and code, one booking, answers once; a
--- paid group is one order for all of them, its fees ₹5 a ticket, settled
+-- paid group is one order for all of them, its fees ₹3 a ticket, settled
 -- whole. Rolled back. (packages/db/src/*.db.test.ts race them in CI.)
 BEGIN;
 
@@ -123,12 +123,12 @@ SELECT pg_temp.expect('the first hold let go, the second for three',
   (SELECT string_agg(format('%s:%s:%s', status, quantity, total_minor), ','
      ORDER BY created_at)
      FROM orders WHERE purchaser_email = 'p@test.local'),
-  'expired:4:208000,pending:3:156000');
+  'expired:4:207200,pending:3:155400');
 SELECT pg_temp.expect('the fees, three times',
   (SELECT format('%s+%s+%s', organizer_share_minor, gateway_fee_minor,
      platform_fee_minor)
      FROM orders WHERE purchaser_email = 'p@test.local' AND status = 'pending'),
-  '150000+3540+2460');
+  '150000+3540+1860');
 
 -- Settled: three places, the order's booking, a balanced ledger.
 SELECT id AS group_order FROM orders
@@ -137,7 +137,7 @@ GRANT EXECUTE ON FUNCTION pg_temp.expect(text, text, text) TO app_payments;
 SET LOCAL ROLE app_payments;
 SELECT pg_temp.expect('settled',
   (SELECT string_agg(outcome, ',') FROM app.settle_payment(
-     :'group_order'::uuid, 'cf-group-check', 156000, 'INR')),
+     :'group_order'::uuid, 'cf-group-check', 155400, 'INR')),
   'paid,paid,paid');
 RESET ROLE;
 SELECT pg_temp.expect('paid places',

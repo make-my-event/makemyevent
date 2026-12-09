@@ -49,7 +49,7 @@ export type CardTicket = {
 	id: string;
 	name: string;
 	description: string;
-	/** "Free", or "₹500", or "₹500 + ₹20 fee" when the guest pays the fee. */
+	/** "Free", or "₹500", or "₹500 + ₹18 fee" when the guest pays the fee. */
 	price: string;
 	state: TicketState;
 	/**

@@ -8,31 +8,31 @@ import {
 	rupeesToMinor,
 } from "./fees.ts";
 
-test("₹500 with the guest paying: ₹11.80 gateway, ₹8.20 platform", () => {
+test("₹500 with the guest paying: ₹11.80 gateway, ₹6.20 platform", () => {
 	const f = feeFor(50_000n, "guest");
 	assert.equal(f.gateway, 1_180n);
-	assert.equal(f.platform, 820n);
-	assert.equal(f.fee, 2_000n);
-	assert.equal(f.total, 52_000n);
+	assert.equal(f.platform, 620n);
+	assert.equal(f.fee, 1_800n);
+	assert.equal(f.total, 51_800n);
 	assert.equal(f.organizerShare, 50_000n);
 });
 
 test("the organizer absorbing it: the guest pays the price only", () => {
 	const f = feeFor(50_000n, "organizer");
 	assert.equal(f.total, 50_000n);
-	assert.equal(f.organizerShare, 48_000n);
+	assert.equal(f.organizerShare, 48_200n);
 });
 
 test("the lowest price, ₹10, still leaves the organizer something", () => {
 	const f = feeFor(1_000n, "organizer");
-	assert.equal(f.fee, 24n + 7n + 500n);
+	assert.equal(f.fee, 24n + 7n + 300n);
 	assert.ok(f.organizerShare > 0n);
 });
 
-test("parts round up to the paisa, never under 3% + ₹5", () => {
+test("parts round up to the paisa, never under 3% + ₹3", () => {
 	for (let p = 1_000n; p < 20_000n; p += 37n) {
 		const f = feeFor(p, "guest");
-		const floor = (p * 300n) / 10_000n + 500n;
+		const floor = (p * 300n) / 10_000n + 300n;
 		assert.ok(f.fee >= floor, `fee on ${p}`);
 		assert.ok(f.fee <= floor + 2n, `fee on ${p}`);
 		assert.equal(f.total, p + f.fee);
