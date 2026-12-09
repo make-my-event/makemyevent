@@ -338,8 +338,8 @@ test("an order from before a price change is made again, not resumed", {
 	assert.equal(again.outcome, "created");
 	assert.notEqual(again.order_id, first.order_id);
 	assert.equal(
-		BigInt(again.total_minor),
-		60_000n + feeFor(60_000n, "guest").fee,
+		again.total_minor,
+		String(60_000n + feeFor(60_000n, "guest").fee),
 	);
 	const { rows } = await pool.query("SELECT status FROM orders WHERE id = $1", [
 		first.order_id,
