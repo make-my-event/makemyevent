@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ADDRESS_LINE, BUSINESS } from "@/lib/business";
+import { BUSINESS } from "@/lib/business";
 import { COMPARISONS, USE_CASES } from "@/lib/guides";
 import { Brand } from "./brand";
 import styles from "./site-footer.module.css";
@@ -93,12 +93,7 @@ export function SiteFooter() {
 
 				<div className={styles.base}>
 					<p className={styles.legal}>
-						© {new Date().getFullYear()} {BUSINESS.name}. Owned and operated by{" "}
-						{BUSINESS.owner} ({BUSINESS.structure}). Registered Office:{" "}
-						{ADDRESS_LINE}.
-					</p>
-					<p className={styles.legal}>
-						Sample events and names on this page are illustrative.
+						© {new Date().getFullYear()} {BUSINESS.name}. All rights reserved.
 					</p>
 				</div>
 			</div>
