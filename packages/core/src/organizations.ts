@@ -65,6 +65,7 @@ export const RESERVED_HANDLES: ReadonlySet<string> = new Set([
 	"signin",
 	"social-card",
 	"terms-of-service",
+	"transfer",
 	"use-cases",
 	// Kept for pages the site is likely to need.
 	"admin",

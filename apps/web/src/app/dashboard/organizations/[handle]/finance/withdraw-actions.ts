@@ -5,7 +5,7 @@ import { after } from "next/server";
 import { BUSINESS } from "@/lib/business";
 import { asUser } from "@/lib/db";
 import { limited } from "@/lib/rate-limit";
-import { bringingPeopleIn } from "@/lib/require-user";
+import { bringingPeopleIn, sensitiveAction } from "@/lib/require-user";
 import {
 	KEY_PATTERN,
 	refusal,
@@ -40,7 +40,7 @@ export async function requestOrgWithdrawal(
 	form: FormData,
 ): Promise<WithdrawResult> {
 	const page = financePath(target.handle);
-	const user = await bringingPeopleIn(page);
+	const user = await sensitiveAction(page);
 	const key = form.get("key");
 	if (typeof key !== "string" || !KEY_PATTERN.test(key))
 		return { ok: false, message: "Reload the page and try again." };

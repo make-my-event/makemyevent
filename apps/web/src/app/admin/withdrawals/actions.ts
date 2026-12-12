@@ -7,7 +7,7 @@ import { after } from "next/server";
 import { asUser } from "@/lib/db";
 import { decryptSecret, payoutKey } from "@/lib/payout-crypto";
 import { limited } from "@/lib/rate-limit";
-import { bringingPeopleIn } from "@/lib/require-user";
+import { sensitiveAction } from "@/lib/require-user";
 import { money, sendNotice } from "../../dashboard/payouts/payout-mail";
 
 const HERE = "/admin/withdrawals";
@@ -45,7 +45,7 @@ export async function revealWithdrawal(
 	_previous: RevealResult,
 	_form: FormData,
 ): Promise<RevealResult> {
-	const user = await bringingPeopleIn(HERE);
+	const user = await sensitiveAction(HERE);
 	const slow = await limited("withdrawal.admin", { user: user.id });
 	if (slow) return { ok: false, message: slow.message };
 	const key = payoutKey();
@@ -86,7 +86,7 @@ async function decide(
 	id: string,
 	run: (tx: Tx) => Promise<unknown>,
 ): Promise<{ ok: true; done: Decided } | { ok: false; message: string }> {
-	const user = await bringingPeopleIn(HERE);
+	const user = await sensitiveAction(HERE);
 	const slow = await limited("withdrawal.admin", { user: user.id });
 	if (slow) return { ok: false, message: slow.message };
 	try {
@@ -212,7 +212,7 @@ async function decideBatch(
 	batchId: string,
 	run: (tx: Tx) => Promise<unknown>,
 ): Promise<{ ok: true; done: BatchDone } | { ok: false; message: string }> {
-	const user = await bringingPeopleIn(HERE);
+	const user = await sensitiveAction(HERE);
 	const slow = await limited("withdrawal.admin", { user: user.id });
 	if (slow) return { ok: false, message: slow.message };
 	try {

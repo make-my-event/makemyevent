@@ -10,13 +10,26 @@ import { CheckedForm } from "@/components/checked-form";
 import { ErrorIcon } from "@/components/error-icon";
 import styles from "./signin.module.css";
 
-export type UrlError = "link_invalid" | "cancelled" | "failed" | "busy";
+export type UrlError =
+	| "link_invalid"
+	| "cancelled"
+	| "failed"
+	| "busy"
+	| "session_idle"
+	| "session_expired"
+	| "account_deleted";
 
 const URL_ERROR_TEXT: Record<UrlError, string> = {
 	link_invalid:
 		"That sign-in link has expired or was already used. Enter your email to get a new one.",
 	cancelled: "Google sign-in was cancelled. Try again, or use an email link.",
 	failed: "We couldn't sign you in. Try again.",
+	session_idle:
+		"You were signed out after a week without using makemyevent. Sign in again to carry on.",
+	session_expired:
+		"For your security, everyone signs in again every 30 days. Sign in to carry on.",
+	account_deleted:
+		"Your account is deleted. Paid orders are kept for tax records; everything else is gone.",
 	busy: "Too many sign-in attempts from this network. Wait a few minutes, then try again. An email link you already have still works.",
 };
 

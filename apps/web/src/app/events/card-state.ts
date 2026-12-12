@@ -20,6 +20,9 @@ export type CardTicket = {
 	closed: boolean;
 	/** Confirmed places on this ticket. */
 	taken: number;
+	/** Its own dates, ISO; absent or null follows the event's window. */
+	availableFrom?: string | null;
+	availableUntil?: string | null;
 };
 
 /**
@@ -71,13 +74,20 @@ export function availability(
 			{ capacity: event.capacity },
 			{ total, ticket: t.taken },
 			true,
+			now,
 		),
 	);
 	const available = open.filter((_, i) => states[i]?.kind === "available");
-	if (available.length === 0)
-		return states.some((s) => s.kind === "full" && s.waitlist)
-			? { label: "Waiting list", tone: "few" }
-			: { label: "Sold out", tone: "full" };
+	if (available.length === 0) {
+		if (states.some((s) => s.kind === "full" && s.waitlist))
+			return { label: "Waiting list", tone: "few" };
+		// Nothing on sale yet, but a ticket still to come (Luma's "Coming Soon").
+		if (states.some((s) => s.kind === "upcoming"))
+			return { label: "Coming soon", tone: "quiet" };
+		if (states.every((s) => s.kind === "ended"))
+			return { label: "Registration closed", tone: "quiet" };
+		return { label: "Sold out", tone: "full" };
+	}
 
 	// Places left, and out of how many, on whichever limit binds first:
 	// the event's, or its open tickets' together.

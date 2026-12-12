@@ -633,6 +633,9 @@ export function GuestsList({
 																: row.booking
 																	? ` · ticket ${row.booking.seat} of ${row.booking.of}`
 																	: ""}
+															{row.transferredFrom
+																? ` · from ${row.transferredFrom}`
+																: ""}
 														</span>
 													</span>
 												</div>
@@ -658,7 +661,14 @@ export function GuestsList({
 														<StatusMark tone="out" label="Not checked in" />
 													)}
 													{row.status === "waitlisted" ? (
-														<StatusMark tone="wait" label="On the waitlist" />
+														<StatusMark
+															tone="wait"
+															label={
+																row.offered
+																	? "On the waitlist, offered a place"
+																	: "On the waitlist"
+															}
+														/>
 													) : null}
 													{row.source === "invite" ? (
 														<StatusMark label="Invited by the team">

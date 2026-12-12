@@ -40,11 +40,14 @@ datasource db {
 // a length limit on the name, and row-level security (each person reads and
 // renames only their own row).
 model User {
-  id          String   @id @db.Uuid
-  email       String   @unique
-  displayName String   @map("display_name")
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz
+  id                 String    @id @db.Uuid
+  email              String    @unique
+  displayName        String    @map("display_name")
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime  @default(now()) @map("updated_at") @db.Timestamptz
+  // Warned that three years without signing in will erase it
+  // (20261219110000_retention); cleared by signing in again.
+  inactivityWarnedAt DateTime? @map("inactivity_warned_at") @db.Timestamptz
 
   hostedEvents       Event[]
   registrations      Registration[]
@@ -63,6 +66,7 @@ model User {
   orders             Order[]
   payoutDetails      PayoutDetails?       @relation("payoutDetailsOwner")
   payoutEdits        PayoutDetails[]      @relation("payoutDetailsEditor")
+  mailServerEdits    OrgMailServer[]      @relation("mailServerEditor")
   billingDetails     BillingDetails?      @relation("billingDetailsOwner")
   billingEdits       BillingDetails[]     @relation("billingDetailsEditor")
   withdrawalsAsked   Withdrawal[]         @relation("withdrawalRequester")
@@ -111,10 +115,32 @@ model Organization {
   withdrawalBatches WithdrawalBatch[]
   payoutDetails     PayoutDetails?
   billingDetails    BillingDetails?
+  mailServer        OrgMailServer?
 
   @@index([ownerUserId])
   @@index([parentId])
   @@map("organizations")
+}
+
+// Custom mail: the organization's own SMTP server, through which its events'
+// guest emails are sent (20261218130000_org_mail_server). `sealed` is the
+// whole login, encrypted by the app; the rest is for the settings screen.
+// Turning it off deletes the row.
+model OrgMailServer {
+  organizationId String   @id @map("organization_id") @db.Uuid
+  host           String
+  port           Int
+  username       String
+  fromAddress    String   @map("from_address")
+  sealed         String
+  updatedBy      String?  @map("updated_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime @default(now()) @map("updated_at") @db.Timestamptz
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "org_mail_servers_organization_fkey")
+  editor       User?        @relation("mailServerEditor", fields: [updatedBy], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "org_mail_servers_updated_by_fkey")
+
+  @@map("org_mail_servers")
 }
 
 // An organization's team, as EventMember: admin, organizer or volunteer
@@ -223,13 +249,15 @@ model Event {
   // the database's rule (20261204090000_event_status). Listed adds it to
   // public browsing; a
   // published event that is not listed is reachable only by its link.
-  status      String    @default("draft")
-  listed      Boolean   @default(false)
-  publishedAt DateTime? @map("published_at") @db.Timestamptz
+  status         String    @default("draft")
+  listed         Boolean   @default(false)
+  publishedAt    DateTime? @map("published_at") @db.Timestamptz
   // When its owner removed it, once it was over: hidden from everyone, its
   // guests' personal data erased, its orders and audit log kept. Set only
   // by app.remove_event() (20261204120000_remove_event).
-  removedAt   DateTime? @map("removed_at") @db.Timestamptz
+  removedAt      DateTime? @map("removed_at") @db.Timestamptz
+  // Its guests' data erased three years after it ended (retention).
+  guestsErasedAt DateTime? @map("guests_erased_at") @db.Timestamptz
 
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz
@@ -255,11 +283,11 @@ model Event {
   days           EventDay[]
   ticketTypes    TicketType[]
   registrations  Registration[]
+  transfers      TicketTransfer[]
   members        EventMember[]
   doors          EventDoor[]
   formFields     FormField[]
   blocked        BlockedContact[]
-  auditLog       AuditLog[]
   addresses      EventAddress[]
   orders         Order[]
   withdrawals    Withdrawal[]
@@ -376,6 +404,18 @@ model TicketType {
   booking         String    @default("one")
   teamMin         Int?      @map("team_min") @db.SmallInt
   teamMax         Int?      @map("team_max") @db.SmallInt
+  // When it can be registered for (Tito's "Available from / until"); empty
+  // follows the event's registration window. hideUnavailable leaves it off
+  // the event page outside them (20261218090000_ticket_availability).
+  availableFrom   DateTime? @map("available_from") @db.Timestamptz
+  availableUntil  DateTime? @map("available_until") @db.Timestamptz
+  hideUnavailable Boolean   @default(false) @map("hide_unavailable")
+  // The waiting list (20261218110000_waitlist_offers): "Waitlist on" after
+  // this many places; offers made at once (Automatic) or by the team
+  // (Manual); how long an offer holds its place.
+  waitlistAfter   Int?      @map("waitlist_after")
+  waitlistAuto    Boolean   @default(false) @map("waitlist_auto")
+  offerHours      Int       @default(24) @map("offer_hours") @db.SmallInt
 
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz
@@ -441,21 +481,31 @@ model TicketInvite {
   id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   ticketTypeId String    @map("ticket_type_id") @db.Uuid
   eventId      String    @map("event_id") @db.Uuid
-  // email or code.
+  // link (a share link anyone with it may use), email (one person's own
+  // link) or code (typed on the event page)
+  // (20261218100000_ticket_invites).
   kind         String
   email        String?
   code         String?
+  // A link's token is never stored: its SHA-256. The server makes the
+  // token from the invite's id with its signing key (lib/invite-token.ts).
+  tokenHash    Bytes?    @unique @map("token_hash")
+  // The team's name for it: "Speakers".
+  label        String?
   maxUses      Int?      @map("max_uses")
   expiresAt    DateTime? @map("expires_at") @db.Timestamptz
   revokedAt    DateTime? @map("revoked_at") @db.Timestamptz
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
 
-  ticketType TicketType @relation(fields: [ticketTypeId, eventId], references: [id, eventId], onDelete: Cascade)
+  ticketType    TicketType     @relation(fields: [ticketTypeId, eventId], references: [id, eventId], onDelete: Cascade)
+  registrations Registration[]
+  orders        Order[]
 
   @@unique([ticketTypeId, email])
   // A code is typed in on the event page, before a ticket is chosen, so it
   // is unique across the whole event.
   @@unique([eventId, code])
+  @@index([ticketTypeId])
   @@map("ticket_invites")
 }
 
@@ -498,18 +548,35 @@ model Registration {
   // (20261205090000_offline_payment).
   paidHow            String?   @map("paid_how")
   paidAmountMinor    BigInt?   @map("paid_amount_minor")
+  // The invitation that let them in, if any.
+  inviteId           String?   @map("invite_id") @db.Uuid
+  // Waitlisted and offered a place, held until then; emailed; or not
+  // claimed in time (20261218110000_waitlist_offers).
+  offerExpiresAt     DateTime? @map("offer_expires_at") @db.Timestamptz
+  offerSentAt        DateTime? @map("offer_sent_at") @db.Timestamptz
+  offerLapsedAt      DateTime? @map("offer_lapsed_at") @db.Timestamptz
+  // The place this one was transferred from, if any
+  // (20261218140000_ticket_transfers).
+  transferredFromId  String?   @unique @map("transferred_from_id") @db.Uuid
   createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt          DateTime  @default(now()) @map("updated_at") @db.Timestamptz
 
-  event      Event                @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  event           Event                @relation(fields: [eventId], references: [id], onDelete: Restrict)
   // The shared event_id keeps a registration on a ticket of its own event.
-  ticketType TicketType           @relation(fields: [ticketTypeId, eventId], references: [id, eventId], onDelete: Restrict)
-  user       User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
-  invitedBy  User?                @relation("invitedGuests", fields: [invitedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
-  answers    RegistrationAnswer[]
-  checkIns   CheckIn[]
+  ticketType      TicketType           @relation(fields: [ticketTypeId, eventId], references: [id, eventId], onDelete: Restrict)
+  user            User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
+  invitedBy       User?                @relation("invitedGuests", fields: [invitedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  invite          TicketInvite?        @relation(fields: [inviteId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  answers         RegistrationAnswer[]
+  checkIns        CheckIn[]
   // The paid order that gave this place, if any.
-  order      Order?
+  order           Order?
+  // Payments for a place offered from the waiting list.
+  offerOrders     Order[]              @relation("offerOrders")
+  transferredFrom Registration?        @relation("transfers", fields: [transferredFromId], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "registrations_transferred_from_fkey")
+  transferredTo   Registration?        @relation("transfers")
+  transfersOut    TicketTransfer[]     @relation("transferFrom")
+  transferIn      TicketTransfer?      @relation("transferTo")
 
   @@unique([id, eventId])
   // The newest-first lists: Overview and Guests, keyset-paged.
@@ -524,6 +591,7 @@ model Registration {
   @@index([userId])
   @@index([invitedById])
   @@index([eventId, source])
+  @@index([inviteId])
   // Guest search: "contains" on names and emails (pg_trgm).
   @@index([attendeeName(ops: raw("gin_trgm_ops"))], type: Gin, map: "registrations_attendee_name_trgm_idx")
   @@index([attendeeEmail(ops: raw("gin_trgm_ops"))], type: Gin, map: "registrations_attendee_email_trgm_idx")
@@ -616,11 +684,11 @@ model AuditLog {
   details  Json     @default("{}")
   at       DateTime @default(now()) @db.Timestamptz
 
-  event Event? @relation(fields: [eventId], references: [id], onDelete: SetNull, onUpdate: NoAction)
-  actor User?  @relation("auditActions", fields: [actorId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  actor User? @relation("auditActions", fields: [actorId], references: [id], onDelete: SetNull, onUpdate: NoAction)
 
-  // No relation: an organization's entries outlive it (the log is
-  // append-only, so a key that cleared itself could never let a delete go).
+  // No relation for either: an event's or an organization's entries outlive
+  // it (the log is append-only, so a key that cleared itself could never let
+  // a delete go). Deleting one is itself an entry.
   organizationId String? @map("organization_id") @db.Uuid
 
   @@index([eventId, at(sort: Desc)])
@@ -788,19 +856,30 @@ model Order {
   cfPaymentId         String?   @unique(map: "orders_cf_payment_id_key") @map("cf_payment_id")
   registrationId      String?   @unique(map: "orders_registration_id_key") @map("registration_id") @db.Uuid
   paidAt              DateTime? @map("paid_at") @db.Timestamptz
+  // Names and contacts replaced eight years after payment (retention).
+  contactsErasedAt    DateTime? @map("contacts_erased_at") @db.Timestamptz
+  // The invitation it was begun with, if any.
+  inviteId            String?   @map("invite_id") @db.Uuid
+  // A payment for a place offered from the waiting list: settling it
+  // confirms that place.
+  offerRegistrationId String?   @map("offer_registration_id") @db.Uuid
   createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt           DateTime  @default(now()) @map("updated_at") @db.Timestamptz
 
-  event        Event         @relation(fields: [eventId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "orders_event_fkey")
-  ticketType   TicketType    @relation(fields: [ticketTypeId, eventId], references: [id, eventId], onDelete: Restrict, onUpdate: NoAction, map: "orders_ticket_fkey")
-  user         User?         @relation(fields: [userId], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "orders_user_fkey")
-  registration Registration? @relation(fields: [registrationId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "orders_registration_fkey")
-  ledger       LedgerEntry[]
+  event             Event         @relation(fields: [eventId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "orders_event_fkey")
+  ticketType        TicketType    @relation(fields: [ticketTypeId, eventId], references: [id, eventId], onDelete: Restrict, onUpdate: NoAction, map: "orders_ticket_fkey")
+  user              User?         @relation(fields: [userId], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "orders_user_fkey")
+  registration      Registration? @relation(fields: [registrationId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "orders_registration_fkey")
+  invite            TicketInvite? @relation(fields: [inviteId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  offerRegistration Registration? @relation("offerOrders", fields: [offerRegistrationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  ledger            LedgerEntry[]
 
   @@index([eventId, status, expiresAt])
   @@index([eventId, purchaserEmail])
   @@index([eventId, createdAt(sort: Desc)])
   @@index([userId])
+  @@index([inviteId])
+  @@index([offerRegistrationId])
   @@map("orders")
 }
 
@@ -965,4 +1044,28 @@ model WithdrawalBatch {
 
   @@index([organizationId, createdAt(sort: Desc)])
   @@map("withdrawal_batches")
+}
+
+// A guest passing their place to someone else, waiting for them to accept
+// (20261218140000_ticket_transfers). Read and written only by the app.*
+// transfer functions; the link's token is stored as its SHA-256.
+model TicketTransfer {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventId            String    @map("event_id") @db.Uuid
+  fromRegistrationId String    @map("from_registration_id") @db.Uuid
+  toRegistrationId   String?   @unique @map("to_registration_id") @db.Uuid
+  toName             String    @map("to_name")
+  toEmail            String    @map("to_email")
+  tokenHash          Bytes     @unique @map("token_hash")
+  // pending, accepted or withdrawn.
+  status             String    @default("pending")
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  decidedAt          DateTime? @map("decided_at") @db.Timestamptz
+
+  event Event         @relation(fields: [eventId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  from  Registration  @relation("transferFrom", fields: [fromRegistrationId, eventId], references: [id, eventId], onDelete: Cascade, onUpdate: NoAction, map: "ticket_transfers_from_fkey")
+  to    Registration? @relation("transferTo", fields: [toRegistrationId], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "ticket_transfers_to_fkey")
+
+  @@index([eventId])
+  @@map("ticket_transfers")
 }

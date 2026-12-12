@@ -122,6 +122,82 @@ export const LIMITS = {
 	 * QStash calls from a handful of addresses: wide enough for every open
 	 * order, narrow enough that forgeries can't keep the server busy.
 	 */
+	"waitlist.due": {
+		rules: [{ by: "ip", count: 1_200, per: 10 * MINUTE }],
+		withoutRedis: "local",
+		says: "Too many waiting-list checks from this network.",
+	},
+	/**
+	 * The nightly retention job, before QStash's signature is checked: one
+	 * call a night, so a handful is plenty and forgeries get nowhere.
+	 */
+	"retention.run": {
+		rules: [{ by: "ip", count: 30, per: HOUR }],
+		withoutRedis: "local",
+		says: "Too many retention runs from this network.",
+	},
+	"waitlist.offer_email": {
+		rules: [
+			{ by: "email", count: 10, per: DAY },
+			{ by: "site", count: 2000, per: HOUR },
+		],
+		withoutRedis: "local",
+		says: "Too many offer emails right now.",
+	},
+	"guest.self_cancel": {
+		rules: [
+			{ by: "ip", count: 20, per: 10 * MINUTE },
+			{ by: "site", count: 2000, per: HOUR },
+		],
+		withoutRedis: "refuse",
+		says: "Too many tries. Wait a few minutes and try again.",
+	},
+	"guest.cancel_email": {
+		rules: [
+			{ by: "email", count: 10, per: DAY },
+			{ by: "site", count: 2000, per: HOUR },
+		],
+		withoutRedis: "local",
+		says: "Too many emails right now.",
+	},
+	/** Starting or taking back a transfer, from the ticket page. */
+	"guest.transfer": {
+		rules: [
+			{ by: "ip", count: 20, per: 10 * MINUTE },
+			{ by: "site", count: 2000, per: HOUR },
+		],
+		withoutRedis: "refuse",
+		says: "Too many tries. Wait a few minutes and try again.",
+	},
+	/**
+	 * What one inbox can be sent transfer offers: a holder can't use it to
+	 * flood someone, whichever tickets they hold.
+	 */
+	"guest.transfer_email": {
+		rules: [
+			{ by: "email", count: 5, per: DAY },
+			{ by: "site", count: 2000, per: HOUR },
+		],
+		withoutRedis: "refuse",
+		says: "That address has been sent too many tickets today. Try again tomorrow.",
+	},
+	/** Accepting a transfer, from its emailed link. */
+	"transfer.accept": {
+		rules: [
+			{ by: "ip", count: 30, per: 10 * MINUTE },
+			{ by: "site", count: 2000, per: HOUR },
+		],
+		withoutRedis: "refuse",
+		says: "Too many tries. Wait a few minutes and try again.",
+	},
+	"waitlist.claim": {
+		rules: [
+			{ by: "ip", count: 30, per: 10 * MINUTE },
+			{ by: "site", count: 2000, per: HOUR },
+		],
+		withoutRedis: "refuse",
+		says: "Too many tries. Wait a few minutes and try again.",
+	},
 	"payments.sync": {
 		rules: [{ by: "ip", count: 1_200, per: 10 * MINUTE }],
 		withoutRedis: "local",
@@ -212,6 +288,32 @@ export const LIMITS = {
 		withoutRedis: "refuse",
 		says: "Too many invitation emails just now.",
 	},
+	/**
+	 * The email inviting someone to an invite-only ticket: as the team's,
+	 * counted per inbox, and nothing sent while the counts can't be reached.
+	 */
+	"ticket.invite_email": {
+		rules: [
+			{ by: "email", count: 5, per: DAY },
+			{ by: "user", count: 300, per: HOUR },
+			{ by: "site", count: 2000, per: HOUR },
+		],
+		withoutRedis: "refuse",
+		says: "Too many invitation emails just now.",
+	},
+	/**
+	 * An access code or share link tried on an event page. Codes are short
+	 * enough to guess at speed, so a network gets a few dozen tries, and
+	 * none while the counts can't be reached.
+	 */
+	"event.invite_check": {
+		rules: [
+			{ by: "ip", count: 30, per: 10 * MINUTE },
+			{ by: "site", count: 5000, per: 10 * MINUTE },
+		],
+		withoutRedis: "refuse",
+		says: "Too many codes tried. Wait a little, then try again.",
+	},
 	/** A call may carry up to 200 guests, and a whole door team shares one Wi-Fi. */
 	"guest.check_in": {
 		rules: [
@@ -261,6 +363,25 @@ export const LIMITS = {
 		],
 		withoutRedis: "local",
 		says: "You've changed payout details a lot just now. Try again in an hour.",
+	},
+	/** Each logs in to a server the organizer named: a cost to it and to us. */
+	"mail.server_save": {
+		rules: [
+			{ by: "user", count: 10, per: 10 * MINUTE },
+			{ by: "user", count: 40, per: DAY },
+			{ by: "site", count: 500, per: HOUR },
+		],
+		withoutRedis: "local",
+		says: "You've tried the mail settings a lot just now.",
+	},
+	/** A test email, to the person asking, through their own server. */
+	"mail.server_test": {
+		rules: [
+			{ by: "user", count: 5, per: HOUR },
+			{ by: "email", count: 10, per: DAY },
+		],
+		withoutRedis: "local",
+		says: "Enough test emails for now.",
 	},
 	"withdrawal.request": {
 		rules: [
@@ -321,6 +442,18 @@ export const LIMITS = {
 		],
 		withoutRedis: "local",
 		says: "Too many codes tried.",
+	},
+	/**
+	 * Deleting one's own account: it can't be undone, so nothing happens
+	 * while the counts can't be reached.
+	 */
+	"account.delete": {
+		rules: [
+			{ by: "user", count: 5, per: HOUR },
+			{ by: "ip", count: 20, per: HOUR },
+		],
+		withoutRedis: "refuse",
+		says: "Too many tries to delete an account.",
 	},
 	/** Starting an authenticator, new recovery codes, turning off, signing out elsewhere. */
 	"two_step.change": {

@@ -75,6 +75,12 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # Known vulnerabilities in any installed package, ours or a dependency's:
+      # high or critical fails the build. Renovate (renovate.json) brings the
+      # fixes.
+      - name: Dependency audit
+        run: pnpm audit --audit-level high
+
       # The gitleaks program itself, pinned and checksum-verified. (The
       # gitleaks GitHub Action needs a paid licence on organisation repos.)
       # Only this change's own commits are scanned: a pull request's, or a
@@ -182,6 +188,33 @@ jobs:
 
       - name: Teams, unlimited groups and check-out keep their rules
         run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/advanced-settings.sql
+
+      - name: A ticket is registered for only inside its own dates
+        run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/ticket-availability.sql
+
+      - name: Invite-only tickets open only by their own links and codes
+        run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/ticket-invites.sql
+
+      - name: Waiting-list offers hold a place and go in order
+        run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/waitlist-offers.sql
+
+      - name: Guests cancel only free places, before the event, once
+        run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/guest-cancel.sql
+
+      - name: Custom mail is its owner's and admins', and logged
+        run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/org-mail-server.sql
+
+      - name: Event team changes and draft deletes are in the audit log
+        run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/event-team-audit.sql
+
+      - name: Deleting an account erases what is personal and keeps the money records
+        run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/account-deletion.sql
+
+      - name: Retention erases on time, only as its own role, and keeps the money
+        run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/retention.sql
+
+      - name: Tickets pass on only when allowed, and accepted once
+        run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/ticket-transfers.sql
 
       - name: Type check
         run: pnpm typecheck

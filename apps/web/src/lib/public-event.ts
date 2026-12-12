@@ -46,6 +46,11 @@ export type PublicTicket = {
 	maxPerPerson: number;
 	/** A team's smallest size, the leader counted; 1 otherwise. */
 	teamMin: number;
+	/** Its own dates, ISO; null follows the event's registration window. */
+	availableFrom: string | null;
+	availableUntil: string | null;
+	/** Left off the page outside those dates. */
+	hideUnavailable: boolean;
 };
 
 export type PublicHost = { name: string; role: "host" | "admin" };
@@ -152,6 +157,9 @@ async function read(
 			booking: true,
 			teamMin: true,
 			teamMax: true,
+			availableFrom: true,
+			availableUntil: true,
+			hideUnavailable: true,
 		},
 		orderBy: [{ position: "asc" }, { createdAt: "asc" }],
 	});
@@ -219,6 +227,9 @@ async function read(
 						? (t.teamMax ?? 1)
 						: 1,
 			teamMin: t.booking === "team" ? (t.teamMin ?? 1) : 1,
+			availableFrom: iso(t.availableFrom),
+			availableUntil: iso(t.availableUntil),
+			hideUnavailable: t.hideUnavailable,
 		})),
 		hosts: hosts.flatMap((h) =>
 			h.role === "host" || h.role === "admin"

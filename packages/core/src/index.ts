@@ -22,3 +22,4 @@ export * from "./organizations";
 export * from "./finance";
 export * from "./billing";
 export * from "./payouts";
+export * from "./mail-server";

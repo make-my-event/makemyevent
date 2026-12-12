@@ -60,7 +60,7 @@ test("a full ticket with a waiting list says so", () => {
 		say(event, [ticket({ capacity: 5, taken: 5, waitlistEnabled: true })]),
 		"Waiting list",
 	);
-	// A paid ticket has no waiting list.
+	// A paid ticket's list too: joined free, paid for when a place is offered.
 	assert.equal(
 		say(event, [
 			ticket({
@@ -70,7 +70,7 @@ test("a full ticket with a waiting list says so", () => {
 				priceMinor: "50000",
 			}),
 		]),
-		"Sold out",
+		"Waiting list",
 	);
 });
 

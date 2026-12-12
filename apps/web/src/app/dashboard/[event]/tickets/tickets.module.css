@@ -13,6 +13,10 @@
 	composes: secondary from "../../../../components/ui/ui.module.css";
 }
 
+.primary {
+	composes: primary from "../../../../components/ui/ui.module.css";
+}
+
 .switch {
 	composes: switch from "../../../../components/ui/ui.module.css";
 }
@@ -333,7 +337,8 @@
 	color: var(--ink);
 }
 
-.chip[data-status="closed"] {
+.chip[data-status="closed"],
+.chip[data-status="after"] {
 	color: var(--muted);
 }
 
@@ -558,6 +563,13 @@
 	font-family: var(--font-mono);
 	font-variant-numeric: tabular-nums;
 	text-align: end;
+}
+
+/* A ticket's date and time: as wide as the browser's own control needs. */
+.input.when {
+	width: auto;
+	max-width: 100%;
+	font-variant-numeric: tabular-nums;
 }
 
 .days {
@@ -807,4 +819,92 @@
 	margin-block-start: var(--space-2xs);
 	padding-block-start: var(--space-2xs);
 	border-top: 1px solid var(--perforation);
+}
+
+/* Invite only: its share links, codes and email invitations, indented
+   under the switch as its other choices are. */
+.invites {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-xs);
+	margin-inline-start: var(--space-s);
+	padding-inline-start: var(--space-s);
+	border-inline-start: 2px solid var(--perforation);
+}
+
+.inviteList {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.invite {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-xs) var(--space-s);
+	padding-block: var(--space-xs);
+}
+
+.invite + .invite {
+	border-top: 1px solid var(--perforation);
+}
+
+.inviteMain {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2xs);
+	min-width: 0;
+}
+
+.inviteName {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2xs) var(--space-xs);
+	margin: 0;
+	font-size: var(--text-small);
+	overflow-wrap: anywhere;
+}
+
+.inviteKind {
+	color: var(--muted);
+}
+
+.inviteCode {
+	font-family: var(--font-mono);
+	letter-spacing: 0.04em;
+}
+
+.inviteMeta {
+	margin: 0;
+	color: var(--muted);
+	font-size: var(--text-caption);
+	font-variant-numeric: tabular-nums;
+}
+
+.inviteActions,
+.inviteButtons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-xs);
+}
+
+.inviteForm {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-xs);
+}
+
+.inviteForm > .numberRow {
+	margin-inline-start: 0;
+	padding-inline-start: 0;
+	border-inline-start: 0;
+}
+
+.codeInput {
+	font-family: var(--font-mono);
+	letter-spacing: 0.04em;
 }

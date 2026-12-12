@@ -380,6 +380,9 @@ export type DirectoryTicket = {
 	closed: boolean;
 	/** Confirmed places, from the count a trigger keeps on the ticket. */
 	taken: number;
+	/** Its own dates, ISO; null follows the event's registration window. */
+	availableFrom: string | null;
+	availableUntil: string | null;
 };
 
 function isTickets(value: unknown): value is DirectoryTicket[] {
@@ -417,6 +420,8 @@ export function directoryTickets(
 					inviteOnly: true,
 					closedAt: true,
 					registeredCount: true,
+					availableFrom: true,
+					availableUntil: true,
 				},
 			});
 			return rows.map((t) => ({
@@ -427,6 +432,8 @@ export function directoryTickets(
 				inviteOnly: t.inviteOnly,
 				closed: t.closedAt !== null,
 				taken: Number(t.registeredCount),
+				availableFrom: t.availableFrom?.toISOString() ?? null,
+				availableUntil: t.availableUntil?.toISOString() ?? null,
 			}));
 		}),
 	);

@@ -111,6 +111,25 @@ export function isFresh(
 	);
 }
 
+/**
+ * How long a code stands for an action that moves money, changes who has
+ * access or deletes: GitHub's "sudo mode" asks again after two hours, so a
+ * session left open cannot be used for these without the authenticator.
+ */
+export const SENSITIVE_FRESH_MS = 2 * 60 * 60_000;
+
+/** Given a code recently enough for a sensitive action. */
+export function isFreshForSensitive(
+	{ aal, codeGivenAt }: Pick<Assurance, "aal" | "codeGivenAt">,
+	now: Date,
+): boolean {
+	return (
+		aal === "aal2" &&
+		codeGivenAt !== null &&
+		now.getTime() - codeGivenAt.getTime() < SENSITIVE_FRESH_MS
+	);
+}
+
 /** Six digits, however they were spaced; null for anything else. */
 export function readCode(value: unknown): string | null {
 	if (typeof value !== "string") return null;

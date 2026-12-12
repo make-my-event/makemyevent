@@ -1,0 +1,36 @@
+{
+	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
+	"extends": [
+		"config:best-practices",
+		":semanticCommits",
+		":timezone(Asia/Kolkata)"
+	],
+	"description": "config:best-practices is Renovate's own security baseline: pinned versions and GitHub Action digests, and new npm releases wait 3 days (security:minimumReleaseAgeNpm, npm's unpublish window). Security fixes skip the wait and the schedule.",
+	"schedule": ["before 9am on monday"],
+	"osvVulnerabilityAlerts": true,
+	"vulnerabilityAlerts": {
+		"labels": ["security"]
+	},
+	"lockFileMaintenance": {
+		"enabled": true,
+		"schedule": ["before 9am on the first day of the month"]
+	},
+	"packageRules": [
+		{
+			"description": "Minor and patch updates of dev tools together, one pull request a week.",
+			"matchDepTypes": ["devDependencies"],
+			"matchUpdateTypes": ["minor", "patch", "pin", "digest"],
+			"groupName": "dev tools"
+		},
+		{
+			"description": "Prisma's packages move together.",
+			"matchPackageNames": ["prisma", "@prisma/**"],
+			"groupName": "prisma"
+		},
+		{
+			"description": "Held at 8 until Prisma supports pg 9's parallel relations; recheck at Prisma 7.11.",
+			"matchPackageNames": ["pg", "@types/pg"],
+			"allowedVersions": "<9"
+		}
+	]
+}

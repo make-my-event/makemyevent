@@ -248,3 +248,74 @@
 	min-height: var(--control);
 	align-self: stretch;
 }
+
+/* A place offered from the waiting list: claim it, or pay for it. */
+.offerError {
+	margin: 0;
+	color: var(--alert);
+	font-size: var(--text-small);
+	line-height: 1.4;
+}
+
+/* Cancelling one's own place: a quiet link-sized button, then a confirm. */
+.cancel {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-xs);
+	padding-top: var(--space-s);
+	border-top: 1px dashed var(--perforation);
+}
+
+.cancelOpen {
+	composes: secondary from "../../../components/ui/ui.module.css";
+	align-self: flex-start;
+}
+
+.cancelConfirm {
+	composes: secondary discard from "../../../components/ui/ui.module.css";
+}
+
+.cancelKeep {
+	composes: secondary from "../../../components/ui/ui.module.css";
+}
+
+.cancelButtons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-xs);
+}
+
+.cancelQuestion {
+	margin: 0;
+	font-weight: 500;
+	line-height: 1.4;
+}
+
+/* Passing the ticket to someone else: two fields, then Send. */
+.transferForm {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-s);
+}
+
+.transferField {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2xs);
+	font-size: var(--text-small);
+	font-weight: 500;
+}
+
+.transferInput {
+	composes: input from "../../../components/ui/ui.module.css";
+}
+
+.transferSend {
+	composes: primary from "../../../components/ui/ui.module.css";
+}
+
+.transferWaiting {
+	margin: 0;
+	line-height: 1.4;
+	overflow-wrap: anywhere;
+}

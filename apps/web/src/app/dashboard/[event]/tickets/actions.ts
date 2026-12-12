@@ -8,10 +8,12 @@ import {
 } from "@makemyevent/core";
 import { Prisma, type Tx } from "@makemyevent/db";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { publicPageChanged } from "@/lib/public-event";
 import { asUser } from "@/lib/db";
 import { limited } from "@/lib/rate-limit";
 import { actingUser } from "@/lib/require-user";
+import { runWaitlist } from "@/lib/waitlist";
 
 /**
  * The Tickets section's writes, as the person signed in, under row-level
@@ -59,6 +61,12 @@ function failure(error: unknown): TicketResult | null {
 			ok: false,
 			field: "price",
 			message: "Enter a price from ₹10 to ₹10,00,000.",
+		};
+	if (/ticket_types_available/.test(text))
+		return {
+			ok: false,
+			field: "availableUntil",
+			message: "It has to stop being available after it starts.",
 		};
 	if (/row-level security|permission denied/.test(text)) return refused();
 	if (
@@ -133,6 +141,7 @@ export async function saveTicket(
 						select: {
 							capacity: true,
 							currency: true,
+							timeZone: true,
 							days: { select: { id: true, day: true } },
 						},
 					},
@@ -148,6 +157,7 @@ export async function saveTicket(
 					found.event.capacity === null ? null : Number(found.event.capacity),
 				eventDays: days.map((d) => d.day),
 				sold: Number(found.registeredCount),
+				timeZone: found.event.timeZone,
 			});
 			if (!checked.ok)
 				return {
@@ -180,15 +190,25 @@ export async function saveTicket(
 					multiDay: v.multiDay,
 					transferable: v.transferable,
 					waitlistEnabled: v.waitlistEnabled,
+					waitlistAfter: v.waitlistAfter,
+					waitlistAuto: v.waitlistAuto,
+					offerHours: v.offerHours,
 					priceMinor: v.priceMinor,
 					feePaidBy: v.feePaidBy,
+					availableFrom: v.availableFrom,
+					availableUntil: v.availableUntil,
+					hideUnavailable: v.hideUnavailable,
 				},
 			});
 			if (count === 0) return refused();
 			await saveDays(tx, eventId, ticketId, days, v.days);
 			return { ok: true, id: ticketId } as const;
 		});
-		if (outcome.ok) refresh(eventId);
+		if (outcome.ok) {
+			refresh(eventId);
+			// More places, or offers turned on: the waiting list moves.
+			after(() => runWaitlist(eventId));
+		}
 		return outcome;
 	} catch (error) {
 		const result = failure(error);

@@ -17,9 +17,17 @@ const form = (over: Partial<TicketInput> = {}): TicketInput => ({
 	days: [],
 	transferable: false,
 	waitlist: false,
+	waitlistAfterOn: false,
+	waitlistAfter: "",
+	waitlistAuto: true,
+	offerHours: "24",
 	paid: false,
 	price: "",
 	feeOnGuest: true,
+	scheduled: false,
+	availableFrom: "",
+	availableUntil: "",
+	hideUnavailable: false,
 	...over,
 });
 const days = ["2026-12-10", "2026-12-11", "2026-12-12"];
@@ -27,7 +35,8 @@ const context: {
 	eventCapacity: number | null;
 	eventDays: string[];
 	sold: number;
-} = { eventCapacity: 250, eventDays: days, sold: 0 };
+	timeZone: string | null;
+} = { eventCapacity: 250, eventDays: days, sold: 0, timeZone: "Asia/Kolkata" };
 const field = (input: TicketInput, c = context) => {
 	const r = checkTicket(input, c);
 	return r.ok ? "ok" : r.field;
@@ -205,4 +214,102 @@ test("a team is between its smallest and largest size", () => {
 		field(team("2", "6", { capped: true, capacity: "5" })),
 		"teamMax",
 	);
+});
+
+test("a ticket's dates are read on the event's clock", () => {
+	const r = checkTicket(
+		form({
+			scheduled: true,
+			availableFrom: "2026-12-01T10:00",
+			availableUntil: "",
+			hideUnavailable: true,
+		}),
+		context,
+	);
+	assert.ok(r.ok);
+	assert.equal(
+		r.values.availableFrom?.toISOString(),
+		"2026-12-01T04:30:00.000Z",
+	);
+	assert.equal(r.values.availableUntil, null);
+	assert.equal(r.values.hideUnavailable, true);
+});
+
+test("a ticket's dates: one at least, in order, and kept only when on", () => {
+	const dated = (availableFrom: string, availableUntil: string) =>
+		form({ scheduled: true, availableFrom, availableUntil });
+	assert.equal(field(dated("", "")), "availableFrom");
+	assert.equal(
+		field(dated("2026-12-02T10:00", "2026-12-01T10:00")),
+		"availableUntil",
+	);
+	assert.equal(
+		field(dated("2026-12-01T10:00", "2026-12-01T10:00")),
+		"availableUntil",
+	);
+	assert.equal(field(dated("2026-13-01T10:00", "")), "availableFrom");
+	assert.equal(
+		field(dated("2026-12-01T10:00", ""), { ...context, timeZone: null }),
+		"availableFrom",
+	);
+	const off = checkTicket(
+		form({
+			scheduled: false,
+			availableFrom: "2026-12-01T10:00",
+			hideUnavailable: true,
+		}),
+		context,
+	);
+	assert.ok(off.ok);
+	assert.equal(off.values.availableFrom, null);
+	assert.equal(off.values.hideUnavailable, false);
+});
+
+test("the waiting list: Waitlist on, and how long an offer holds", () => {
+	const on = { waitlist: true };
+	assert.equal(
+		field(form({ ...on, waitlistAfterOn: true, waitlistAfter: "" })),
+		"waitlistAfter",
+	);
+	assert.equal(
+		field(form({ ...on, waitlistAfterOn: true, waitlistAfter: "0" })),
+		"waitlistAfter",
+	);
+	assert.equal(
+		field(
+			form({
+				...on,
+				capped: true,
+				capacity: "50",
+				waitlistAfterOn: true,
+				waitlistAfter: "50",
+			}),
+		),
+		"waitlistAfter",
+	);
+	assert.equal(field(form({ ...on, offerHours: "0" })), "offerHours");
+	assert.equal(field(form({ ...on, offerHours: "169" })), "offerHours");
+	const r = checkTicket(
+		form({
+			...on,
+			capped: true,
+			capacity: "50",
+			waitlistAfterOn: true,
+			waitlistAfter: "40",
+			offerHours: "48",
+		}),
+		context,
+	);
+	assert.ok(r.ok);
+	assert.equal(r.values.waitlistAfter, 40);
+	assert.equal(r.values.offerHours, 48);
+	assert.equal(r.values.waitlistAuto, true);
+	// Off: none of it kept.
+	const off = checkTicket(
+		form({ waitlistAfterOn: true, waitlistAfter: "x", offerHours: "x" }),
+		context,
+	);
+	assert.ok(off.ok);
+	assert.equal(off.values.waitlistAfter, null);
+	assert.equal(off.values.waitlistAuto, false);
 });

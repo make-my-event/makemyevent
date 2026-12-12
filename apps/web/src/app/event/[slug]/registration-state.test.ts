@@ -132,14 +132,14 @@ test("full tickets say whether a waiting list is kept", () => {
 	);
 });
 
-test("a paid ticket opens once payments are on, with no waiting list", () => {
+test("a paid ticket opens once payments are on, and has a waiting list", () => {
 	const paid = { ...free, priceMinor: "50000", waitlistEnabled: true };
 	const taken = { total: 0, ticket: 0 };
 	assert.equal(ticketState(paid, open, taken).kind, "paid");
 	assert.equal(ticketState(paid, open, taken, true).kind, "available");
 	assert.deepEqual(
 		ticketState({ ...paid, capacity: 2 }, open, { total: 2, ticket: 2 }, true),
-		{ kind: "full", waitlist: false },
+		{ kind: "full", waitlist: true },
 	);
 });
 
@@ -147,4 +147,36 @@ test("an event marked completed has ended, whatever the clock says", () => {
 	assert.deepEqual(eventState({ ...open, status: "completed" }, now), {
 		kind: "ended",
 	});
+});
+
+test("a ticket outside its own dates can't be chosen", () => {
+	const taken = { total: 0, ticket: 0 };
+	const dated = (availableFrom: string | null, availableUntil: string | null) =>
+		ticketState(
+			{ ...free, availableFrom, availableUntil },
+			open,
+			taken,
+			false,
+			now,
+		);
+	assert.deepEqual(dated("2026-12-02T00:00:00Z", null), {
+		kind: "upcoming",
+		from: "2026-12-02T00:00:00Z",
+	});
+	assert.deepEqual(dated(null, "2026-12-01T10:00:00Z"), { kind: "ended" });
+	assert.deepEqual(dated("2026-11-30T00:00:00Z", "2026-12-02T00:00:00Z"), {
+		kind: "available",
+		most: 1,
+	});
+	// Closed by the host wins over its dates.
+	assert.deepEqual(
+		ticketState(
+			{ ...free, closed: true, availableFrom: "2026-12-02T00:00:00Z" },
+			open,
+			taken,
+			false,
+			now,
+		),
+		{ kind: "closed" },
+	);
 });

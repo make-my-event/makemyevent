@@ -324,7 +324,8 @@ SELECT set_config('app.user_id', 'cccccccc-0000-4000-8000-000000000003', true),
 SELECT pg_temp.expect('not while it hosts events',
   pg_temp.try($$DELETE FROM organizations WHERE handle = 'test-guild'$$),
   'events_organization_id_fkey');
--- The owner may delete the organization's drafts, another host's too.
+-- The owner may delete the organization's drafts, another host's too; each
+-- delete is in the audit log.
 SELECT pg_temp.expect('owner deletes the drafts',
   pg_temp.try($$DELETE FROM events
     WHERE organization_id = 'dddddddd-0000-4000-8000-000000000001'$$), 'ok');
@@ -345,7 +346,7 @@ SELECT pg_temp.expect('audit outlives it',
       AND id > (SELECT max(id) FROM audit_log
                 WHERE action = 'org_member.add'
                   AND details->>'email' = 'owner@test.local')),
-  'organization.transfer,org_member.leave,organization.delete');
+  'organization.transfer,org_member.leave,event.delete,event.delete,organization.delete');
 SET LOCAL ROLE app_user;
 
 ROLLBACK;
