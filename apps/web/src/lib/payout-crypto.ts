@@ -7,8 +7,9 @@ import {
 } from "node:crypto";
 
 /**
- * Bank account numbers, UPI IDs and PAN are encrypted here before they
- * reach the database, so a copy of the database alone reveals none of
+ * Bank account numbers, UPI IDs and PAN, and organizations' mail server
+ * logins (Custom mail, kind "smtp"), are encrypted here before they reach
+ * the database, so a copy of the database alone reveals none of
  * them. AES-256-GCM with a fresh 12-byte nonce each time; the kind of
  * value is bound in as associated data, so a PAN's ciphertext can never be
  * passed off as a destination's.
@@ -25,7 +26,7 @@ import {
  * people would enter them again.
  */
 
-export type SecretKind = "destination" | "pan";
+export type SecretKind = "destination" | "pan" | "smtp";
 
 const PREFIX = "p1.";
 

@@ -2,9 +2,13 @@ import { bookingOf, SAMPLE_GUEST, utcToZoned } from "@makemyevent/core";
 import { Prisma } from "@makemyevent/db";
 import type { Metadata } from "next";
 import { asUser } from "@/lib/db";
+import { env } from "@/lib/env";
+import { inviteToken, inviteUrl } from "@/lib/invite-token";
+import { masterKey } from "@/lib/pass-token";
 import { designOf, eventPassValues } from "@/lib/pass";
 import styles from "../event-shell.module.css";
 import { loadManagedEvent } from "../load-event";
+import type { InviteRow } from "./invites-panel";
 import { type TicketRow, TicketsView } from "./tickets-view";
 
 export const metadata: Metadata = {
@@ -47,12 +51,18 @@ export default async function TicketsPage({ params }: Props) {
 						teamMax: true,
 						inviteOnly: true,
 						waitlistEnabled: true,
+						waitlistAfter: true,
+						waitlistAuto: true,
+						offerHours: true,
 						closedAt: true,
 						multiDay: true,
 						transferable: true,
 						registeredCount: true,
 						priceMinor: true,
 						feePaidBy: true,
+						availableFrom: true,
+						availableUntil: true,
+						hideUnavailable: true,
 						days: { select: { eventDay: { select: { day: true } } } },
 						designs: { select: { base: true, accent: true, layers: true } },
 					},
@@ -93,7 +103,30 @@ export default async function TicketsPage({ params }: Props) {
 					orderBy: { position: "asc" },
 					select: { id: true, label: true },
 				});
+		// Each ticket's invites that still work, and the bookings each holds.
+		const invites = await tx.ticketInvite.findMany({
+			where: { eventId: event.id, revokedAt: null },
+			orderBy: { createdAt: "asc" },
+			select: {
+				id: true,
+				ticketTypeId: true,
+				kind: true,
+				label: true,
+				email: true,
+				code: true,
+				maxUses: true,
+				expiresAt: true,
+			},
+		});
+		const used = await tx.$queryRaw<{ invite_id: string; uses: bigint }[]>`
+			SELECT invite_id::text, count(DISTINCT coalesce(booking_id, id)) AS uses
+			  FROM registrations
+			 WHERE event_id = ${event.id}::uuid AND invite_id IS NOT NULL
+			   AND status <> 'cancelled'
+			 GROUP BY invite_id`;
 		return {
+			invites,
+			used,
 			optionalPhone,
 			full,
 			checkedIn,
@@ -103,9 +136,37 @@ export default async function TicketsPage({ params }: Props) {
 		};
 	});
 
+	const now = new Date();
+	// A ticket's dates as the form shows them: on the event's own clock.
+	const zone = event.timeZone;
+	const wall = (at: Date | null) => {
+		if (!at || !zone) return "";
+		const moment = utcToZoned(at, zone);
+		return `${moment.date}T${moment.time}`;
+	};
 	const waiting = new Map(
 		data.waiting.map((row) => [row.ticketTypeId, row._count._all]),
 	);
+	const master = masterKey();
+	const uses = new Map(data.used.map((u) => [u.invite_id, Number(u.uses)]));
+	const invitesOf = (ticketId: string): InviteRow[] =>
+		data.invites
+			.filter((i) => i.ticketTypeId === ticketId)
+			.map((i) => ({
+				id: i.id,
+				kind: i.kind === "email" || i.kind === "code" ? i.kind : "link",
+				label: i.label,
+				email: i.email,
+				code: i.code,
+				link:
+					i.kind !== "code" && master
+						? inviteUrl(env.appUrl, event.slug, inviteToken(master, i.id))
+						: null,
+				uses: uses.get(i.id) ?? 0,
+				maxUses: i.kind === "email" ? 1 : i.maxUses,
+				expires: i.expiresAt ? wall(i.expiresAt) : "",
+				ended: i.expiresAt !== null && i.expiresAt <= now,
+			}));
 	const tickets: TicketRow[] = data.full.ticketTypes.map((t) => ({
 		id: t.id,
 		name: t.name,
@@ -117,6 +178,9 @@ export default async function TicketsPage({ params }: Props) {
 		teamMax: t.teamMax,
 		inviteOnly: t.inviteOnly,
 		waitlist: t.waitlistEnabled,
+		waitlistAfter: t.waitlistAfter,
+		waitlistAuto: t.waitlistAuto,
+		offerHours: t.offerHours,
 		closed: t.closedAt !== null,
 		multiDay: t.multiDay,
 		transferable: t.transferable,
@@ -125,6 +189,16 @@ export default async function TicketsPage({ params }: Props) {
 		days: t.days.map((d) => ISO_DAY(d.eventDay.day)).sort(),
 		priceMinor: t.priceMinor.toString(),
 		feeOnGuest: t.feePaidBy === "guest",
+		availableFrom: wall(t.availableFrom),
+		availableUntil: wall(t.availableUntil),
+		hideUnavailable: t.hideUnavailable,
+		invites: invitesOf(t.id),
+		availability:
+			t.availableFrom && t.availableFrom > now
+				? "before"
+				: t.availableUntil && t.availableUntil <= now
+					? "after"
+					: null,
 		design: designOf(t.designs[0]),
 	}));
 
@@ -137,6 +211,7 @@ export default async function TicketsPage({ params }: Props) {
 					data.full.capacity === null ? null : Number(data.full.capacity)
 				}
 				eventDays={data.full.days.map((d) => ISO_DAY(d.day))}
+				timeZone={event.timeZone}
 				checkedIn={data.checkedIn}
 				checkedInToday={data.today}
 				capacityHref={`/dashboard/${encodeURIComponent(event.slug)}/edit#capacity`}

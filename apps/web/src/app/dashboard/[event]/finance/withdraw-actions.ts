@@ -5,7 +5,7 @@ import { after } from "next/server";
 import { BUSINESS } from "@/lib/business";
 import { asUser } from "@/lib/db";
 import { limited } from "@/lib/rate-limit";
-import { bringingPeopleIn } from "@/lib/require-user";
+import { bringingPeopleIn, sensitiveAction } from "@/lib/require-user";
 import { money, sendNotice } from "../../payouts/payout-mail";
 import { KEY_PATTERN, refusal } from "./withdraw-refusals";
 
@@ -32,7 +32,7 @@ export async function requestWithdrawal(
 	form: FormData,
 ): Promise<WithdrawResult> {
 	const page = `/dashboard/${encodeURIComponent(target.slug)}/finance`;
-	const user = await bringingPeopleIn(page);
+	const user = await sensitiveAction(page);
 	const idempotency = text(form, "key");
 	if (!KEY_PATTERN.test(idempotency))
 		return { ok: false, message: "Reload the page and try again." };

@@ -42,6 +42,7 @@ import {
 	saveTicket,
 	setTicketClosed,
 } from "./actions";
+import { type InviteRow, InvitesPanel } from "./invites-panel";
 import styles from "./tickets.module.css";
 
 export type TicketRow = {
@@ -55,6 +56,11 @@ export type TicketRow = {
 	teamMax: number | null;
 	inviteOnly: boolean;
 	waitlist: boolean;
+	/** "Waitlist on": after this many, everyone waits; null, only when full. */
+	waitlistAfter: number | null;
+	/** Offers made at once (Automatic), or by the team from Guests. */
+	waitlistAuto: boolean;
+	offerHours: number;
 	closed: boolean;
 	multiDay: boolean;
 	transferable: boolean;
@@ -68,6 +74,16 @@ export type TicketRow = {
 	priceMinor: string;
 	/** Paid: the guest pays the fee on top, or the organizer absorbs it. */
 	feeOnGuest: boolean;
+	/** When it can be registered for, as datetime-local on the event's
+	 * clock; "" for none (the event's registration window). */
+	availableFrom: string;
+	availableUntil: string;
+	/** Left off the event page outside those dates. */
+	hideUnavailable: boolean;
+	/** Where now falls against those dates, worked out on the server. */
+	availability: "before" | "after" | null;
+	/** Its share links, access codes and email invitations still on. */
+	invites: InviteRow[];
 };
 
 /** What selling a paid ticket needs, known to the page. */
@@ -136,9 +152,17 @@ function inputOf(t: TicketRow): TicketInput {
 		days: t.days,
 		transferable: t.transferable,
 		waitlist: t.waitlist,
+		waitlistAfterOn: t.waitlistAfter !== null,
+		waitlistAfter: t.waitlistAfter === null ? "" : String(t.waitlistAfter),
+		waitlistAuto: t.waitlistAuto,
+		offerHours: String(t.offerHours),
 		paid: t.priceMinor !== "0",
 		price: priceText(t.priceMinor),
 		feeOnGuest: t.feeOnGuest,
+		scheduled: t.availableFrom !== "" || t.availableUntil !== "",
+		availableFrom: t.availableFrom,
+		availableUntil: t.availableUntil,
+		hideUnavailable: t.hideUnavailable,
 	};
 }
 
@@ -149,6 +173,8 @@ const STATUS_LABEL = {
 	on_sale: "On sale",
 	sold_out: "Sold out",
 	closed: "Closed",
+	before: "Scheduled",
+	after: "Ended",
 } as const;
 
 /**
@@ -167,6 +193,7 @@ export function TicketsView({
 	eventId,
 	eventCapacity,
 	eventDays,
+	timeZone,
 	checkedIn,
 	checkedInToday,
 	capacityHref,
@@ -177,6 +204,8 @@ export function TicketsView({
 	eventId: string;
 	eventCapacity: number | null;
 	eventDays: string[];
+	/** The event's IANA zone, which a ticket's dates are typed in. */
+	timeZone: string | null;
 	checkedIn: number;
 	checkedInToday: boolean;
 	capacityHref: string;
@@ -201,15 +230,18 @@ export function TicketsView({
 	const overlap = eventCapacity !== null && ownLimits > eventCapacity;
 	const eventLeft =
 		eventCapacity === null ? null : Math.max(0, eventCapacity - registered);
-	const statuses = tickets.map((t) =>
-		ticketStatus(
-			{
-				closedAt: t.closed ? "closed" : null,
-				capacity: t.capacity,
-				registered: t.registered,
-			},
-			event,
-		),
+	const statuses = tickets.map((t): keyof typeof STATUS_LABEL =>
+		t.closed
+			? "closed"
+			: (t.availability ??
+				ticketStatus(
+					{
+						closedAt: null,
+						capacity: t.capacity,
+						registered: t.registered,
+					},
+					event,
+				)),
 	);
 	const selected =
 		tickets.find((t) => t.id === selectedId) ??
@@ -456,6 +488,7 @@ export function TicketsView({
 							status={statuses[tickets.indexOf(selected)] ?? "on_sale"}
 							eventCapacity={eventCapacity}
 							eventDays={eventDays}
+							timeZone={timeZone}
 							pass={pass}
 							payments={payments}
 							onDirty={(dirty) => {
@@ -481,6 +514,7 @@ function TicketEditor({
 	status,
 	eventCapacity,
 	eventDays,
+	timeZone,
 	pass,
 	payments,
 	onDirty,
@@ -491,6 +525,7 @@ function TicketEditor({
 	status: keyof typeof STATUS_LABEL;
 	eventCapacity: number | null;
 	eventDays: string[];
+	timeZone: string | null;
 	pass: PassDetails;
 	payments: Payments;
 	onDirty: (dirty: boolean) => void;
@@ -714,18 +749,97 @@ function TicketEditor({
 					/>
 					<SwitchRow
 						label="Waitlist"
-						hint="when full"
-						description="When it's full, new guests join a waiting list instead of being turned away. You give them places from Guests."
+						hint={draft.waitlistAfterOn ? "after a number" : "when full"}
+						description={
+							draft.waitlist
+								? "New guests join a waiting list instead of being turned away. While anyone is waiting, a freed place goes to them first."
+								: "Off: when it's full, guests are turned away."
+						}
 						checked={draft.waitlist}
 						onChange={(waitlist) => set({ waitlist })}
-					/>
+					>
+						{draft.waitlist ? (
+							<WaitlistRows
+								id={id}
+								draft={draft}
+								set={set}
+								invalid={invalid}
+								describe={describe}
+								fieldError={fieldError}
+							/>
+						) : null}
+					</SwitchRow>
 					<SwitchRow
 						label="Invite only"
 						hint="code or invite"
-						description="Only people you invite, or who have its access code, can register for it."
+						description="Only people you invite, or who have its access code, can register for it. It isn't shown on the event page to anyone else."
 						checked={draft.inviteOnly}
 						onChange={(inviteOnly) => set({ inviteOnly })}
-					/>
+					>
+						{draft.inviteOnly ? (
+							ticket.inviteOnly ? (
+								<InvitesPanel
+									eventId={eventId}
+									ticketId={ticket.id}
+									invites={ticket.invites}
+								/>
+							) : (
+								<p className={styles.hint}>
+									Save to make share links, access codes and email invitations.
+								</p>
+							)
+						) : null}
+					</SwitchRow>
+					<SwitchRow
+						label="Schedule"
+						hint="available dates"
+						description={
+							draft.scheduled
+								? `Guests can register for it only between these dates${timeZone ? `, ${timeZone} time` : ""}. Blank: from when registration opens, or until it closes.`
+								: "Off: available whenever registration is open."
+						}
+						checked={draft.scheduled}
+						onChange={(scheduled) => set({ scheduled })}
+					>
+						{draft.scheduled ? (
+							<>
+								<div className={styles.subRows}>
+									<WhenField
+										id={`${id}from`}
+										label="Available from"
+										value={draft.availableFrom}
+										max={draft.availableUntil}
+										invalid={invalid("availableFrom")}
+										describedBy={describe("availableFrom")}
+										onChange={(availableFrom) => set({ availableFrom })}
+									/>
+									{fieldError("availableFrom")}
+									<WhenField
+										id={`${id}until`}
+										label="Available until"
+										value={draft.availableUntil}
+										min={draft.availableFrom}
+										invalid={invalid("availableUntil")}
+										describedBy={describe("availableUntil")}
+										onChange={(availableUntil) => set({ availableUntil })}
+									/>
+									{fieldError("availableUntil")}
+								</div>
+								<div className={styles.subRules}>
+									<SwitchRow
+										label="Hide outside these dates"
+										description={
+											draft.hideUnavailable
+												? "On: it isn't shown on the event page before or after these dates."
+												: "Off: the event page shows when it becomes available, and that it's no longer available after."
+										}
+										checked={draft.hideUnavailable}
+										onChange={(hideUnavailable) => set({ hideUnavailable })}
+									/>
+								</div>
+							</>
+						) : null}
+					</SwitchRow>
 					<SwitchRow
 						label="Transfers"
 						hint="old pass voided"
@@ -1080,6 +1194,108 @@ function BookingRow({
 	);
 }
 
+const OFFER_CHOICES: readonly { value: boolean; label: string }[] = [
+	{ value: true, label: "Automatic" },
+	{ value: false, label: "Manual" },
+];
+
+/**
+ * The waiting list's settings, as Humanitix's and MakeMyPass's:
+ *
+ *   Offers        (Automatic) (Manual)
+ *   Offer held for            [24] hours
+ *   Waitlist on                    (○)   after a number of registrations
+ *     After this many            [40]
+ */
+function WaitlistRows({
+	id,
+	draft,
+	set,
+	invalid,
+	describe,
+	fieldError,
+}: {
+	id: string;
+	draft: TicketInput;
+	set: (next: Partial<TicketInput>) => void;
+	invalid: (field: TicketField) => true | undefined;
+	describe: (field: TicketField, hint?: string) => string | undefined;
+	fieldError: (field: TicketField) => React.ReactNode;
+}) {
+	const labelId = useId();
+	const descriptionId = useId();
+	return (
+		<>
+			<div className={styles.subRows}>
+				<div className={styles.rowHead}>
+					<p className={styles.rowLabel} id={labelId}>
+						Offers
+					</p>
+					<div
+						className={styles.choices}
+						role="radiogroup"
+						aria-labelledby={labelId}
+						aria-describedby={descriptionId}
+					>
+						{OFFER_CHOICES.map((choice) => (
+							<label key={choice.label} className={styles.choice}>
+								<input
+									type="radio"
+									name={`${id}offers`}
+									className={styles.srOnly}
+									checked={draft.waitlistAuto === choice.value}
+									onChange={() => set({ waitlistAuto: choice.value })}
+								/>
+								{choice.label}
+							</label>
+						))}
+					</div>
+				</div>
+				<p className={styles.rowDescription} id={descriptionId}>
+					{draft.waitlistAuto
+						? "When a place frees up, the next person waiting is emailed an offer and the place is held for them."
+						: "You choose who to offer a place to, from Guests. They're emailed, and the place is held for them."}{" "}
+					Not claimed in time, it goes to the next person.
+				</p>
+				<NumberField
+					id={`${id}offerHours`}
+					label="Offer held for (hours)"
+					value={draft.offerHours}
+					invalid={invalid("offerHours")}
+					describedBy={describe("offerHours")}
+					onChange={(offerHours) => set({ offerHours })}
+				/>
+				{fieldError("offerHours")}
+			</div>
+			<div className={styles.subRules}>
+				<SwitchRow
+					label="Waitlist on"
+					hint="after a number"
+					description={
+						draft.waitlistAfterOn
+							? "After this many registrations, everyone joins the waiting list, even with places left."
+							: "Off: guests join the waiting list only when it's full."
+					}
+					checked={draft.waitlistAfterOn}
+					onChange={(waitlistAfterOn) => set({ waitlistAfterOn })}
+				>
+					{draft.waitlistAfterOn ? (
+						<NumberField
+							id={`${id}waitlistAfter`}
+							label="After this many"
+							value={draft.waitlistAfter}
+							invalid={invalid("waitlistAfter")}
+							describedBy={describe("waitlistAfter")}
+							onChange={(waitlistAfter) => set({ waitlistAfter })}
+						/>
+					) : null}
+				</SwitchRow>
+				{fieldError("waitlistAfter")}
+			</div>
+		</>
+	);
+}
+
 /**
  * The pass as a guest will see it, in its saved design, its name following
  * the draft. The code is a fixed sample: a real pass carries a signed
@@ -1123,6 +1339,46 @@ function TicketPass({
 				dangerouslySetInnerHTML={{ __html: svg }}
 			/>
 		</section>
+	);
+}
+
+/** A date and time under its switch, on the event's clock. */
+function WhenField({
+	id,
+	label,
+	value,
+	min,
+	max,
+	invalid,
+	describedBy,
+	onChange,
+}: {
+	id: string;
+	label: string;
+	value: string;
+	min?: string;
+	max?: string;
+	invalid: true | undefined;
+	describedBy: string | undefined;
+	onChange: (value: string) => void;
+}) {
+	return (
+		<div className={styles.numberRow}>
+			<label className={styles.numberLabel} htmlFor={id}>
+				{label}
+			</label>
+			<input
+				id={id}
+				type="datetime-local"
+				className={`${styles.input} ${styles.when}`}
+				value={value}
+				min={min || undefined}
+				max={max || undefined}
+				onChange={(e) => onChange(e.target.value)}
+				aria-invalid={invalid}
+				aria-describedby={describedBy}
+			/>
+		</div>
 	);
 }
 

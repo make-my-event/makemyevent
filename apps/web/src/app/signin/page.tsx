@@ -18,6 +18,9 @@ const URL_ERRORS: readonly UrlError[] = [
 	"cancelled",
 	"failed",
 	"busy",
+	"session_idle",
+	"session_expired",
+	"account_deleted",
 ];
 
 type Props = {

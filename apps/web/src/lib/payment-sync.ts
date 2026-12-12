@@ -40,7 +40,8 @@ export function syncUrl(): string {
 	return `${origin}${PATH}`;
 }
 
-function client(): Client | null {
+/** QStash, when configured; also used by lib/waitlist.ts. */
+export function client(): Client | null {
 	const token = process.env.QSTASH_TOKEN;
 	if (!token) return null;
 	return new Client({
@@ -96,6 +97,7 @@ export async function scheduleSync(
 export async function fromQstash(
 	signature: string | null,
 	body: string,
+	url: string = syncUrl(),
 ): Promise<boolean> {
 	const current = process.env.QSTASH_CURRENT_SIGNING_KEY;
 	const next = process.env.QSTASH_NEXT_SIGNING_KEY;
@@ -106,7 +108,7 @@ export async function fromQstash(
 		devMode: false,
 	});
 	try {
-		return await receiver.verify({ signature, body, url: syncUrl() });
+		return await receiver.verify({ signature, body, url });
 	} catch {
 		return false;
 	}

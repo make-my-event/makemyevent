@@ -1,7 +1,13 @@
-import { type CookieOptions, createServerClient } from "@supabase/ssr";
+import {
+	type CookieOptions,
+	combineChunks,
+	createServerClient,
+	stringFromBase64URL,
+} from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { contentSecurityPolicy, NONCE_HEADER } from "../csp";
 import { env } from "../env";
+import { type SessionEnd, sessionEnd } from "../session-limits";
 import { hardenCookie } from "./cookies";
 import { DISPLAY_NAME_HEADER, encodeDisplayName } from "./identity";
 
@@ -20,14 +26,47 @@ function hasAuthCookie(request: NextRequest): boolean {
  * This is a courtesy, not the gate. Every one of those pages still checks the
  * session live (requireUser) and runs its queries under row-level security.
  */
-function signInFirst(request: NextRequest): NextResponse | null {
+function signInFirst(
+	request: NextRequest,
+	ended: SessionEnd | null = null,
+): NextResponse | null {
 	const { pathname, search } = request.nextUrl;
 	if (request.method !== "GET" && request.method !== "HEAD") return null;
 	if (!/^\/(dashboard|account)(\/|$)/.test(pathname)) return null;
 	const url = request.nextUrl.clone();
 	url.pathname = "/signin";
-	url.search = `?${new URLSearchParams({ next: `${pathname}${search}` })}`;
+	const params = new URLSearchParams({ next: `${pathname}${search}` });
+	if (ended)
+		params.set("error", ended === "idle" ? "session_idle" : "session_expired");
+	url.search = `?${params}`;
 	return NextResponse.redirect(url, 307);
+}
+
+/**
+ * The access token the browser came with, if it has expired: read straight
+ * from Supabase's cookie (one, or split in chunks, base64url behind a
+ * prefix). Believed for nothing until verified below.
+ */
+async function expiredToken(request: NextRequest): Promise<string | null> {
+	const ref = new URL(env.supabaseUrl).hostname.split(".")[0];
+	const raw = await combineChunks(
+		`sb-${ref}-auth-token`,
+		(name) => request.cookies.get(name)?.value,
+	);
+	if (!raw) return null;
+	try {
+		const text = raw.startsWith("base64-")
+			? stringFromBase64URL(raw.slice("base64-".length))
+			: raw;
+		const token: unknown = JSON.parse(text)?.access_token;
+		if (typeof token !== "string") return null;
+		const body = JSON.parse(stringFromBase64URL(token.split(".")[1] ?? ""));
+		return typeof body?.exp === "number" && body.exp * 1000 <= Date.now()
+			? token
+			: null;
+	} catch {
+		return null;
+	}
 }
 
 /** Keeps the sign-in session fresh, and sets the per-request security policy. */
@@ -53,6 +92,9 @@ export async function updateSession(request: NextRequest) {
 		response.headers.set("Content-Security-Policy", csp);
 		return response;
 	}
+
+	// Read before Supabase refreshes it and the request's cookies change.
+	const before = await expiredToken(request);
 
 	// Cookies are collected rather than written straight away: the response
 	// has to be built after getUser, because the headers handed to the render
@@ -85,7 +127,24 @@ export async function updateSession(request: NextRequest) {
 	// decides nothing about access, so a local check is enough here; anything
 	// that gates access calls getCurrentUser, which asks Supabase live.
 	const { data } = await supabase.auth.getClaims();
-	const claims = data?.claims;
+	let claims = data?.claims;
+
+	// Signed in too long ago, or unused for a week: the session is revoked
+	// at Supabase, not only forgotten here (lib/session-limits.ts). The old
+	// token's signature is checked, its expiry ignored, before its expiry is
+	// taken as the last use.
+	let ended: SessionEnd | null = null;
+	if (claims) {
+		const previous = before
+			? ((await supabase.auth.getClaims(before, { allowExpired: true })).data
+					?.claims ?? null)
+			: null;
+		ended = sessionEnd(claims, previous, Math.floor(Date.now() / 1000));
+		if (ended) {
+			await supabase.auth.signOut({ scope: "local" });
+			claims = undefined;
+		}
+	}
 
 	// Hand the verified name forward so the page chrome needs no second call.
 	const metadata = (claims?.user_metadata ?? {}) as {
@@ -100,7 +159,7 @@ export async function updateSession(request: NextRequest) {
 
 	// A session that could not be verified or refreshed is signed out. Any
 	// cookies Supabase cleared go with the redirect.
-	const toSignIn = claims ? null : signInFirst(request);
+	const toSignIn = claims ? null : signInFirst(request, ended);
 	const response = toSignIn ?? NextResponse.next({ request: { headers } });
 	response.headers.set("Content-Security-Policy", csp);
 	for (const cookie of refreshed) {

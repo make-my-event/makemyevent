@@ -20,6 +20,9 @@ export type TicketState =
 	| { kind: "available"; most: number }
 	| { kind: "full"; waitlist: boolean }
 	| { kind: "closed" }
+	/** Its own dates: not available yet (from, ISO), or no longer. */
+	| { kind: "upcoming"; from: string }
+	| { kind: "ended" }
 	| { kind: "invite_only" }
 	/** Paid, but payments aren't set up on this server. */
 	| { kind: "paid" };
@@ -48,6 +51,9 @@ export type TicketFacts = {
 	/** A team ticket: a leader and named members, teamMin at least. */
 	booking?: "one" | "group" | "team";
 	teamMin?: number;
+	/** Its own dates, ISO; null or absent follows the event's window. */
+	availableFrom?: string | null;
+	availableUntil?: string | null;
 };
 
 const time = (iso: string | null) => (iso ? Date.parse(iso) : null);
@@ -74,8 +80,14 @@ export function ticketState(
 	event: Pick<StateFacts, "capacity">,
 	taken: { total: number; ticket: number },
 	paymentsOn = false,
+	now: Date = new Date(),
 ): TicketState {
 	if (ticket.closed) return { kind: "closed" };
+	const at = now.getTime();
+	if (ticket.availableFrom && at < Date.parse(ticket.availableFrom))
+		return { kind: "upcoming", from: ticket.availableFrom };
+	if (ticket.availableUntil && at >= Date.parse(ticket.availableUntil))
+		return { kind: "ended" };
 	if (ticket.inviteOnly) return { kind: "invite_only" };
 	const paid = ticket.priceMinor !== "0";
 	if (paid && !paymentsOn) return { kind: "paid" };
@@ -87,11 +99,11 @@ export function ticketState(
 	// A team needs room for its smallest size; fewer left is full to it.
 	const least = team ? (ticket.teamMin ?? 1) : 1;
 	if (left.some((n) => n < least))
-		// No waiting list for a paid ticket (a place would need paying for)
-		// or a team (it waits together or not at all).
+		// A paid ticket's list is joined free, and the place paid for when
+		// it's offered. No list for a team: it waits together or not at all.
 		return {
 			kind: "full",
-			waitlist: ticket.waitlistEnabled && !paid && !team,
+			waitlist: ticket.waitlistEnabled && !team,
 		};
 	// A group never books more than are left.
 	return {

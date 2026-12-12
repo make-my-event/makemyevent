@@ -14,15 +14,26 @@ import {
 } from "@makemyevent/core";
 import { Prisma, type Tx } from "@makemyevent/db";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { asUser } from "@/lib/db";
 import { limited } from "@/lib/rate-limit";
 import { actingUser, bringingPeopleIn } from "@/lib/require-user";
+import { EMAIL_NOT_SET_UP, emailConfigured } from "@/lib/email";
+import { whenText } from "@/lib/event-text";
+import {
+	byTeamHtml,
+	byTeamSubject,
+	byTeamText,
+	type GuestCancelEmail,
+} from "@/lib/guest-cancel-email";
+import { runWaitlist } from "@/lib/waitlist";
 import {
 	allowPastLimits,
 	fullNow,
 	notAllowedPastLimits,
 	pastLimit,
 } from "./place-limits";
+import { sendEventEmail } from "@/lib/event-email";
 
 /**
  * The team's changes to guests: adding one (Invite guest), correcting their
@@ -46,8 +57,16 @@ export type GuestFormValues = {
 	payment?: OfflinePaymentInput | null;
 };
 
+/** The most a cancel message can say. */
+const CANCEL_MESSAGE_MAX = 500;
+
 export type GuestWriteResult =
-	| { ok: true; id: string }
+	| {
+			ok: true;
+			id: string;
+			/** Done, but the guest wasn't emailed: why. */
+			emailNote?: string;
+	  }
 	| {
 			ok: false;
 			message: string;
@@ -612,6 +631,9 @@ export async function setCancelled(
 	registrationId: string,
 	cancelled: boolean,
 	force = false,
+	/** Cancelling: email the guest (on by default, as Luma's), with the
+	 * team's own words if any. */
+	notice: { email: boolean; message: string } = { email: true, message: "" },
 ): Promise<GuestWriteResult> {
 	const user = await actingUser();
 	if (
@@ -620,13 +642,30 @@ export async function setCancelled(
 	)
 		return { ok: false, message: NOT_ALLOWED };
 
+	const message = notice.message.trim().slice(0, CANCEL_MESSAGE_MAX);
 	const slow = await limited("event.write", { user: user.id });
 	if (slow) return { ok: false, message: slow.message };
+	let told: GuestCancelEmail | null = null;
+	let replyTo: string | null = null;
 	try {
 		await asUser(user, async (tx) => {
 			const guest = await tx.registration.findFirst({
 				where: { id: registrationId, eventId },
-				select: { status: true, ticketTypeId: true },
+				select: {
+					status: true,
+					ticketTypeId: true,
+					attendeeName: true,
+					attendeeEmail: true,
+					ticketType: { select: { name: true } },
+					event: {
+						select: {
+							title: true,
+							startsAt: true,
+							timeZone: true,
+							host: { select: { email: true } },
+						},
+					},
+				},
 			});
 			if (!guest)
 				throw new Refused({ ok: false, message: "That guest was not found." });
@@ -656,14 +695,99 @@ export async function setCancelled(
 							? "guest.admit"
 							: "guest.restore",
 					targetId: registrationId,
+					...(cancelled
+						? { details: { emailed: notice.email, message: message !== "" } }
+						: {}),
 				},
 			});
+			if (cancelled && notice.email) {
+				told = {
+					eventTitle: guest.event.title,
+					ticketName: guest.ticketType.name,
+					when: whenText(guest.event.startsAt, guest.event.timeZone),
+					guestName: guest.attendeeName,
+					guestEmail: guest.attendeeEmail,
+					wasWaiting: guest.status === "waitlisted",
+					message: message || null,
+				};
+				replyTo = guest.event.host.email;
+			}
 		});
 		revalidatePath("/dashboard/[event]/guests", "page");
+		// A place freed: the waiting list moves.
+		if (cancelled) after(() => runWaitlist(eventId));
+		const email = told as GuestCancelEmail | null;
+		const host = replyTo as string | null;
+		if (email) {
+			if (!emailConfigured())
+				return { ok: true, id: registrationId, emailNote: EMAIL_NOT_SET_UP };
+			const wait = await limited("guest.cancel_email", {
+				email: email.guestEmail,
+			});
+			const sent = wait
+				? { ok: false as const }
+				: await sendEventEmail(eventId, {
+						to: email.guestEmail,
+						subject: byTeamSubject(email),
+						html: byTeamHtml(email),
+						text: byTeamText(email),
+						...(host ? { replyTo: host } : {}),
+						idempotencyKey: `team-cancel:${registrationId}:${Date.now()}`,
+					});
+			if (!sent.ok)
+				return {
+					ok: true,
+					id: registrationId,
+					emailNote: `Cancelled, but the email to ${email.guestEmail} didn't send.`,
+				};
+		}
 		return { ok: true, id: registrationId };
 	} catch (error) {
 		const result = failure(error, undefined, "Give them a place anyway?");
 		if (result) return result;
 		throw error;
 	}
+}
+
+/**
+ * Offers someone on the waiting list a place (Manual, or again after their
+ * offer lapsed): it's held for them for the ticket's offer hours and they're
+ * emailed a link to claim or pay for it. Only with a place free for them,
+ * as Accelevents' release: to go past the limit, give them a place instead.
+ */
+export async function offerPlace(
+	eventId: string,
+	registrationId: string,
+): Promise<GuestWriteResult> {
+	const user = await actingUser();
+	if (
+		!recordId.safeParse(eventId).success ||
+		!recordId.safeParse(registrationId).success
+	)
+		return { ok: false, message: NOT_ALLOWED };
+
+	const slow = await limited("event.write", { user: user.id });
+	if (slow) return { ok: false, message: slow.message };
+	try {
+		await asUser(
+			user,
+			(tx) => tx.$queryRaw`SELECT app.offer_place(${registrationId}::uuid)`,
+		);
+	} catch (error) {
+		const text = error instanceof Error ? error.message : "";
+		if (/waitlist: no room/.test(text))
+			return {
+				ok: false,
+				message:
+					"No place is free on this ticket. Raise its limit, or give them a place anyway.",
+			};
+		if (/waitlist: not waiting/.test(text))
+			return { ok: false, message: "They're no longer on the waiting list." };
+		if (/not allowed/.test(text)) return { ok: false, message: NOT_ALLOWED };
+		throw error;
+	}
+	revalidatePath("/dashboard/[event]/guests", "page");
+	// The offer is emailed with any others due.
+	after(() => runWaitlist(eventId));
+	return { ok: true, id: registrationId };
 }

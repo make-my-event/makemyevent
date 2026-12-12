@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import { asUser } from "@/lib/db";
 import { mustKeepTwoStep, requireUser, setupHref } from "@/lib/require-user";
 import { verifiedTotp } from "@/lib/two-step";
 import { recoveryCodesLeft } from "@/lib/two-step-store";
 import styles from "@/app/signin/two-step.module.css";
+import { BLOCKER_TEXT, type Blocker } from "./account-deletion";
+import { DeleteAccount } from "./delete-account";
 import { SecurityPanel } from "./security-panel";
 
 export const metadata: Metadata = {
@@ -15,9 +18,15 @@ const HERE = "/account/security";
 /** A person's two-step sign-in, recovery codes and other devices. */
 export default async function SecurityPage() {
 	const user = await requireUser(HERE, "self");
-	const [required, codesLeft] = await Promise.all([
+	const [required, codesLeft, blockers] = await Promise.all([
 		mustKeepTwoStep(user),
 		user.hasAuthenticator ? recoveryCodesLeft(user) : 0,
+		asUser(user, async (tx) => {
+			const [row] = await tx.$queryRaw<{ b: string[] }[]>`
+				SELECT app.account_deletion_blockers() AS b
+			`;
+			return (row?.b ?? []).filter((b): b is Blocker => b in BLOCKER_TEXT);
+		}),
 	]);
 	const added = verifiedTotp(user.factors)[0]?.created_at;
 
@@ -37,6 +46,10 @@ export default async function SecurityPage() {
 						: null
 				}
 				setupHref={setupHref(HERE)}
+			/>
+			<DeleteAccount
+				email={(user.email ?? "").toLowerCase()}
+				blockers={blockers.map((b) => BLOCKER_TEXT[b])}
 			/>
 		</main>
 	);

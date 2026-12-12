@@ -27,7 +27,8 @@ export default async function VerifyPage({ searchParams }: Props) {
 		typeof params.next === "string" ? params.next : null,
 	);
 	// Asked again before a change, though this session gave one earlier.
-	const again = params.again === "1";
+	const again = params.again === "1" || params.again === "sensitive";
+	const sensitive = params.again === "sensitive";
 
 	const user = await getCurrentUser();
 	if (!user) redirect(`/signin?${new URLSearchParams({ next })}`);
@@ -37,9 +38,11 @@ export default async function VerifyPage({ searchParams }: Props) {
 		<TwoStepShell>
 			<h1 className={styles.title}>Enter your code</h1>
 			<p className={styles.lede}>
-				{again
-					? "This change affects how you sign in, so confirm it's you with a code from your authenticator app."
-					: "Open your authenticator app and enter the code it shows for makemyevent."}
+				{sensitive
+					? "This moves money, changes who has access or deletes something, so confirm it's you with a code from your authenticator app. You won't be asked again for two hours."
+					: again
+						? "This change affects how you sign in, so confirm it's you with a code from your authenticator app."
+						: "Open your authenticator app and enter the code it shows for makemyevent."}
 			</p>
 			<CodeForm kind="app" next={next} />
 			<div className={twoStep.others}>

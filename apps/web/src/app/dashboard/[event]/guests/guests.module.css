@@ -1632,3 +1632,26 @@ a.cardItem:hover .cardGo {
 	padding-inline: var(--space-s);
 	font-size: var(--text-small);
 }
+
+/* ---- Cancel: tell the guest ----------------------------------------------- */
+
+.cancelFields {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-s);
+	margin-top: var(--space-s);
+}
+
+.cancelLabel {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2xs);
+	font-size: var(--text-small);
+	font-weight: 500;
+}
+
+.cancelNote {
+	composes: input from "../../../../components/ui/ui.module.css";
+	min-height: calc(var(--control) * 2);
+	resize: vertical;
+}

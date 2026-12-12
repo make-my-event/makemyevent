@@ -22,6 +22,7 @@ type Section = {
 const SECTIONS: Section[] = [
 	{ segment: null, label: "Overview", ready: true, managers: false },
 	{ segment: "finance", label: "Finance", ready: true, managers: true },
+	{ segment: "email", label: "Email", ready: true, managers: true },
 	{ segment: "analytics", label: "Analytics", ready: false, managers: true },
 	{ segment: "danger", label: "Danger zone", ready: true, managers: false },
 ];

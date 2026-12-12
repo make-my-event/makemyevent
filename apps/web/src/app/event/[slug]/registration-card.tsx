@@ -11,7 +11,14 @@ import {
 	visibleFields,
 } from "@makemyevent/core";
 import Link from "next/link";
-import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import {
+	useActionState,
+	useEffect,
+	useId,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { CheckedForm } from "@/components/checked-form";
 import { ErrorIcon } from "@/components/error-icon";
 import { MinusIcon, PlusIcon, TickIcon } from "@/components/icons";
@@ -60,6 +67,9 @@ export type CardTicket = {
 	pay: { priceMinor: string; feeMinor: string | null } | null;
 	/** A team ticket: its smallest and largest team, the leader counted. */
 	team: { min: number; max: number } | null;
+	/** Not available yet: when it will be, on the event's clock
+	 * ("Dec 12, 10:00 AM GMT+5:30"). */
+	availableText?: string | null;
 };
 
 /** A new team for a ticket: as many empty member rows as its smallest size needs. */
@@ -112,7 +122,10 @@ function choosable(state: TicketState): boolean {
 	);
 }
 
-function ticketNote(state: TicketState): string | null {
+function ticketNote(
+	state: TicketState,
+	availableText?: string | null,
+): string | null {
 	switch (state.kind) {
 		case "available":
 			return null;
@@ -120,6 +133,10 @@ function ticketNote(state: TicketState): string | null {
 			return state.waitlist ? "Sold out · waiting list open" : "Sold out";
 		case "closed":
 			return "Closed";
+		case "upcoming":
+			return `Available from ${availableText ?? "soon"}`;
+		case "ended":
+			return "No longer available";
 		case "invite_only":
 			return "By invitation only";
 		case "paid":
@@ -159,6 +176,9 @@ export function RegistrationCard({
 	siteKey,
 	price,
 	ticketsFirst = false,
+	invite = null,
+	inviteAsked = false,
+	codeWelcome = false,
 }: {
 	eventId: string;
 	eventTitle: string;
@@ -172,6 +192,15 @@ export function RegistrationCard({
 	price: string;
 	/** The ticket is chosen before the questions (Event Page). */
 	ticketsFirst?: boolean;
+	/** A share link or access code that opened an invite-only ticket: sent
+	 * back when registering for it, and an email invitation's address to
+	 * start with. */
+	invite?: { secret: string; email: string | null; ticketId: string } | null;
+	/** A link or code was given, but it opens nothing (off, ended, used up
+	 * or mistyped). */
+	inviteAsked?: boolean;
+	/** The event has invite-only tickets: offer a place to type a code. */
+	codeWelcome?: boolean;
 }) {
 	const [state, send, sending] = useActionState(
 		register.bind(null, eventId),
@@ -192,14 +221,24 @@ export function RegistrationCard({
 	);
 	// The step that registers: the only one, or the second.
 	const final = !choosing || step === (pickFirst ? "details" : "tickets");
+	// An invitation opens its own ticket, chosen already.
+	const invited = invite
+		? (picks.find((t) => t.id === invite.ticketId) ?? null)
+		: null;
 	const [ticketId, setTicketId] = useState<string | null>(
-		choosing ? null : (picks[0]?.id ?? null),
+		invited?.id ?? (choosing ? null : (picks[0]?.id ?? null)),
 	);
 	const [team, setTeam] = useState<TeamDraft | null>(() =>
 		newTeam(choosing ? null : picks[0]),
 	);
 	const [hint, setHint] = useState<string | null>(null);
-	const [answers, setAnswers] = useState<Record<string, Answer>>({});
+	// An email invitation is for one address: the form starts with it.
+	const [answers, setAnswers] = useState<Record<string, Answer>>(() => {
+		const emailQuestion = form.find((f) => f.core === "email");
+		return invite?.email && emailQuestion
+			? { [emailQuestion.id]: invite.email }
+			: {};
+	});
 	const [other, setOther] = useState<Record<string, string>>({});
 	const [tried, setTried] = useState(false);
 	const [waitlist, setWaitlist] = useState(false);
@@ -212,7 +251,6 @@ export function RegistrationCard({
 		ticket?.state.kind === "available" && !waitlist ? ticket.state.most : 1;
 	// A team is its leader and members; a group, as many as chosen.
 	const count = team ? team.members.length + 1 : Math.min(quantity, most);
-	const pay = ticket?.pay ? payFor(ticket.pay, count) : null;
 	const [leaving, setLeaving] = useState(false);
 	const [payError, setPayError] = useState<string | null>(null);
 
@@ -231,6 +269,8 @@ export function RegistrationCard({
 	}, [state]);
 	const joining =
 		waitlist || (ticket?.state.kind === "full" && ticket.state.waitlist);
+	// Joining a paid ticket's waiting list is free: paid for when offered.
+	const pay = ticket?.pay && !joining ? payFor(ticket.pay, count) : null;
 
 	// Before a ticket is chosen, questions shown only for some tickets wait;
 	// they appear under the tickets once one is picked.
@@ -329,7 +369,8 @@ export function RegistrationCard({
 						{state.status === "waitlisted" ? (
 							<>
 								We&rsquo;ve noted <strong>{state.email}</strong> for{" "}
-								{eventTitle}. The host will email you if a place opens.
+								{eventTitle}. If a place is offered to you, we&rsquo;ll email a
+								link to claim it before it goes to the next person.
 							</>
 						) : state.status === "exists" ? (
 							state.mailFailed ? (
@@ -470,7 +511,7 @@ export function RegistrationCard({
 			</legend>
 			{tickets.map((t) => {
 				const can = !disabled && choosable(t.state);
-				const note = ticketNote(t.state);
+				const note = ticketNote(t.state, t.availableText);
 				return (
 					<label
 						key={t.id}
@@ -538,9 +579,17 @@ export function RegistrationCard({
 					<p className={styles.notice}>{closed}</p>
 				) : blockedEverywhere ? (
 					<p className={styles.notice}>
-						{tickets.every((t) => t.state.kind === "full")
-							? "This event is sold out."
-							: "No tickets are open for registration right now."}
+						{tickets.length === 0 && codeWelcome
+							? "This event is by invitation. Use the link you were sent, or enter your access code."
+							: tickets.every((t) => t.state.kind === "full")
+								? "This event is sold out."
+								: "No tickets are open for registration right now."}
+					</p>
+				) : null}
+				{inviteAsked ? (
+					<p className={styles.notice} role="status">
+						That invitation or code isn&rsquo;t valid. It may have been turned
+						off, ended or used up. Ask the host for a new one.
 					</p>
 				) : null}
 
@@ -585,6 +634,10 @@ export function RegistrationCard({
 										waitlist: joining,
 										quantity: joining ? 1 : count,
 										team: team && !joining ? team : null,
+										invite:
+											invite && invite.ticketId === ticketId
+												? invite.secret
+												: null,
 									})}
 								/>
 
@@ -788,7 +841,44 @@ export function RegistrationCard({
 						}
 					</CheckedForm>
 				)}
+				{codeWelcome && !invite && !closed && !preview ? (
+					<AccessCode open={tickets.length === 0 || inviteAsked} />
+				) : null}
 			</div>
 		</section>
+	);
+}
+
+/**
+ * "Have an access code?": a plain form that reloads the page with the code,
+ * which then opens its ticket (the server checks it, counting tries). Works
+ * without JavaScript.
+ */
+function AccessCode({ open }: { open: boolean }) {
+	const id = useId();
+	return (
+		<details className={styles.access} open={open}>
+			<summary className={styles.accessSummary}>Have an access code?</summary>
+			<form className={styles.accessForm} method="get">
+				<label className={styles.srOnly} htmlFor={`${id}code`}>
+					Access code
+				</label>
+				<input
+					id={`${id}code`}
+					name="invite"
+					className={styles.accessInput}
+					autoComplete="off"
+					autoCapitalize="characters"
+					spellCheck={false}
+					maxLength={32}
+					minLength={6}
+					required
+					placeholder="Access code"
+				/>
+				<button type="submit" className={styles.secondary}>
+					Apply
+				</button>
+			</form>
+		</details>
 	);
 }

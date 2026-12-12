@@ -25,6 +25,7 @@ import { type CardTicket, RegistrationCard } from "./registration-card";
 import { eventState, ticketState } from "./registration-state";
 import { eventJsonLd } from "./structured-data";
 import { eventWhen, shortWhen } from "./when";
+import { openInvite } from "./open-invite";
 import { formatMoney } from "@/lib/money";
 import { initials, monogram } from "@/lib/initials";
 
@@ -51,6 +52,9 @@ import { initials, monogram } from "@/lib/initials";
  */
 
 type Props = { params: Promise<{ slug: string }> };
+type PageProps = Props & {
+	searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
 async function load(
 	slug: string,
@@ -184,8 +188,9 @@ function hostLine(names: string[]): string {
 	return `${names[0]} and ${names.length - 1} others`;
 }
 
-export default async function EventPage({ params }: Props) {
+export default async function EventPage({ params, searchParams }: PageProps) {
 	const { slug } = await params;
+	const asked = (await searchParams).invite;
 	const found = await load(slug);
 	if (!found) notFound();
 	const { event, preview } = found;
@@ -197,30 +202,52 @@ export default async function EventPage({ params }: Props) {
 
 	const state = eventState(event, now);
 	const payments = paymentsOn();
-	const tickets: CardTicket[] = event.tickets.map((t) => {
-		const pay = payments ? payOf(t, event.currency) : null;
-		return {
-			id: t.id,
-			name: t.name,
-			description: t.description,
-			// The fee beside the price from the start: never a surprise at Pay.
-			price: pay?.feeMinor
-				? `${formatRupees(BigInt(pay.priceMinor))} + ${formatRupees(BigInt(pay.feeMinor))} fee`
-				: priceText(t.priceMinor, event.currency),
-			state: ticketState(
-				t,
-				event,
-				{ total: places.total, ticket: places.byTicket[t.id] ?? 0 },
-				payments,
-			),
-			pay,
-			team:
-				t.booking === "team" ? { min: t.teamMin, max: t.maxPerPerson } : null,
-		};
-	});
+	// A share link or access code: which invite-only ticket it opens.
+	const invite =
+		typeof asked === "string" && asked.trim() && !preview
+			? await openInvite(event.id, asked.trim())
+			: null;
 	const when = event.startsAt
 		? eventWhen(event.startsAt, event.endsAt, event.timeZone, now)
 		: null;
+	const tickets: CardTicket[] = event.tickets.flatMap((t) => {
+		// Invite only: shown only to someone whose link or code opens it.
+		const invited = invite?.ticketId === t.id;
+		if (t.inviteOnly && !invited && !preview) return [];
+		const pay = payments ? payOf(t, event.currency) : null;
+		const ticket = ticketState(
+			invited ? { ...t, inviteOnly: false } : t,
+			event,
+			{ total: places.total, ticket: places.byTicket[t.id] ?? 0 },
+			payments,
+			now,
+		);
+		// Outside its own dates, and set to be hidden then: not on the page.
+		if (
+			t.hideUnavailable &&
+			(ticket.kind === "upcoming" || ticket.kind === "ended")
+		)
+			return [];
+		return [
+			{
+				id: t.id,
+				name: t.name,
+				description: t.description,
+				// The fee beside the price from the start: never a surprise at Pay.
+				price: pay?.feeMinor
+					? `${formatRupees(BigInt(pay.priceMinor))} + ${formatRupees(BigInt(pay.feeMinor))} fee`
+					: priceText(t.priceMinor, event.currency),
+				state: ticket,
+				pay,
+				team:
+					t.booking === "team" ? { min: t.teamMin, max: t.maxPerPerson } : null,
+				availableText:
+					ticket.kind === "upcoming"
+						? `${shortWhen(ticket.from, event.timeZone)} ${when?.zone ?? ""}`.trim()
+						: null,
+			},
+		];
+	});
 	const opens =
 		state.kind === "not_open"
 			? `${shortWhen(state.opensAt, event.timeZone)} ${when?.zone ?? ""}`.trim()
@@ -422,6 +449,19 @@ export default async function EventPage({ params }: Props) {
 							siteKey={turnstileSiteKey()}
 							price={price}
 							ticketsFirst={event.ticketsFirst}
+							invite={
+								invite
+									? {
+											secret: invite.secret,
+											email: invite.email,
+											ticketId: invite.ticketId,
+										}
+									: null
+							}
+							inviteAsked={
+								typeof asked === "string" && asked.trim() !== "" && !invite
+							}
+							codeWelcome={event.tickets.some((t) => t.inviteOnly)}
 						/>
 					</div>
 

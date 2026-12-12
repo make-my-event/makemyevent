@@ -134,3 +134,38 @@ export async function forget(key: string): Promise<void> {
 		report(error);
 	}
 }
+
+/**
+ * A short note every instance can read, such as the last time a mail
+ * server failed. As the cache: gone when Redis is, never what decides who
+ * may do what.
+ */
+export async function keep(key: string, value: string, ttlMs: number) {
+	await write(key, value, ttlMs);
+}
+
+export async function recall(key: string): Promise<string | null> {
+	return read(key);
+}
+
+/**
+ * True for the first caller with `key` in `ttlMs`, false for every one
+ * after: for a send that has no idempotency of its own. When Redis doesn't
+ * answer it says true, so a message is never lost to an outage (at worst
+ * a retry sends it twice).
+ */
+export async function claimOnce(key: string, ttlMs: number): Promise<boolean> {
+	if (!upstash()) {
+		const hit = local.get(key);
+		if (hit && hit.until > Date.now()) return false;
+		local.set(key, { value: "1", until: Date.now() + ttlMs });
+		return true;
+	}
+	try {
+		const result = await command(["SET", keyOf(key), "1", "PX", ttlMs, "NX"]);
+		return result === "OK";
+	} catch (error) {
+		report(error);
+		return true;
+	}
+}
