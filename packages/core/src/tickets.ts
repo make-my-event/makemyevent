@@ -5,6 +5,7 @@ import {
 	PAID_PRICE_MIN_MINOR,
 	rupeesToMinor,
 } from "./fees.ts";
+import { zonedToUtc } from "./schedule.ts";
 
 /**
  * A ticket's settings as the Tickets section edits them, checked the same
@@ -39,6 +40,11 @@ export function bookingOf(stored: string): Booking {
 		: "one";
 }
 
+/** How long an offer holds its place by default: a day, as Humanitix's. */
+export const OFFER_HOURS_DEFAULT = 24;
+/** At most a week (ticket_types_waitlist). */
+export const OFFER_HOURS_MAX = 168;
+
 /** As the form sends it: switches, and the numbers beside them as typed. */
 export const ticketInput = z.object({
 	name: z.string(),
@@ -58,10 +64,26 @@ export const ticketInput = z.object({
 	days: z.array(z.string()).max(400),
 	transferable: z.boolean(),
 	waitlist: z.boolean(),
+	/** "Waitlist on" (MakeMyPass): after this many places, everyone joins the
+	 * waiting list, as typed; off, only when it's full. */
+	waitlistAfterOn: z.boolean(),
+	waitlistAfter: z.string().max(20),
+	/** Offers: a freed place goes to the next person at once (Automatic), or
+	 * the team offers places from Guests (Manual). */
+	waitlistAuto: z.boolean(),
+	/** How long an offer holds its place, in hours, as typed. */
+	offerHours: z.string().max(20),
 	/** Paid: the price in rupees as typed, and whether the guest pays the fee. */
 	paid: z.boolean(),
 	price: z.string().max(20),
 	feeOnGuest: z.boolean(),
+	/** Available only between two dates (Tito's "Available from / until"),
+	 * as datetime-local on the event's clock; either may be empty. */
+	scheduled: z.boolean(),
+	availableFrom: z.string().max(20),
+	availableUntil: z.string().max(20),
+	/** Left off the event page outside those dates. */
+	hideUnavailable: z.boolean(),
 });
 export type TicketInput = z.infer<typeof ticketInput>;
 
@@ -73,7 +95,11 @@ export type TicketField =
 	| "teamMin"
 	| "teamMax"
 	| "days"
-	| "price";
+	| "price"
+	| "waitlistAfter"
+	| "offerHours"
+	| "availableFrom"
+	| "availableUntil";
 
 export type TicketValues = {
 	name: string;
@@ -90,9 +116,17 @@ export type TicketValues = {
 	days: string[];
 	transferable: boolean;
 	waitlistEnabled: boolean;
+	/** Null: only when it's full. */
+	waitlistAfter: number | null;
+	waitlistAuto: boolean;
+	offerHours: number;
 	/** In paise; 0 is free. */
 	priceMinor: bigint;
 	feePaidBy: FeePaidBy;
+	/** Null: follows the event's registration window. */
+	availableFrom: Date | null;
+	availableUntil: Date | null;
+	hideUnavailable: boolean;
 };
 
 type Checked =
@@ -117,6 +151,8 @@ export function checkTicket(
 		eventCapacity: number | null;
 		eventDays: readonly string[];
 		sold: number;
+		/** The event's IANA zone, which the dates are typed in. */
+		timeZone: string | null;
 	},
 ): Checked {
 	const fail = (field: TicketField, message: string): Checked => ({
@@ -192,6 +228,62 @@ export function checkTicket(
 		priceMinor = typed;
 	}
 
+	let waitlistAfter: number | null = null;
+	let offerHours = OFFER_HOURS_DEFAULT;
+	if (input.waitlist) {
+		if (input.waitlistAfterOn) {
+			waitlistAfter = whole(input.waitlistAfter);
+			if (waitlistAfter === null || waitlistAfter < 1)
+				return fail("waitlistAfter", "Enter a whole number, 1 or more.");
+			if (capacity !== null && waitlistAfter >= capacity)
+				return fail(
+					"waitlistAfter",
+					`Make it less than this ticket's ${capacity} places.`,
+				);
+		}
+		const hours = whole(input.offerHours);
+		if (hours === null || hours < 1 || hours > OFFER_HOURS_MAX)
+			return fail(
+				"offerHours",
+				`Enter the hours an offer is held, 1 to ${OFFER_HOURS_MAX}.`,
+			);
+		offerHours = hours;
+	}
+
+	let availableFrom: Date | null = null;
+	let availableUntil: Date | null = null;
+	if (input.scheduled) {
+		const zone = context.timeZone;
+		if (!zone)
+			return fail(
+				"availableFrom",
+				"Set the event's date and time zone first, on Event Page.",
+			);
+		const moment = (value: string) => {
+			if (!value) return null;
+			const [date = "", time = ""] = value.split("T");
+			return zonedToUtc(date, time.slice(0, 5), zone) ?? undefined;
+		};
+		const from = moment(input.availableFrom);
+		if (from === undefined)
+			return fail("availableFrom", "That date or time is not valid.");
+		const until = moment(input.availableUntil);
+		if (until === undefined)
+			return fail("availableUntil", "That date or time is not valid.");
+		if (!from && !until)
+			return fail(
+				"availableFrom",
+				"Set when it's available from, until, or both.",
+			);
+		if (from && until && until <= from)
+			return fail(
+				"availableUntil",
+				"It has to stop being available after it starts.",
+			);
+		availableFrom = from;
+		availableUntil = until;
+	}
+
 	const known = new Set(context.eventDays);
 	const days = [...new Set(input.days)].sort();
 	if (input.multiDay && days.some((day) => !known.has(day)))
@@ -214,8 +306,14 @@ export function checkTicket(
 				input.multiDay && days.length < context.eventDays.length ? days : [],
 			transferable: input.transferable,
 			waitlistEnabled: input.waitlist,
+			waitlistAfter,
+			waitlistAuto: input.waitlist && input.waitlistAuto,
+			offerHours,
 			priceMinor,
 			feePaidBy: input.feeOnGuest ? "guest" : "organizer",
+			availableFrom,
+			availableUntil,
+			hideUnavailable: input.scheduled && input.hideUnavailable,
 		},
 	};
 }

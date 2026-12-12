@@ -21,7 +21,7 @@ import {
 import { exactTime } from "../overview/time-ago";
 import { Popup } from "../../popup";
 import { checkIn, type GuestDetail, getGuest, undoCheckIn } from "./actions";
-import { setCancelled } from "./guest-writes";
+import { offerPlace, setCancelled } from "./guest-writes";
 import { getPass, type PassView, sendPasses } from "./passes";
 import styles from "./guests.module.css";
 import { knownDoor } from "../scan-qr/door-memory";
@@ -79,6 +79,9 @@ export function GuestPanel({
 	const pending = checking || mailing || cancelling;
 	const [reload, setReload] = useState(0);
 	const [confirmCancel, setConfirmCancel] = useState(false);
+	// Cancelling: email the guest (on by default), with an optional note.
+	const [tellGuest, setTellGuest] = useState(true);
+	const [cancelNote, setCancelNote] = useState("");
 	const [restoreFull, setRestoreFull] = useState<string | null>(null);
 	const [pass, setPass] = useState<PassView | "loading" | null>(null);
 	const [mail, setMail] = useState<{
@@ -181,16 +184,35 @@ export function GuestPanel({
 		});
 	}
 
+	function offer() {
+		if (!shown) return;
+		startCancel(async () => {
+			const result = await offerPlace(eventId, shown.id);
+			if (!result.ok) {
+				setError(result.message);
+				return;
+			}
+			setError(null);
+			setReload((n) => n + 1);
+			onChanged();
+		});
+	}
+
 	function changeCancelled(cancelled: boolean, force = false) {
 		if (!shown) return;
 		startCancel(async () => {
-			const result = await setCancelled(eventId, shown.id, cancelled, force);
+			const result = await setCancelled(eventId, shown.id, cancelled, force, {
+				email: tellGuest,
+				message: cancelNote,
+			});
 			setConfirmCancel(false);
 			if (!result.ok) {
 				if (result.confirm) setRestoreFull(result.message);
 				else setError(result.message);
 				return;
 			}
+			if (result.emailNote) setError(result.emailNote);
+			setCancelNote("");
 			setRestoreFull(null);
 			setReload((n) => n + 1);
 			onChanged();
@@ -322,6 +344,12 @@ export function GuestPanel({
 									<dd>{shown.team}</dd>
 								</div>
 							) : null}
+							{shown.transferredFrom ? (
+								<div className={styles.fact}>
+									<dt>Transferred from</dt>
+									<dd>{shown.transferredFrom}</dd>
+								</div>
+							) : null}
 							{shown.booking ? (
 								<div className={styles.fact}>
 									<dt>Booking</dt>
@@ -392,8 +420,11 @@ export function GuestPanel({
 						</div>
 						{shown.status === "waitlisted" ? (
 							<p className={styles.panelNote}>
-								On the waiting list: they can be checked in once they have a
-								place.
+								{shown.offer && !shown.offer.lapsed
+									? `Offered a place, held for them until ${exactTime(new Date(shown.offer.until), timeZone)}${shown.offer.sent ? "; the offer was emailed." : ". Emailing the offer…"}`
+									: shown.offer
+										? `Offered a place, not claimed by ${exactTime(new Date(shown.offer.until), timeZone)}. They're still waiting; offer it again if you like.`
+										: "On the waiting list: they can be checked in once they have a place."}
 							</p>
 						) : null}
 
@@ -502,12 +533,27 @@ export function GuestPanel({
 												</button>
 											</div>
 										) : null}
+										{shown.status === "waitlisted" &&
+										!(shown.offer && !shown.offer.lapsed) ? (
+											<button
+												type="button"
+												className={styles.secondary}
+												disabled={pending}
+												onClick={offer}
+											>
+												{shown.offer ? "Offer again" : "Offer a place"}
+											</button>
+										) : null}
 										{shown.status === "waitlisted" ? (
 											<button
 												type="button"
 												className={styles.danger}
 												disabled={pending}
-												onClick={() => setConfirmCancel(true)}
+												onClick={() => {
+													setTellGuest(true);
+													setCancelNote("");
+													setConfirmCancel(true);
+												}}
 											>
 												Take off the waiting list
 											</button>
@@ -545,7 +591,11 @@ export function GuestPanel({
 											type="button"
 											className={`${styles.iconButton} ${styles.deleteAction} ${styles.tipHost} ${styles.tipEnd}`}
 											disabled={pending}
-											onClick={() => setConfirmCancel(true)}
+											onClick={() => {
+												setTellGuest(true);
+												setCancelNote("");
+												setConfirmCancel(true);
+											}}
 											aria-label="Delete submission"
 										>
 											<TrashIcon />
@@ -605,6 +655,29 @@ export function GuestPanel({
 					Their answers are kept, and you can restore them later from "Show
 					cancelled guests".
 				</p>
+				<div className={styles.cancelFields}>
+					<label className={styles.check}>
+						<input
+							type="checkbox"
+							checked={tellGuest}
+							onChange={(event) => setTellGuest(event.target.checked)}
+						/>
+						Email {shown?.name ?? "them"} that it's cancelled
+					</label>
+					{tellGuest ? (
+						<label className={styles.cancelLabel}>
+							Message <span className={styles.formHint}>optional</span>
+							<textarea
+								className={styles.cancelNote}
+								value={cancelNote}
+								maxLength={500}
+								rows={3}
+								onChange={(event) => setCancelNote(event.target.value)}
+								placeholder="Why, or what they can do now…"
+							/>
+						</label>
+					) : null}
+				</div>
 				<div className={styles.footActions}>
 					<button
 						type="button"

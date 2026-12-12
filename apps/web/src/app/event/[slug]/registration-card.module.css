@@ -651,3 +651,39 @@
 	color: var(--muted);
 	font-size: var(--text-caption);
 }
+
+/* "Have an access code?": below the form, out of the way until opened. */
+.access {
+	border-top: 1px solid var(--perforation);
+	padding-top: var(--space-s);
+}
+
+.accessSummary {
+	width: fit-content;
+	border-radius: var(--radius-s);
+	color: var(--ink);
+	font-size: var(--text-small);
+	cursor: pointer;
+	text-decoration-line: underline;
+	text-underline-offset: 3px;
+}
+
+.accessSummary:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+.accessForm {
+	display: flex;
+	gap: var(--space-xs);
+	margin-top: var(--space-xs);
+}
+
+.accessInput {
+	composes: input from "../../../components/ui/ui.module.css";
+	flex: 1;
+	min-width: 0;
+	font-family: var(--font-mono);
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}

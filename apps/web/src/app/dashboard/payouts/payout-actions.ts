@@ -12,7 +12,7 @@ import { after } from "next/server";
 import { asUser } from "@/lib/db";
 import { payoutKey } from "@/lib/payout-crypto";
 import { limited } from "@/lib/rate-limit";
-import { bringingPeopleIn } from "@/lib/require-user";
+import { sensitiveAction } from "@/lib/require-user";
 import { sealDestination, sealPan, type PayoutScope } from "./payout-data";
 import { sendNotice } from "./payout-mail";
 
@@ -85,7 +85,7 @@ export async function savePayoutDetails(
 	form: FormData,
 ): Promise<PayoutSaveResult> {
 	const page = pageOf(scope);
-	const user = await bringingPeopleIn(page);
+	const user = await sensitiveAction(page);
 	const key = payoutKey();
 	if (!key) return { ok: false, message: PAYOUTS_NOT_SET_UP };
 
@@ -175,7 +175,7 @@ export async function resetEventPayout(
 ): Promise<PayoutSaveResult> {
 	const scope = { kind: "event", ...target } as const;
 	const page = pageOf(scope);
-	const user = await bringingPeopleIn(page);
+	const user = await sensitiveAction(page);
 	const slow = await limited("payout.save", { user: user.id });
 	if (slow) return { ok: false, message: slow.message };
 
@@ -222,7 +222,7 @@ export async function saveBillingDetails(
 	form: FormData,
 ): Promise<BillingSaveResult> {
 	const page = pageOf(scope);
-	const user = await bringingPeopleIn(page);
+	const user = await sensitiveAction(page);
 	const key = payoutKey();
 	if (!key) return { ok: false, message: PAYOUTS_NOT_SET_UP };
 
@@ -309,7 +309,7 @@ export async function resetEventBilling(
 ): Promise<BillingSaveResult> {
 	const scope = { kind: "event", ...target } as const;
 	const page = pageOf(scope);
-	const user = await bringingPeopleIn(page);
+	const user = await sensitiveAction(page);
 	const slow = await limited("payout.save", { user: user.id });
 	if (slow) return { ok: false, message: slow.message };
 

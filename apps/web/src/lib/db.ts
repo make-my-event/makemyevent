@@ -1,6 +1,7 @@
 import "server-only";
 import {
 	asPayments as runAsPayments,
+	asRetention as runAsRetention,
 	asUser as runAsUser,
 	createClient,
 	type Limits,
@@ -78,4 +79,15 @@ export function asPayments<T>(
 	limits?: Limits,
 ): Promise<T> {
 	return runAsPayments(database(), work, limits);
+}
+
+/**
+ * Runs `work` as the retention role, for the nightly retention job alone
+ * (app/api/retention/run), after QStash's signature has been checked.
+ */
+export function asRetention<T>(
+	work: (tx: Tx) => Promise<T>,
+	limits?: Limits,
+): Promise<T> {
+	return runAsRetention(database(), work, limits);
 }

@@ -25,3 +25,18 @@ export async function removeAuthenticators(userId: string): Promise<void> {
 			throw new Error(`Removing an authenticator failed: ${failed.message}`);
 	}
 }
+
+/**
+ * Deletes a person's sign-in at Supabase: their Google and email logins,
+ * their authenticator and every session. Called from one place (deleting
+ * one's own account), inside the transaction that erases their data, only
+ * for the id of the session it came from, so a failure here undoes both.
+ */
+export async function deleteSignIn(userId: string): Promise<void> {
+	const key = process.env.SUPABASE_SECRET_KEY;
+	if (!key) throw new Error("SUPABASE_SECRET_KEY is not set.");
+	const { error } = await createClient(env.supabaseUrl, key, {
+		auth: { persistSession: false, autoRefreshToken: false },
+	}).auth.admin.deleteUser(userId);
+	if (error) throw new Error(`Deleting the sign-in failed: ${error.message}`);
+}

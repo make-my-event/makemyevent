@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { asUser } from "@/lib/db";
 import { publicOrgChanged } from "@/lib/public-org";
 import { limited } from "@/lib/rate-limit";
-import { actingUser, bringingPeopleIn } from "@/lib/require-user";
+import { actingUser, sensitiveAction } from "@/lib/require-user";
 import { removeImages } from "@/lib/storage";
 import { PERSONAL_HREF } from "../../../types";
 import { settingsPath } from "../load-org";
@@ -50,7 +50,7 @@ export async function transferOrganization(
 ): Promise<DangerResult> {
 	const page = settingsPath(handle, "danger");
 	// Needs the second step: sent to set it up, and back, rather than refused.
-	const user = await bringingPeopleIn(page);
+	const user = await sensitiveAction(page);
 	const memberId = form.get("memberId");
 	if (!recordId.safeParse(orgId).success)
 		return { ok: false, message: "That organization was not found." };
@@ -90,7 +90,7 @@ export async function deleteOrganization(
 	_previous: DangerResult,
 	form: FormData,
 ): Promise<DangerResult> {
-	const user = await actingUser(settingsPath(handle, "danger"));
+	const user = await sensitiveAction(settingsPath(handle, "danger"), "self");
 	if (!recordId.safeParse(orgId).success)
 		return { ok: false, message: "That organization was not found." };
 	if (!confirmed(form, handle)) return { ok: false, message: WRONG_HANDLE };

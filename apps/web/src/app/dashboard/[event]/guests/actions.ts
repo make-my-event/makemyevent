@@ -43,6 +43,11 @@ export type GuestDetail = {
 	booking: string | null;
 	/** Registered as a team: "Rockets: member 2 of 4". */
 	team: string | null;
+	/** Passed on by another guest: "Asha (asha@example.com)". */
+	transferredFrom: string | null;
+	/** On the waiting list and offered a place: held until then (live), or
+	 * not claimed in time (lapsed); whether the offer email went. */
+	offer: { until: string; lapsed: boolean; sent: boolean } | null;
 	checkIns: {
 		at: string;
 		/** Check-out scan: when they were scanned out, if they're out now. */
@@ -85,6 +90,12 @@ export async function getGuest(
 				bookingId: true,
 				bookingSeat: true,
 				teamName: true,
+				transferredFrom: {
+					select: { attendeeName: true, attendeeEmail: true },
+				},
+				offerExpiresAt: true,
+				offerSentAt: true,
+				offerLapsedAt: true,
 				ticketType: { select: { name: true, priceMinor: true } },
 				invitedBy: { select: { displayName: true } },
 				checkIns: {
@@ -120,7 +131,12 @@ export async function getGuest(
 		const answers = new Map(guest.answers.map((a) => [a.fieldId, a]));
 		const together = guest.bookingId
 			? await tx.registration.count({
-					where: { eventId, bookingId: guest.bookingId },
+					// A place passed on counts once: as its new holder's.
+					where: {
+						eventId,
+						bookingId: guest.bookingId,
+						transferredTo: { is: null },
+					},
 				})
 			: 0;
 		return {
@@ -134,6 +150,16 @@ export async function getGuest(
 			registeredAt: guest.createdAt.toISOString(),
 			ticketSentAt: guest.ticketSentAt?.toISOString() ?? null,
 			invitedBy: guest.invitedBy?.displayName ?? null,
+			offer:
+				guest.status === "waitlisted" && guest.offerExpiresAt
+					? {
+							until: guest.offerExpiresAt.toISOString(),
+							lapsed:
+								guest.offerLapsedAt !== null ||
+								guest.offerExpiresAt.getTime() <= Date.now(),
+							sent: guest.offerSentAt !== null,
+						}
+					: null,
 			booking: guest.teamName
 				? null
 				: guest.bookingSeat && together > 1
@@ -145,6 +171,9 @@ export async function getGuest(
 							? "leader"
 							: `member ${guest.bookingSeat ?? "?"}`
 					} of ${together}`
+				: null,
+			transferredFrom: guest.transferredFrom
+				? `${guest.transferredFrom.attendeeName} (${guest.transferredFrom.attendeeEmail})`
 				: null,
 			payment: guestPaymentText({
 				source: guest.source,

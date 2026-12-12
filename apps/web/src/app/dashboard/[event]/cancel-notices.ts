@@ -2,16 +2,12 @@
 
 import { recordId } from "@makemyevent/core";
 import { asUser } from "@/lib/db";
-import {
-	EMAIL_NOT_SET_UP,
-	emailConfigured,
-	SENDER_INVALID,
-	sendEmail,
-} from "@/lib/email";
+import { EMAIL_NOT_SET_UP, emailConfigured, SENDER_INVALID } from "@/lib/email";
 import { whenText } from "@/lib/event-text";
 import { limited } from "@/lib/rate-limit";
 import { actingUser } from "@/lib/require-user";
 import { cancelHtml, cancelSubject, cancelText } from "./cancel-email";
+import { sendEventEmail } from "@/lib/event-email";
 
 /** Guests per call, so a big list is many short calls the page can follow. */
 const BATCH = 10;
@@ -104,7 +100,7 @@ export async function sendCancelNotices(
 			paid: guest.source === "paid",
 			contacts,
 		};
-		const result = await sendEmail({
+		const result = await sendEventEmail(eventId, {
 			to: guest.attendeeEmail,
 			subject: cancelSubject(event.title),
 			html: cancelHtml(details),

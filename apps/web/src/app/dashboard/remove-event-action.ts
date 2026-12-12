@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { asUser } from "@/lib/db";
 import { publicPageChanged } from "@/lib/public-event";
 import { limited } from "@/lib/rate-limit";
-import { actingUser, bringingPeopleIn } from "@/lib/require-user";
+import { actingUser, sensitiveAction } from "@/lib/require-user";
 
 /** What removing an event takes with it, for the warning before it. */
 export type RemovalSummary =
@@ -74,7 +74,7 @@ const REFUSALS: [RegExp, string][] = [
 export async function removeEvent(eventId: string): Promise<RemoveResult> {
 	if (!recordId.safeParse(eventId).success)
 		return { ok: false, message: "That event was not found." };
-	const user = await bringingPeopleIn("/dashboard");
+	const user = await sensitiveAction("/dashboard");
 
 	const slow = await limited("event.write", { user: user.id });
 	if (slow) return { ok: false, message: slow.message };

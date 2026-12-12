@@ -1,6 +1,9 @@
 import {
 	answerText,
+	type FeePaidBy,
 	type FormField,
+	feeFor,
+	formatRupees,
 	readForm,
 	renderPass,
 } from "@makemyevent/core";
@@ -15,7 +18,10 @@ import { masterKey, readView, signPass } from "@/lib/pass-token";
 import { qrModules, qrSvg } from "@/lib/qr";
 import { limited } from "@/lib/rate-limit";
 import { CopyCode } from "./copy-code";
+import { CancelSelf } from "./cancel-self";
+import { OfferClaim } from "./offer-claim";
 import { ShowCode } from "./show-code";
+import { TransferSelf } from "./transfer-self";
 import styles from "./ticket.module.css";
 
 export const metadata: Metadata = {
@@ -46,6 +52,18 @@ type View = {
 	questions: unknown[];
 	answers: Record<string, { value: unknown; otherText: string | null }>;
 };
+
+function offerUntil(moment: Date, zone: string | null): string {
+	return new Intl.DateTimeFormat("en-IN", {
+		weekday: "short",
+		day: "numeric",
+		month: "short",
+		hour: "numeric",
+		minute: "2-digit",
+		timeZone: zone ?? "Asia/Kolkata",
+		timeZoneName: "short",
+	}).format(moment);
+}
 
 /** A day after the event ends, the code no longer lets anyone in. */
 const AFTER_MS = 24 * 60 * 60 * 1000;
@@ -92,15 +110,80 @@ export default async function TicketPage({ params }: Props) {
 	});
 	if (!view) notFound();
 
+	// On the waiting list and offered a place: until when, and its price.
+	type Offer = {
+		offer_expires_at: Date;
+		lapsed: boolean;
+		price_minor: bigint;
+		fee_paid_by: FeePaidBy;
+	};
+	const offer =
+		view.status === "waitlisted"
+			? ((
+					await asVisitor(
+						(tx) =>
+							tx.$queryRaw<Offer[]>`
+							SELECT * FROM app.offer_view(${claims.registrationId}::uuid, ${claims.eventId}::uuid)`,
+					)
+				)[0] ?? null)
+			: null;
+	const offerLive = offer !== null && !offer.lapsed;
+
 	const reissued = view.event.keyVersion !== claims.version;
+
+	// Whether they can cancel it here (app.can_cancel_self): free or
+	// complimentary, or waiting, before the event starts and check-in.
+	const cancellable =
+		!reissued &&
+		view.status !== "cancelled" &&
+		((
+			await asVisitor(
+				(tx) =>
+					tx.$queryRaw<{ ok: boolean | null }[]>`
+					SELECT app.can_cancel_self(${claims.registrationId}::uuid, ${claims.eventId}::uuid) AS ok`,
+			)
+		)[0]?.ok ??
+			false);
+	// Whether they can pass it on here (app.transfer_state): a ticket with
+	// Transfers on, before the event starts and check-in; and any transfer
+	// waiting for its answer.
+	type Transfer = {
+		allowed: boolean | null;
+		pending_name: string | null;
+		pending_email: string | null;
+		given_to: string | null;
+	};
+	const transfer =
+		!reissued && view.status !== "waitlisted"
+			? ((
+					await asVisitor(
+						(tx) =>
+							tx.$queryRaw<Transfer[]>`
+							SELECT * FROM app.transfer_state(${claims.registrationId}::uuid, ${claims.eventId}::uuid)`,
+					)
+				)[0] ?? null)
+			: null;
+	const transferPending =
+		transfer?.pending_name && transfer.pending_email
+			? { name: transfer.pending_name, email: transfer.pending_email }
+			: null;
+	const transferable =
+		view.status === "confirmed" && Boolean(transfer?.allowed);
+
 	const ends = endedAt(view.event);
 	const ended = ends !== null && Date.now() > ends;
 	const why = reissued
 		? "This ticket was reissued. Use the newest email from the event."
 		: view.status === "cancelled"
-			? "This ticket was cancelled."
+			? transfer?.given_to
+				? `You transferred this ticket to ${transfer.given_to}. Their pass is the one that works now.`
+				: "This ticket was cancelled."
 			: view.status !== "confirmed"
-				? "You're on the waiting list. You'll get a new email if you get a place."
+				? offerLive
+					? `A place is yours if you want it. It's held for you until ${offerUntil(offer.offer_expires_at, view.event.timeZone)}; after that it goes to the next person waiting.`
+					: offer
+						? "The place offered to you wasn't claimed in time, so it went to the next person. You're still on the waiting list."
+						: "You're on the waiting list. You'll get an email if a place is offered to you."
 				: ended
 					? "This event has ended."
 					: null;
@@ -138,7 +221,9 @@ export default async function TicketPage({ params }: Props) {
 		retired: reissued
 			? "Reissued"
 			: view.status === "cancelled"
-				? "Cancelled"
+				? transfer?.given_to
+					? "Transferred"
+					: "Cancelled"
 				: view.status !== "confirmed"
 					? "Waiting\nlist"
 					: "Event\nended",
@@ -168,6 +253,19 @@ export default async function TicketPage({ params }: Props) {
 						<p className={styles.notice} role="status">
 							{why}
 						</p>
+					) : null}
+
+					{offerLive && !reissued ? (
+						<OfferClaim
+							token={decodeURIComponent(token)}
+							total={
+								offer.price_minor > 0n
+									? formatRupees(
+											feeFor(offer.price_minor, offer.fee_paid_by).total,
+										)
+									: null
+							}
+						/>
 					) : null}
 
 					{live ? (
@@ -222,6 +320,20 @@ export default async function TicketPage({ params }: Props) {
 					<p className={styles.hint}>
 						This page is your ticket. Don't share its link.
 					</p>
+
+					{transferable ? (
+						<TransferSelf
+							token={decodeURIComponent(token)}
+							pending={transferPending}
+						/>
+					) : null}
+
+					{cancellable ? (
+						<CancelSelf
+							token={decodeURIComponent(token)}
+							waiting={view.status === "waitlisted"}
+						/>
+					) : null}
 				</aside>
 			</div>
 		</Shell>

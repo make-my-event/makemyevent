@@ -29,6 +29,10 @@ export type GuestRow = {
 	booking: { seat: number; of: number } | null;
 	/** Registered as a team: its name. */
 	team: string | null;
+	/** Passed on to them by another guest: that guest's name. */
+	transferredFrom: string | null;
+	/** Waitlisted and offered a place that's still held for them. */
+	offered: boolean;
 	/** Answers by field id, as words, for the optional columns. */
 	answers: Record<string, string>;
 };
@@ -113,6 +117,9 @@ export async function guestPage(
 			bookingId: true,
 			bookingSeat: true,
 			teamName: true,
+			transferredFrom: { select: { attendeeName: true } },
+			offerExpiresAt: true,
+			offerLapsedAt: true,
 			checkIns: {
 				orderBy: { checkedInAt: "desc" },
 				take: 1,
@@ -151,7 +158,12 @@ export async function guestPage(
 			: (
 					await tx.registration.groupBy({
 						by: ["bookingId"],
-						where: { eventId, bookingId: { in: bookingIds } },
+						// A place passed on counts once: as its new holder's.
+						where: {
+							eventId,
+							bookingId: { in: bookingIds },
+							transferredTo: { is: null },
+						},
 						_count: { _all: true },
 					})
 				).map((g) => [g.bookingId, g._count._all] as const),
@@ -172,6 +184,11 @@ export async function guestPage(
 					? { seat: row.bookingSeat, of: sizes.get(row.bookingId) ?? 1 }
 					: null,
 			team: row.teamName,
+			transferredFrom: row.transferredFrom?.attendeeName ?? null,
+			offered:
+				row.offerLapsedAt === null &&
+				row.offerExpiresAt !== null &&
+				row.offerExpiresAt.getTime() > Date.now(),
 			answers: Object.fromEntries(
 				row.answers.flatMap((answer) => {
 					const field = byId.get(answer.fieldId);

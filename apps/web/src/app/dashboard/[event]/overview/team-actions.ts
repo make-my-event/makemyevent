@@ -11,7 +11,7 @@ import { revalidatePath } from "next/cache";
 import { publicPageChangedAt } from "@/lib/public-event";
 import { asUser } from "@/lib/db";
 import { limited } from "@/lib/rate-limit";
-import { actingUser, bringingPeopleIn } from "@/lib/require-user";
+import { sensitiveAction } from "@/lib/require-user";
 import { eventOrgTeam } from "./org-team";
 import { sendTeamInvite } from "./send-team-invite";
 
@@ -41,7 +41,10 @@ const id = recordId;
 const NOT_ALLOWED = "Only the owner and admins can change the team.";
 
 function signedIn(slug: string) {
-	return actingUser(`/dashboard/${encodeURIComponent(slug)}/overview`);
+	return sensitiveAction(
+		`/dashboard/${encodeURIComponent(slug)}/overview`,
+		"self",
+	);
 }
 
 async function refresh(slug: string) {
@@ -77,7 +80,7 @@ export async function addMember(
 	_previous: TeamFormState,
 	form: FormData,
 ): Promise<TeamFormState> {
-	const user = await bringingPeopleIn(
+	const user = await sensitiveAction(
 		`/dashboard/${encodeURIComponent(slug)}/overview`,
 	);
 	if (!id.safeParse(eventId).success)

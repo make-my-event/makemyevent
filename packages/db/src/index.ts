@@ -108,3 +108,19 @@ export function asPayments<T>(
 		return work(tx);
 	}, limits);
 }
+
+/**
+ * Runs `work` as the retention role: for the nightly job that erases what
+ * is kept too long (20261219110000_retention), once QStash's signature has
+ * been checked. It can only call that migration's functions.
+ */
+export function asRetention<T>(
+	db: PrismaClient,
+	work: (tx: Tx) => Promise<T>,
+	limits: Limits = USUAL_LIMITS,
+): Promise<T> {
+	return db.$transaction(async (tx) => {
+		await tx.$executeRawUnsafe("SET LOCAL ROLE app_retention");
+		return work(tx);
+	}, limits);
+}

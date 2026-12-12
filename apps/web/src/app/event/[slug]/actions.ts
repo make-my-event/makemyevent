@@ -8,6 +8,7 @@ import {
 	utcToZoned,
 } from "@makemyevent/core";
 import type { Person, Tx } from "@makemyevent/db";
+import { after } from "next/server";
 import { z } from "zod";
 import { CashfreeError, cashfreeConfig, createOrder } from "@/lib/cashfree";
 import { asUser, asVisitor } from "@/lib/db";
@@ -25,6 +26,7 @@ import { forget } from "@/lib/shared-cache";
 import { limited } from "@/lib/rate-limit";
 import { getCurrentUser } from "@/lib/supabase/identity";
 import { verifyTurnstile } from "@/lib/turnstile-verify";
+import { scheduleDue } from "@/lib/waitlist";
 
 /**
  * Registering on an event's public page, for a free ticket.
@@ -105,6 +107,9 @@ const payloadShape = z.object({
 		})
 		.nullable()
 		.default(null),
+	// A share link's token or an access code, for an invite-only ticket.
+	// The database decides whether it opens this ticket.
+	invite: z.string().trim().max(200).nullable().default(null),
 });
 
 const TRY_AGAIN =
@@ -126,7 +131,21 @@ function refusal(text: string): string | null {
 		[/registration: closed/, "Registration has closed."],
 		[/registration: paused/, "The host has paused registration for now."],
 		[/registration: ticket closed/, "This ticket is closed."],
+		[/registration: ticket not yet/, "This ticket isn't available yet."],
+		[/registration: ticket ended/, "This ticket is no longer available."],
 		[/registration: invite only/, "This ticket is by invitation only."],
+		[
+			/registration: invite invalid/,
+			"That invitation isn't valid any more. Ask the host for a new one.",
+		],
+		[
+			/registration: invite email/,
+			"This invitation is for a different email. Use the email it was sent to.",
+		],
+		[
+			/registration: invite used/,
+			"That invitation has been used as many times as it allows.",
+		],
 		[/registration: paid/, "Payments for this ticket open soon."],
 		[/registration: not paid/, TRY_AGAIN],
 		[/registration: no phone/, "Give a mobile number: the payment needs one."],
@@ -297,19 +316,17 @@ export async function register(
 		other_text: row.otherText,
 	}));
 
-	if (paid) {
-		if (parsed.waitlist)
-			return {
-				status: "idle",
-				error: "This ticket has no waiting list.",
-				at,
-			};
+	// A paid ticket's waiting list is joined free, below; the place is paid
+	// for when it's offered, from the guest's ticket page.
+	if (paid && !parsed.waitlist) {
 		return startCheckout({
 			event,
 			ticketId: parsed.ticketId,
 			quantity,
 			team: teamJson,
+			invite: parsed.invite || null,
 			ticketName: ticket.name,
+			waitlist: ticket.waitlistEnabled,
 			name: submission.name,
 			email: submission.email,
 			answers,
@@ -327,12 +344,14 @@ export async function register(
 					${eventId}::uuid, ${parsed.ticketId}::uuid,
 					${submission.name}, ${submission.email},
 										${JSON.stringify(answers)}::jsonb, ${parsed.waitlist},
-					${parsed.waitlist ? 1 : quantity}::int, ${teamJson}::jsonb
+					${parsed.waitlist ? 1 : quantity}::int, ${teamJson}::jsonb,
+					${parsed.invite || null}
 				)`;
 		places = await (person ? asUser(person, take) : asVisitor(take));
 		if (places.length === 0) return { status: "idle", error: TRY_AGAIN, at };
 	} catch (error) {
 		const text = error instanceof Error ? error.message : "";
+		if (/registration: waitlist first/.test(text)) return waitFirst(at);
 		if (/event full|ticket full/.test(text))
 			return {
 				status: "idle",
@@ -436,13 +455,28 @@ const GATEWAY_MARGIN_MS = 4 * 60 * 1000;
  * the page Cashfree's session to open. Nothing here confirms a payment:
  * only Cashfree's own record does, read by lib/settle-order.ts.
  */
+/** People are waiting, or "Waitlist on" is reached: the list, not a place. */
+function waitFirst(at: number): RegisterState {
+	return {
+		status: "idle",
+		error:
+			"Places for this ticket go to its waiting list first. Join it, and you'll get an email when a place is offered to you.",
+		full: { waitlist: true },
+		at,
+	};
+}
+
 async function startCheckout(input: {
 	event: PassMailEvent;
 	ticketId: string;
 	quantity: number;
 	/** A team, as JSON for the database; null for any other booking. */
 	team: string | null;
+	/** A share link's token or an access code; null for none. */
+	invite: string | null;
 	ticketName: string;
+	/** Whether it has a waiting list to send them to. */
+	waitlist: boolean;
 	name: string;
 	email: string;
 	answers: { field_id: string; value: unknown; other_text: string | null }[];
@@ -484,7 +518,7 @@ async function startCheckout(input: {
 					${event.id}::uuid, ${input.ticketId}::uuid,
 					${input.name}, ${input.email},
 										${JSON.stringify(input.answers)}::jsonb, ${input.quantity}::int,
-					${input.team}::jsonb
+					${input.team}::jsonb, ${input.invite}
 				)`;
 		rows = await (input.person
 			? asUser(input.person, begin)
@@ -492,19 +526,32 @@ async function startCheckout(input: {
 		if (rows.length === 0) return { status: "idle", error: TRY_AGAIN, at };
 	} catch (error) {
 		const text = error instanceof Error ? error.message : "";
+		if (/registration: waitlist first/.test(text)) return waitFirst(at);
 		if (/event full|ticket full/.test(text))
-			return {
-				status: "idle",
-				error:
-					"Every place is taken or being paid for right now. If someone doesn't finish paying, a place opens again within 20 minutes.",
-				at,
-			};
+			return input.waitlist
+				? {
+						status: "idle",
+						error:
+							"Every place is taken or being paid for right now. You can join the waiting list instead.",
+						full: { waitlist: true },
+						at,
+					}
+				: {
+						status: "idle",
+						error:
+							"Every place is taken or being paid for right now. If someone doesn't finish paying, a place opens again within 20 minutes.",
+						at,
+					};
 		const words = refusal(text);
 		if (words) return { status: "idle", error: words, at };
 		throw error;
 	}
 
 	const row = rows[0] as CheckoutRow;
+	// If it isn't paid, its place goes to the waiting list when the hold ends.
+	const holdEnds = row.expires_at;
+	if (input.waitlist && holdEnds)
+		after(() => scheduleDue(input.event.id, holdEnds));
 	if (row.outcome === "exists") {
 		// The same as a free ticket's: the pass goes to the inbox, never here.
 		const done = {

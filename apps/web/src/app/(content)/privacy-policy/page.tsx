@@ -26,7 +26,7 @@ export default function PrivacyPage() {
 						What we collect, why we collect it, and what you can ask us to do
 						with it.
 					</p>
-					<p className={styles.updated}>Last updated 7 December 2026</p>
+					<p className={styles.updated}>Last updated 12 December 2026</p>
 
 					<div className={styles.body}>
 						<h2>Who we are</h2>
@@ -180,14 +180,21 @@ export default function PrivacyPage() {
 
 						<h2>How long we keep it</h2>
 						<ul>
-							<li>Your account, for as long as you keep it open.</li>
 							<li>
-								Registrations and check-ins, for as long as the organiser keeps
-								the event, or until you or they remove them.
+								Your account, until you delete it, or until three years pass
+								without you signing in. We email you at least 48 hours before
+								deleting an account for that reason; signing in keeps it.
 							</li>
 							<li>
-								Orders, payments, refunds and payouts, for as long as Indian tax
-								and accounting law requires, even after an account is closed.
+								Registrations and check-ins, until you or the organiser remove
+								them, and at most three years after the event ends.
+							</li>
+							<li>
+								Orders, payments, refunds and payouts, for eight years from the
+								payment, as Indian tax and accounting law requires, even after
+								an account is deleted. After that, the names, email addresses
+								and phone numbers on them are erased; the amounts stay in our
+								accounts.
 							</li>
 							<li>
 								Abuse counts, for a day at most. Server logs, for as long as
@@ -200,8 +207,12 @@ export default function PrivacyPage() {
 							<li>A summary of the data held about you.</li>
 							<li>Correction of anything that is wrong or incomplete.</li>
 							<li>
-								Deletion of your account. Records tied to a completed paid
-								transaction are kept where the law requires it.
+								Deletion of your account, which you can do yourself under
+								Account security. Records tied to a completed paid transaction
+								are kept where the law requires it. It waits while you hold a
+								ticket to an event that hasn&rsquo;t ended, host an event people
+								are part of, own an organisation, or have a payout waiting or
+								paid in the last 60 days.
 							</li>
 							<li>
 								Removal from a single organiser&rsquo;s registration list, which
@@ -236,17 +247,21 @@ export default function PrivacyPage() {
 
 						<h2>Cookies</h2>
 						<p>
-							We set cookies to keep you signed in, to bring you back to the
-							page you were on, and to remember choices you make in the
+							We set cookies to keep you signed in, for up to 30 days, or 7 days
+							without use, after which you sign in again; to bring you back to
+							the page you were on, and to remember choices you make in the
 							dashboard. Your light or dark theme is remembered in your browser.
 							There are no advertising or analytics cookies.
 						</p>
 
 						<h2>Governing law</h2>
 						<p>
-							This policy is governed by the laws of India. Disputes about it
-							are subject to the exclusive jurisdiction of the courts at{" "}
-							{BUSINESS.courts}.
+							MakeMyEvent is run from India, and this policy is written for
+							India&rsquo;s Digital Personal Data Protection Act, 2023. If you
+							use it from another country, your data is handled as this policy
+							describes. This policy is governed by the laws of India. Disputes
+							about it are subject to the exclusive jurisdiction of the courts
+							at {BUSINESS.courts}.
 						</p>
 
 						<h2>Changes</h2>

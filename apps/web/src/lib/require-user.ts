@@ -4,7 +4,12 @@ import { cache } from "react";
 import { claimInvites } from "@/app/dashboard/claim-invites";
 import { asUser } from "./db";
 import { type CurrentUser, getCurrentUser } from "./supabase/identity";
-import { type Need, type NextStep, nextStep } from "./two-step";
+import {
+	isFreshForSensitive,
+	type Need,
+	type NextStep,
+	nextStep,
+} from "./two-step";
 
 function to(path: string, next: string): string {
 	return `${path}?${new URLSearchParams({ next })}`;
@@ -12,6 +17,9 @@ function to(path: string, next: string): string {
 
 export const verifyHref = (next: string) => to("/signin/verify", next);
 export const setupHref = (next: string) => to("/signin/setup", next);
+/** Asked for a code again before a sensitive action. */
+export const confirmHref = (next: string) =>
+	`${verifyHref(next)}&again=sensitive`;
 
 /**
  * Whether this person hosts an event with people in it (more than a private
@@ -95,4 +103,22 @@ export async function actingUser(next = "/dashboard"): Promise<CurrentUser> {
  */
 export function bringingPeopleIn(next: string): Promise<CurrentUser> {
 	return requireUser(next, "people");
+}
+
+/**
+ * For a server action that moves money, shows or changes where money goes,
+ * changes who is on a team, or deletes: as `need` asks, and someone with an
+ * authenticator must have given a code in the last two hours
+ * (SENSITIVE_FRESH_MS). Otherwise they are asked for one and sent back to
+ * `next` to do it again. Someone without an authenticator is not asked:
+ * whatever needs one is refused by the database below aal2 anyway.
+ */
+export async function sensitiveAction(
+	next: string,
+	need: Need = "people",
+): Promise<CurrentUser> {
+	const user = await requireUser(next, need);
+	if (user.hasAuthenticator && !isFreshForSensitive(user, new Date()))
+		redirect(confirmHref(next));
+	return user;
 }

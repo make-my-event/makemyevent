@@ -6,11 +6,12 @@ import {
 	passSubject,
 	passText,
 } from "@/app/dashboard/[event]/guests/pass-email";
-import { type SendResult, sendEmail } from "./email";
+import type { SendResult } from "./email";
 import { whenText, whereText } from "./event-text";
 import { env } from "./env";
 import { signPass, signView } from "./pass-token";
 import { qrPng } from "./qr";
+import { sendEventEmail } from "./event-email";
 
 /**
  * One guest's pass, emailed: the same email whether the team sends it
@@ -149,7 +150,7 @@ export async function emailPass(
 		ticketsUrl: `${env.appUrl}/dashboard/attending`,
 		logoCid: symbol ? "logo" : null,
 	};
-	return sendEmail({
+	return sendEventEmail(event.id, {
 		to: guest.attendeeEmail,
 		subject: `${passSubject(event.title, dayText(event.startsAt, event.timeZone))}${
 			guest.seat ? ` (${guest.seat.number} of ${guest.seat.of})` : ""

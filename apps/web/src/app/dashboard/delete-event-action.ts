@@ -4,7 +4,7 @@ import { recordId } from "@makemyevent/core";
 import { revalidatePath } from "next/cache";
 import { asUser } from "@/lib/db";
 import { limited } from "@/lib/rate-limit";
-import { actingUser } from "@/lib/require-user";
+import { sensitiveAction } from "@/lib/require-user";
 
 export type DeleteEventResult = { ok: true } | { ok: false; message: string };
 
@@ -18,7 +18,7 @@ export type DeleteEventResult = { ok: true } | { ok: false; message: string };
  * deleted.
  */
 export async function deleteEvent(eventId: string): Promise<DeleteEventResult> {
-	const user = await actingUser();
+	const user = await sensitiveAction("/dashboard", "self");
 	if (!recordId.safeParse(eventId).success)
 		return { ok: false, message: "That event was not found." };
 

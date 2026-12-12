@@ -23,7 +23,7 @@ import { asUser } from "@/lib/db";
 import { emailConfigured, sendEmail } from "@/lib/email";
 import { env } from "@/lib/env";
 import { limited } from "@/lib/rate-limit";
-import { actingUser, bringingPeopleIn } from "@/lib/require-user";
+import { sensitiveAction } from "@/lib/require-user";
 import type { CurrentUser } from "@/lib/supabase/identity";
 import { settingsPath } from "../load-org";
 
@@ -70,7 +70,7 @@ export async function addOrgMember(
 	_previous: TeamFormState,
 	form: FormData,
 ): Promise<TeamFormState> {
-	const user = await bringingPeopleIn(teamPage(handle));
+	const user = await sensitiveAction(teamPage(handle));
 	if (!recordId.safeParse(orgId).success)
 		return { field: null, message: "That organization was not found." };
 
@@ -151,7 +151,7 @@ export async function setOrgMemberRole(
 	memberId: string,
 	role: string,
 ): Promise<TeamResult> {
-	const user = await actingUser(teamPage(handle));
+	const user = await sensitiveAction(teamPage(handle), "self");
 	const parsedRole = memberRoleInput.safeParse(role);
 	if (!recordId.safeParse(memberId).success || !parsedRole.success)
 		return { ok: false, message: "That change could not be made." };
@@ -176,7 +176,7 @@ export async function removeOrgMember(
 	handle: string,
 	memberId: string,
 ): Promise<TeamResult> {
-	const user = await actingUser(teamPage(handle));
+	const user = await sensitiveAction(teamPage(handle), "self");
 	if (!recordId.safeParse(memberId).success)
 		return { ok: false, message: "That member was not found." };
 
