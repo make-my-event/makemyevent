@@ -47,7 +47,14 @@
 	transition:
 		background-color var(--motion),
 		border-color var(--motion),
-		color var(--motion);
+		color var(--motion),
+		scale var(--motion-press);
+}
+
+/* Pressed: the button gives a little under the finger, and springs back on
+   release. A transition, so a quick tap still shows it and lets it go. */
+.button:active:not(:disabled) {
+	scale: var(--press-scale);
 }
 
 .button:focus-visible {
@@ -79,8 +86,14 @@
 .secondary {
 	composes: button;
 	border-color: var(--perforation);
-	background: var(--surface);
+	background: var(--raise-fill);
 	color: var(--ink);
+	box-shadow: var(--raise);
+}
+
+/* Pressed: pushed in, its shadow and highlight gone. */
+.secondary:active:not(:disabled) {
+	box-shadow: none;
 }
 
 .secondary:hover:not(:disabled) {
@@ -95,6 +108,146 @@
 
 .discard:hover:not(:disabled) {
 	border-color: var(--alert);
+}
+
+/* ---- Icon swap (components/icon-swap.tsx) ---------------------------- */
+
+/* Two icons stacked in one cell. The leaving one shrinks and turns away as
+   the arriving one grows in, so it reads as one icon changing shape. */
+.iconSwap {
+	display: inline-grid;
+	flex: none;
+	place-items: center;
+}
+
+.iconFrom,
+.iconTo {
+	display: inline-flex;
+	grid-area: 1 / 1;
+	transition:
+		opacity var(--motion-move),
+		scale var(--motion-move),
+		rotate var(--motion-move);
+}
+
+.iconTo,
+.iconSwap[data-swapped="true"] .iconFrom {
+	opacity: 0;
+	scale: 0.5;
+	rotate: -45deg;
+}
+
+.iconSwap[data-swapped="true"] .iconTo {
+	opacity: 1;
+	scale: 1;
+	rotate: 0deg;
+}
+
+/* ---- Hold to confirm (components/ui/hold-button.tsx) ------------------ */
+
+/* A line fills along the button's foot while it is held, at an even pace so
+   it reads as time passing, and runs back quickly when let go. A line, not
+   a fill behind the words, so their contrast never changes. */
+.hold {
+	position: relative;
+	overflow: hidden;
+	user-select: none;
+	-webkit-touch-callout: none;
+}
+
+.holdFill {
+	position: absolute;
+	inset-inline: 0;
+	inset-block-end: 0;
+	block-size: 3px;
+	background: currentColor;
+	transform: scaleX(0);
+	transform-origin: left;
+	transition: transform var(--motion);
+	pointer-events: none;
+}
+
+:global([dir="rtl"]) .holdFill {
+	transform-origin: right;
+}
+
+.hold[data-holding] .holdFill {
+	transform: scaleX(1);
+	transition: transform var(--duration-hold) linear;
+}
+
+/* ---- Expand -------------------------------------------------------- */
+
+/* Something that opens in place of the button that asked for it (a form,
+   a question) grows open from nothing instead of appearing whole, and what
+   is below it moves down with it. The rows trick animates to the content's
+   own height. The inner box is padded out and pulled back by the same
+   amount, so its clipping never cuts off a focus ring. */
+.expand {
+	display: grid;
+	grid-template-rows: 1fr;
+	transition:
+		grid-template-rows var(--motion-move),
+		opacity var(--motion);
+}
+
+@starting-style {
+	.expand {
+		grid-template-rows: 0fr;
+		opacity: 0;
+	}
+}
+
+.expandInner {
+	min-height: 0;
+	margin: -4px;
+	padding: 4px;
+	overflow: hidden;
+}
+
+/* ---- Count up (components/count-up.tsx) ----------------------------- */
+
+/* Held at the final value's width, digits of one width, set to the end:
+   while it runs, nothing beside it moves. */
+.countUp {
+	display: inline-block;
+	font-variant-numeric: tabular-nums;
+	text-align: end;
+}
+
+/* ---- Progress bar (components/ui/progress-bar.tsx) ------------------- */
+
+/* stamp on the perforation track, which is 3:1 against both cards. The fill
+   is scaled rather than resized, so each step is cheap to draw, and eased,
+   so the bar glides between the steps the browser reports. */
+.progress {
+	display: block;
+	overflow: hidden;
+	block-size: 4px;
+	border-radius: var(--radius-full);
+	background: var(--perforation);
+}
+
+.progressFill {
+	display: block;
+	block-size: 100%;
+	background: var(--stamp);
+	transform: scaleX(var(--progress));
+	transform-origin: left;
+	transition: transform var(--motion);
+}
+
+/* Beside a line of status words, inside it, so it takes no room of its own
+   and nothing moves when it appears. */
+.progressInline {
+	display: inline-block;
+	inline-size: var(--space-3xl);
+	margin-inline-start: var(--space-xs);
+	vertical-align: middle;
+}
+
+:global([dir="rtl"]) .progressFill {
+	transform-origin: right;
 }
 
 /* ---- Switch ---------------------------------------------------------------- */
@@ -167,8 +320,9 @@
 	padding-inline: var(--space-s);
 	border: 1px solid var(--border-strong);
 	border-radius: var(--radius-compact);
-	background: var(--surface);
+	background: var(--sunk-fill);
 	color: var(--ink);
+	box-shadow: var(--sunk);
 	font: inherit;
 	font-size: var(--text-input);
 	font-variant-numeric: tabular-nums;
@@ -204,19 +358,40 @@
 }
 
 /* alert with an icon and words, never colour alone. */
-.fieldError {
+.fieldError,
+.fieldFixed {
 	display: flex;
 	align-items: center;
 	gap: var(--space-2xs);
 	margin: 0;
 	color: var(--alert);
 	font-size: var(--text-small);
+	/* Settles in under its field rather than popping: no shake, no flash. */
+	transition:
+		opacity var(--motion),
+		translate var(--motion-move);
 }
 
-.fieldError svg {
+@starting-style {
+	.fieldError,
+	.fieldFixed {
+		opacity: 0;
+		translate: 0 calc(-1 * var(--space-2xs));
+	}
+}
+
+.fieldError svg,
+.fieldFixed svg {
 	flex: none;
 	width: var(--space-s);
 	height: var(--space-s);
+}
+
+/* An answer that had a problem and is now right: the problem's line turns
+   into a quiet stamp tick, so the person sees the fix landed. stamp on
+   surface: 4.9:1 light, 5.3:1 dark. */
+.fieldFixed {
+	color: var(--stamp);
 }
 
 /* ---- Not built yet ---------------------------------------------------------- */

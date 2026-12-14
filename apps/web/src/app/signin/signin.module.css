@@ -7,6 +7,9 @@
    --------------------------------------------------------------- */
 .shell {
 	min-height: 100dvh;
+	/* A setup screen slides in from the side (two-step.module.css); clipped
+	   here, at the page's edge, it never opens a sideways scroll. */
+	overflow-x: clip;
 }
 
 .page {

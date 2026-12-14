@@ -106,6 +106,15 @@ export function FormBuilder({
 		| null
 	>(null);
 	const [announcement, setAnnouncement] = useState("");
+	// The last delete, while nothing else has changed since: Undo puts the
+	// form back exactly as it was, the question in its old place.
+	const [undo, setUndo] = useState<{
+		id: string;
+		label: string;
+		before: FormField[];
+		after: FormField[];
+	} | null>(null);
+	const canUndo = undo !== null && undo.after === draft;
 	const [pending, startTransition] = useTransition();
 	const online = useOnline();
 
@@ -165,12 +174,27 @@ export function FormBuilder({
 	}
 
 	function remove(field: FormField) {
-		setDraft((current) => removeField(current, field.id));
+		const after = removeField(draft, field.id);
+		setDraft(after);
+		setUndo({
+			id: field.id,
+			label: field.label.trim() || "Untitled question",
+			before: draft,
+			after,
+		});
 		if (openId === field.id) setOpenId(null);
 		setStatus(null);
-		setAnnouncement(
-			`Deleted ${field.label}. Discard changes to bring it back.`,
-		);
+		setAnnouncement(`Deleted ${field.label}. Undo is in the save bar.`);
+	}
+
+	function undoRemove() {
+		if (!undo || !canUndo) return;
+		setDraft(undo.before);
+		setUndo(null);
+		setAnnouncement(`${undo.label} is back.`);
+		// The Undo button leaves with the message; focus goes to the question.
+		const back = undo.id;
+		requestAnimationFrame(() => handleRefs.current.get(back)?.focus());
 	}
 
 	function askRemove(field: FormField) {
@@ -607,9 +631,25 @@ export function FormBuilder({
 											tone: "error",
 											text: "You're offline. Your changes are kept here; save when you're back.",
 										}
-									: formProblem
-										? { tone: "error", text: formProblem.message }
-										: { tone: "plain", text: "You have unsaved changes" }
+									: canUndo
+										? {
+												tone: "plain",
+												text: (
+													<>
+														Deleted {undo.label}.{" "}
+														<button
+															type="button"
+															className={styles.inlineButton}
+															onClick={undoRemove}
+														>
+															Undo
+														</button>
+													</>
+												),
+											}
+										: formProblem
+											? { tone: "error", text: formProblem.message }
+											: { tone: "plain", text: "You have unsaved changes" }
 					}
 					dirty={dirty}
 					pending={pending}

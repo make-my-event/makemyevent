@@ -419,6 +419,18 @@ a.cardItem:hover .cardGo {
 	border: 1px solid var(--stamp);
 	border-radius: var(--radius-m);
 	background: var(--stamp-tint);
+	box-shadow: var(--shadow-card);
+	/* Rises into place when the first guest is picked. */
+	transition:
+		opacity var(--motion),
+		translate var(--motion-move);
+}
+
+@starting-style {
+	.bulkBar {
+		opacity: 0;
+		translate: 0 calc(-1 * var(--space-xs));
+	}
 }
 
 .bulkCount {
@@ -426,6 +438,22 @@ a.cardItem:hover .cardGo {
 	margin: 0;
 	font-size: var(--text-small);
 	font-weight: 600;
+}
+
+/* A new count slides up into place each time the selection changes. */
+.bulkNumber {
+	display: inline-block;
+	font-variant-numeric: tabular-nums;
+	transition:
+		opacity var(--motion),
+		translate var(--motion-move);
+}
+
+@starting-style {
+	.bulkNumber {
+		opacity: 0;
+		translate: 0 50%;
+	}
 }
 
 .message {
@@ -465,6 +493,15 @@ a.cardItem:hover .cardGo {
 	transition: opacity var(--motion);
 }
 
+/* The list and its empty state fade into each other's place rather than
+   swapping in one frame (the first guest arriving, a filter matching none). */
+@starting-style {
+	.tableWrap,
+	.empty {
+		opacity: 0;
+	}
+}
+
 /* Holding the old rows, dimmed, while the new ones come. */
 .tableWrap[aria-busy="true"] {
 	opacity: 0.6;
@@ -498,6 +535,17 @@ a.cardItem:hover .cardGo {
 
 .row {
 	cursor: pointer;
+	/* Carries a row to its new place (components/use-flip.ts), and fades in
+	   one that is new to the list. */
+	transition:
+		translate var(--motion-move),
+		opacity var(--motion);
+}
+
+@starting-style {
+	.row {
+		opacity: 0;
+	}
 }
 
 .table tbody tr:hover td,
@@ -709,6 +757,7 @@ a.cardItem:hover .cardGo {
 	padding: var(--space-2xl) var(--space-s);
 	border-top: 1px solid var(--perforation);
 	text-align: center;
+	transition: opacity var(--motion);
 }
 
 .emptyTitle {

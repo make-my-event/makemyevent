@@ -8,6 +8,7 @@ import { masterKey } from "@/lib/pass-token";
 import { designOf, eventPassValues } from "@/lib/pass";
 import styles from "../event-shell.module.css";
 import { loadManagedEvent } from "../load-event";
+import { inviteMailOf } from "@/lib/invite-mail";
 import type { InviteRow } from "./invites-panel";
 import { type TicketRow, TicketsView } from "./tickets-view";
 
@@ -202,6 +203,12 @@ export default async function TicketsPage({ params }: Props) {
 		design: designOf(t.designs[0]),
 	}));
 
+	// The weekly invite email limit, for the "Invite by email" form. Only
+	// those who manage the event read it; anyone else sees no line.
+	const inviteMail = await asUser(event.viewer, (tx) =>
+		inviteMailOf(tx, event.id),
+	).catch(() => null);
+
 	return (
 		<main>
 			<h2 className={styles.srOnly}>Tickets</h2>
@@ -228,6 +235,7 @@ export default async function TicketsPage({ params }: Props) {
 					designHref: `/dashboard/${encodeURIComponent(event.slug)}/tickets`,
 				}}
 				tickets={tickets}
+				inviteMail={inviteMail}
 			/>
 		</main>
 	);

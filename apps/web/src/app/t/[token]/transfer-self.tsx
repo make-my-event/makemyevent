@@ -81,78 +81,82 @@ export function TransferSelf({
 	return (
 		<div className={styles.cancel}>
 			{open ? (
-				<form
-					className={styles.transferForm}
-					// Not action=: React empties a form after its action, and a
-					// refused send should keep what was typed.
-					onSubmit={(event) => {
-						event.preventDefault();
-						send(new FormData(event.currentTarget));
-					}}
-				>
-					<p className={styles.cancelQuestion} ref={heading} tabIndex={-1}>
-						Send your ticket to someone else
-					</p>
-					<p className={styles.hint}>
-						They get an email to accept it. Once they do, they get their own
-						pass and yours stops working.
-					</p>
-					<div className={styles.transferField}>
-						<label htmlFor={`${id}name`}>Their name</label>
-						<input
-							id={`${id}name`}
-							name="name"
-							className={styles.transferInput}
-							autoComplete="off"
-							maxLength={120}
-							required
-						/>
-					</div>
-					<div className={styles.transferField}>
-						<label htmlFor={`${id}email`}>Their email</label>
-						<input
-							id={`${id}email`}
-							name="email"
-							type="email"
-							className={styles.transferInput}
-							autoComplete="off"
-							spellCheck={false}
-							maxLength={320}
-							required
-						/>
-					</div>
-					<p className={styles.hint}>
-						Any payment between you is your own arrangement: the organizer and
-						MakeMyEvent aren't part of it.
-					</p>
-					{error ? (
-						<p className={styles.offerError} role="alert">
-							{error}
-						</p>
-					) : null}
-					<div className={styles.cancelButtons}>
-						<button
-							type="submit"
-							className={styles.transferSend}
-							disabled={busy}
-							aria-busy={busy}
-						>
-							{busy ? "Sending…" : "Send ticket"}
-						</button>
-						<button
-							type="button"
-							className={styles.cancelKeep}
-							disabled={busy}
-							onClick={() => {
-								setOpen(false);
-								setReturning(true);
-								setError(null);
+				<div className={styles.expand}>
+					<div className={styles.expandInner}>
+						<form
+							className={styles.transferForm}
+							// Not action=: React empties a form after its action, and a
+							// refused send should keep what was typed.
+							onSubmit={(event) => {
+								event.preventDefault();
+								send(new FormData(event.currentTarget));
 							}}
 						>
-							Keep it
-						</button>
+							<p className={styles.cancelQuestion} ref={heading} tabIndex={-1}>
+								Send your ticket to someone else
+							</p>
+							<p className={styles.hint}>
+								They get an email to accept it. Once they do, they get their own
+								pass and yours stops working.
+							</p>
+							<div className={styles.transferField}>
+								<label htmlFor={`${id}name`}>Their name</label>
+								<input
+									id={`${id}name`}
+									name="name"
+									className={styles.transferInput}
+									autoComplete="off"
+									maxLength={120}
+									required
+								/>
+							</div>
+							<div className={styles.transferField}>
+								<label htmlFor={`${id}email`}>Their email</label>
+								<input
+									id={`${id}email`}
+									name="email"
+									type="email"
+									className={styles.transferInput}
+									autoComplete="off"
+									spellCheck={false}
+									maxLength={320}
+									required
+								/>
+							</div>
+							<p className={styles.hint}>
+								Any payment between you is your own arrangement: the organizer
+								and MakeMyEvent aren't part of it.
+							</p>
+							{error ? (
+								<p className={styles.offerError} role="alert">
+									{error}
+								</p>
+							) : null}
+							<div className={styles.cancelButtons}>
+								<button
+									type="submit"
+									className={styles.transferSend}
+									disabled={busy}
+									aria-busy={busy}
+								>
+									{busy ? "Sending…" : "Send ticket"}
+								</button>
+								<button
+									type="button"
+									className={styles.cancelKeep}
+									disabled={busy}
+									onClick={() => {
+										setOpen(false);
+										setReturning(true);
+										setError(null);
+									}}
+								>
+									Keep it
+								</button>
+							</div>
+						</form>
 					</div>
-				</form>
+				</div>
 			) : (
 				<button
 					type="button"

@@ -67,6 +67,11 @@ model User {
   payoutDetails      PayoutDetails?       @relation("payoutDetailsOwner")
   payoutEdits        PayoutDetails[]      @relation("payoutDetailsEditor")
   mailServerEdits    OrgMailServer[]      @relation("mailServerEditor")
+  mailTrustGiven     OrgMailTrust[]       @relation("mailTrustVerifier")
+  inviteMailSends    InviteMailSend[]
+  mailReports        MailReport[]
+  invitePauses       InviteMailPause[]    @relation("invitePauseHost")
+  invitePausesEnded  InviteMailPause[]    @relation("invitePauseResumer")
   billingDetails     BillingDetails?      @relation("billingDetailsOwner")
   billingEdits       BillingDetails[]     @relation("billingDetailsEditor")
   withdrawalsAsked   Withdrawal[]         @relation("withdrawalRequester")
@@ -116,6 +121,10 @@ model Organization {
   payoutDetails     PayoutDetails?
   billingDetails    BillingDetails?
   mailServer        OrgMailServer?
+  mailTrust         OrgMailTrust?
+  inviteMailSends   InviteMailSend[]
+  mailReports       MailReport[]
+  invitePauses      InviteMailPause[]
 
   @@index([ownerUserId])
   @@index([parentId])
@@ -141,6 +150,87 @@ model OrgMailServer {
   editor       User?        @relation("mailServerEditor", fields: [updatedBy], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "org_mail_servers_updated_by_fkey")
 
   @@map("org_mail_servers")
+}
+
+// Organizations a platform admin verified for a higher weekly limit on
+// ticket invite emails sent through MakeMyEvent's mail
+// (20261219130000_invite_mail_limit). Read and written only through
+// app.verify_org_mail and app.unverify_org_mail, both in the audit log.
+model OrgMailTrust {
+  organizationId String   @id @map("organization_id") @db.Uuid
+  weeklyLimit    Int      @default(500) @map("weekly_limit")
+  note           String?
+  verifiedBy     String?  @map("verified_by") @db.Uuid
+  verifiedAt     DateTime @default(now()) @map("verified_at") @db.Timestamptz
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "org_mail_trust_organization_fkey")
+  verifier     User?        @relation("mailTrustVerifier", fields: [verifiedBy], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "org_mail_trust_verified_by_fkey")
+
+  @@map("org_mail_trust")
+}
+
+// Ticket invite emails sent through MakeMyEvent's mail, counted against the
+// organization's (or, for a person's own event, the host's) weekly limit.
+// Written only through app.claim_invite_mail and app.settle_invite_mail.
+// No key on the event: deleting a draft doesn't hand its sends back.
+model InviteMailSend {
+  id             BigInt   @id @default(autoincrement())
+  organizationId String?  @map("organization_id") @db.Uuid
+  hostUserId     String?  @map("host_user_id") @db.Uuid
+  eventId        String   @map("event_id") @db.Uuid
+  sent           Int
+  at             DateTime @default(now()) @db.Timestamptz
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "invite_mail_sends_organization_fkey")
+  host         User?         @relation(fields: [hostUserId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "invite_mail_sends_host_fkey")
+
+  @@index([organizationId, at])
+  @@index([hostUserId, at])
+  @@map("invite_mail_sends")
+}
+
+// Bounce and spam reports on invite emails, from Resend's signed webhook
+// (20261219140000_mail_reports). The id is the webhook's svix-id, so a
+// retry is recorded once. No recipient address is kept. Written only
+// through app.record_mail_report, as app_mail_reports.
+model MailReport {
+  id             String   @id
+  kind           String
+  emailId        String?  @map("email_id")
+  eventId        String?  @map("event_id") @db.Uuid
+  organizationId String?  @map("organization_id") @db.Uuid
+  hostUserId     String?  @map("host_user_id") @db.Uuid
+  at             DateTime @default(now()) @db.Timestamptz
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "mail_reports_organization_fkey")
+  host         User?         @relation(fields: [hostUserId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "mail_reports_host_fkey")
+
+  @@index([organizationId, at])
+  @@index([hostUserId, at])
+  @@map("mail_reports")
+}
+
+// A sender's invite emails paused for too many bounces or spam reports,
+// until a platform admin resumes them (20261219140000_mail_reports).
+model InviteMailPause {
+  id             BigInt    @id @default(autoincrement())
+  organizationId String?   @map("organization_id") @db.Uuid
+  hostUserId     String?   @map("host_user_id") @db.Uuid
+  reason         String
+  sent           Int
+  bounces        Int
+  complaints     Int
+  pausedAt       DateTime  @default(now()) @map("paused_at") @db.Timestamptz
+  resumedAt      DateTime? @map("resumed_at") @db.Timestamptz
+  resumedBy      String?   @map("resumed_by") @db.Uuid
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "invite_mail_pauses_organization_fkey")
+  host         User?         @relation("invitePauseHost", fields: [hostUserId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "invite_mail_pauses_host_fkey")
+  resumer      User?         @relation("invitePauseResumer", fields: [resumedBy], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "invite_mail_pauses_resumed_by_fkey")
+
+  @@index([organizationId])
+  @@index([hostUserId])
+  @@map("invite_mail_pauses")
 }
 
 // An organization's team, as EventMember: admin, organizer or volunteer
@@ -279,20 +369,20 @@ model Event {
   ticketsFirst     Boolean       @default(false) @map("tickets_first")
   checkoutEnabled  Boolean       @default(false) @map("checkout_enabled")
 
-  links          EventLink[]
-  days           EventDay[]
-  ticketTypes    TicketType[]
-  registrations  Registration[]
-  transfers      TicketTransfer[]
-  members        EventMember[]
-  doors          EventDoor[]
-  formFields     FormField[]
-  blocked        BlockedContact[]
-  addresses      EventAddress[]
-  orders         Order[]
-  withdrawals    Withdrawal[]
-  payoutDetails  PayoutDetails?
-  billingDetails BillingDetails?
+  links             EventLink[]
+  days              EventDay[]
+  ticketTypes       TicketType[]
+  registrations     Registration[]
+  transfers         TicketTransfer[]
+  members           EventMember[]
+  doors             EventDoor[]
+  formFields        FormField[]
+  blocked           BlockedContact[]
+  addresses         EventAddress[]
+  orders            Order[]
+  withdrawals       Withdrawal[]
+  payoutDetails     PayoutDetails?
+  billingDetails    BillingDetails?
 
   @@index([hostUserId, startsAt])
   @@index([organizationId, startsAt])

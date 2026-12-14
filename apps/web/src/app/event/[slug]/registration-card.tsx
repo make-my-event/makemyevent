@@ -31,6 +31,9 @@ import { TeamFields } from "./team-fields";
 import { useOnline } from "@/components/ui/use-online";
 import { localToday } from "@/lib/days";
 
+/** Where the sparks of the "registered" burst fly: eight, evenly round. */
+const SPARKS = [0, 45, 90, 135, 180, 225, 270, 315];
+
 /**
  * Registration, on the event's page.
  *
@@ -320,6 +323,15 @@ export function RegistrationCard({
 		return out;
 	}, [tried, problemsNow, state.problems]);
 
+	// Answers that have been shown a problem, so the fix can be shown too.
+	const [flagged, setFlagged] = useState<ReadonlySet<string>>(new Set());
+	useEffect(() => {
+		setFlagged((before) => {
+			const fresh = [...shownProblems.keys()].filter((id) => !before.has(id));
+			return fresh.length ? new Set([...before, ...fresh]) : before;
+		});
+	}, [shownProblems]);
+
 	const cardRef = useRef<HTMLElement>(null);
 	const doneRef = useRef<HTMLHeadingElement>(null);
 	const errorRef = useRef<HTMLParagraphElement>(null);
@@ -352,6 +364,17 @@ export function RegistrationCard({
 				<div className={styles.done}>
 					<span className={styles.doneMark} aria-hidden="true">
 						<TickIcon />
+						{/* A small burst, once, for a place just won. Not for the
+						    waiting list or an existing registration. */}
+						{state.status !== "waitlisted" && state.status !== "exists"
+							? SPARKS.map((turn) => (
+									<span
+										key={turn}
+										className={styles.spark}
+										style={{ "--turn": `${turn}deg` } as React.CSSProperties}
+									/>
+								))
+							: null}
 					</span>
 					<h2
 						className={styles.doneTitle}
@@ -490,6 +513,7 @@ export function RegistrationCard({
 				answer={answers[f.id] ?? null}
 				otherText={other[f.id] ?? ""}
 				problem={shownProblems.get(f.id) ?? null}
+				fixed={flagged.has(f.id) && !shownProblems.has(f.id)}
 				onAnswer={(value) =>
 					setAnswers((current) => ({ ...current, [f.id]: value }))
 				}

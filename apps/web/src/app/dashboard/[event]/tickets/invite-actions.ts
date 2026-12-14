@@ -24,6 +24,8 @@ import {
 	ticketInviteText,
 } from "./ticket-invite-email";
 import { sendEventEmail } from "@/lib/event-email";
+import { inviteMailOf, overLimitText, PAUSED_TEXT } from "@/lib/invite-mail";
+import { inviteTags } from "@/lib/resend-webhook";
 
 /**
  * An invite-only ticket's ways in (20261218100000_ticket_invites): share
@@ -116,7 +118,14 @@ async function ticketOf(
 				id: true,
 				name: true,
 				event: {
-					select: { title: true, slug: true, timeZone: true, startsAt: true },
+					select: {
+						title: true,
+						slug: true,
+						timeZone: true,
+						startsAt: true,
+						organizationId: true,
+						hostUserId: true,
+					},
 				},
 			},
 		});
@@ -291,6 +300,28 @@ export async function inviteByEmail(
 	if (ticket.held + emails.length > INVITES_MAX)
 		return refused(`A ticket can have up to ${INVITES_MAX} invites.`);
 
+	// This week's invite emails through MakeMyEvent's mail, all or none,
+	// before anything is made: null when the organization's own server sends.
+	let claim: bigint | null;
+	try {
+		claim = await asUser(user, async (tx) => {
+			const [row] = await tx.$queryRaw<{ id: bigint | null }[]>`
+				SELECT app.claim_invite_mail(${eventId}::uuid, ${emails.length}::int) AS id`;
+			return row?.id ?? null;
+		});
+	} catch (error) {
+		const text = error instanceof Error ? error.message : "";
+		if (text.includes("invite mail: paused")) return refused(PAUSED_TEXT);
+		if (/invite mail: over \d+/.test(text)) {
+			const mail = await asUser(user, (tx) => inviteMailOf(tx, eventId));
+			return refused(overLimitText(mail, emails.length));
+		}
+		if (text.includes("invite mail: not allowed")) return refused();
+		const result = known(error);
+		if (result) return result;
+		throw error;
+	}
+
 	// One row per person: the ones already invited keep theirs (turned back
 	// on, if it was turned off).
 	let rows: { id: string; email: string }[];
@@ -327,6 +358,12 @@ export async function inviteByEmail(
 			];
 		});
 	} catch (error) {
+		if (claim !== null)
+			await asUser(
+				user,
+				(tx) =>
+					tx.$executeRaw`SELECT app.settle_invite_mail(${claim}::bigint, 0)`,
+			);
 		const result = known(error);
 		if (result) return result;
 		throw error;
@@ -344,6 +381,12 @@ export async function inviteByEmail(
 					timeZone: zone,
 				}).format(ticket.event.startsAt)
 			: null;
+	const tags = inviteTags(
+		eventId,
+		ticket.event.organizationId
+			? { organizationId: ticket.event.organizationId }
+			: { hostUserId: ticket.event.hostUserId },
+	);
 	let sent = 0;
 	const failed: string[] = [];
 	for (const row of rows) {
@@ -373,10 +416,19 @@ export async function inviteByEmail(
 			text: ticketInviteText(details),
 			// Sent again later is a new email, so a new key each time.
 			idempotencyKey: `ticket-invite:${row.id}:${Date.now()}`,
+			// How a bounce or spam report on it finds this sender.
+			tags,
 		});
 		if (result.ok) sent += 1;
 		else failed.push(row.email);
 	}
+	// What didn't go out goes back to this week's limit.
+	if (claim !== null && sent < emails.length)
+		await asUser(
+			user,
+			(tx) =>
+				tx.$executeRaw`SELECT app.settle_invite_mail(${claim}::bigint, ${sent}::int)`,
+		);
 	refresh();
 	if (failed.length > 0)
 		return {

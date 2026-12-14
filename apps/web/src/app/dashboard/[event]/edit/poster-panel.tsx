@@ -5,6 +5,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { TrashIcon, UploadIcon } from "@/components/icons";
 import { type PosterShape, posterShape, shapeOfSize } from "@/lib/poster-shape";
 import styles from "./event-page.module.css";
+import { ProgressBar } from "@/components/ui/progress-bar";
+import { postWithProgress } from "@/lib/upload-progress";
 
 type Kind = "poster" | "logo";
 const ACCEPT = "image/jpeg,image/png,image/webp";
@@ -39,6 +41,8 @@ export function PosterPanel({
 	const posterInput = useRef<HTMLInputElement>(null);
 	const logoInput = useRef<HTMLInputElement>(null);
 	const [busy, setBusy] = useState<Kind | null>(null);
+	// How much of the current upload has gone, 0 to 1.
+	const [sent, setSent] = useState(0);
 	const [preview, setPreview] = useState<{ kind: Kind; url: string } | null>(
 		null,
 	);
@@ -66,21 +70,23 @@ export function PosterPanel({
 		}
 		setPreview({ kind, url: URL.createObjectURL(file) });
 		setBusy(kind);
+		setSent(0);
 		try {
 			const body = new FormData();
 			body.set("kind", kind);
 			body.set("file", file);
-			const response = await fetch(`/api/events/${eventId}/media`, {
-				method: "POST",
+			const response = await postWithProgress(
+				`/api/events/${eventId}/media`,
 				body,
-			});
+				setSent,
+			);
 			if (!response.ok) {
-				const { error: message } = (await response
-					.json()
-					.catch(() => ({}))) as {
-					error?: string;
-				};
-				setError(message ?? "That upload did not work. Try again.");
+				const message = response.json.error;
+				setError(
+					typeof message === "string"
+						? message
+						: "That upload did not work. Try again.",
+				);
 				setPreview(null);
 				return;
 			}
@@ -196,7 +202,12 @@ export function PosterPanel({
 				)}
 
 				{busy === "poster" ? (
-					<span className={styles.uploading}>Uploading…</span>
+					<>
+						<span className={styles.uploading}>
+							Uploading… {Math.round(sent * 100)}%
+						</span>
+						<ProgressBar share={sent} className={styles.posterProgress} />
+					</>
 				) : null}
 
 				<div className={styles.logoWrap}>
@@ -259,6 +270,7 @@ export function PosterPanel({
 			<p className={styles.uploadStatus} id={statusId} aria-live="polite">
 				{error ? <span className={styles.statusError}>{error}</span> : null}
 				{!error && busy ? `Uploading the ${busy}…` : null}
+				{!error && busy === "logo" ? <ProgressBar share={sent} inline /> : null}
 			</p>
 
 			<input

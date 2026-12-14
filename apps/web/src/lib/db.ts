@@ -1,5 +1,6 @@
 import "server-only";
 import {
+	asMailReports as runAsMailReports,
 	asPayments as runAsPayments,
 	asRetention as runAsRetention,
 	asUser as runAsUser,
@@ -90,4 +91,16 @@ export function asRetention<T>(
 	limits?: Limits,
 ): Promise<T> {
 	return runAsRetention(database(), work, limits);
+}
+
+/**
+ * Runs `work` as the mail reports role, for Resend's bounce and spam
+ * webhook alone (app/api/webhooks/resend), after its signature has been
+ * checked.
+ */
+export function asMailReports<T>(
+	work: (tx: Tx) => Promise<T>,
+	limits?: Limits,
+): Promise<T> {
+	return runAsMailReports(database(), work, limits);
 }

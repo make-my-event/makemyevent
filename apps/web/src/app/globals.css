@@ -98,7 +98,18 @@
 	/* A top-level card lifted off the dashboard backdrop. */
 	--shadow-card:
 		0 2px 4px color-mix(in srgb, var(--ink) 6%, transparent),
-		0 10px 24px color-mix(in srgb, var(--ink) 10%, transparent);
+		0 10px 24px color-mix(in srgb, var(--ink) 10%, transparent),
+		inset 0 1px 0 var(--card-light);
+	/* Depth (design-spec.md, Depth for controls): buttons stand up from the
+	   card, fields sink into it. */
+	--card-light: color-mix(in srgb, var(--surface) 90%, transparent);
+	--raise-fill: var(--surface);
+	--raise-light: color-mix(in srgb, var(--surface) 90%, transparent);
+	--raise-shade: color-mix(in srgb, var(--ink) 14%, transparent);
+	--raise: inset 0 1px 0 var(--raise-light), 0 1px 3px var(--raise-shade);
+	--sunk-fill: var(--paper);
+	--sunk-shade: color-mix(in srgb, var(--ink) 8%, transparent);
+	--sunk: inset 0 1px 2px var(--sunk-shade);
 
 	/* The band: the header's translucent surface, and nothing else.
 	   Solid paper is substituted where the blur is unavailable. */
@@ -109,8 +120,23 @@
 	--control: 44px;
 	--control-compact: 32px;
 
-	/* Motion */
-	--motion: 160ms ease;
+	/* Motion. --motion is a colour or border fading: short, so the interface
+	   never feels slow to answer. Things that travel (a marker sliding to the
+	   chosen item) take --motion-move, and decelerate, so they arrive softly.
+	   A press shrinks a control by --press-scale, quickly, and lets it go at
+	   the same speed. Transitions only, never keyframes, so any of them
+	   turns back mid-way when it is interrupted. prefers-reduced-motion
+	   drops all of them (below). */
+	--duration-press: 100ms;
+	--duration: 160ms;
+	--duration-move: 240ms;
+	/* How long a hold-to-confirm press lasts (components/ui/hold-button.tsx). */
+	--duration-hold: 1200ms;
+	--ease-out: cubic-bezier(0.2, 0, 0, 1);
+	--motion: var(--duration) ease;
+	--motion-move: var(--duration-move) var(--ease-out);
+	--motion-press: var(--duration-press) var(--ease-out);
+	--press-scale: 0.97;
 
 	--header-height: 64px;
 	/* The dashboard's side margin and content width, from the Figma frame:
@@ -123,7 +149,7 @@
 
 .dark {
 	--paper: #131211;
-	--ink: #f4f3ee;
+	--ink: #e6e4de;
 	--stamp: #2d9b5e;
 	--perforation: #2a2925;
 	--alert: #ef4444;
@@ -137,11 +163,20 @@
 	--pass: #3b5bdb;
 	--on-pass-muted: #edf2ff;
 	--shadow-overlay: none;
-	--backdrop-glow: color-mix(in srgb, var(--stamp) 22%, transparent);
-	--backdrop-dot: color-mix(in srgb, var(--ink) 24%, transparent);
-	--card-edge: color-mix(in srgb, var(--ink) 18%, var(--paper));
+	--backdrop-glow: color-mix(in srgb, var(--stamp) 10%, transparent);
+	--backdrop-dot: color-mix(in srgb, var(--ink) 10%, transparent);
+	--card-edge: color-mix(in srgb, var(--ink) 12%, var(--paper));
 	/* ink is light here, so the shadow is mixed from black instead. */
-	--shadow-card: 0 2px 4px rgb(0 0 0 / 0.3), 0 10px 28px rgb(0 0 0 / 0.45);
+	--shadow-card:
+		0 2px 4px rgb(0 0 0 / 0.3), 0 10px 28px rgb(0 0 0 / 0.45),
+		inset 0 1px 0 var(--card-light),
+		inset 0 48px 64px -48px var(--card-light);
+	--card-light: color-mix(in srgb, var(--ink) 7%, transparent);
+	--raise-fill: color-mix(in srgb, var(--ink) 10%, var(--surface));
+	--raise-light: color-mix(in srgb, var(--ink) 16%, transparent);
+	--raise-shade: rgb(0 0 0 / 0.45);
+	--sunk-shade: rgb(0 0 0 / 0.5);
+	--sunk: inset 0 1px 3px var(--sunk-shade);
 	/* Dark paper sits further from anything that can pass behind it, so the
 	   band can give up a little more and still hold its text. */
 	--band: color-mix(in srgb, var(--paper) 88%, transparent);
@@ -228,6 +263,13 @@ svg {
 :focus-visible {
 	outline: 2px solid var(--stamp);
 	outline-offset: 2px;
+}
+
+/* The theme switch crossfades the page (components/theme-toggle.tsx). */
+::view-transition-old(root),
+::view-transition-new(root) {
+	animation-duration: var(--duration-move);
+	animation-timing-function: var(--ease-out);
 }
 
 @media (prefers-reduced-motion: reduce) {

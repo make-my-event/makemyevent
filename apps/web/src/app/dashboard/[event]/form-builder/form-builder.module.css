@@ -36,6 +36,10 @@
 	composes: fieldError from "../../../../components/ui/ui.module.css";
 }
 
+.fieldFixed {
+	composes: fieldFixed from "../../../../components/ui/ui.module.css";
+}
+
 .dialog {
 	composes: dialog from "../../../../components/ui/ui.module.css";
 	width: min(100% - 2 * var(--dashboard-gutter), 600px);
@@ -172,7 +176,16 @@
 
 .row {
 	position: relative;
-	transition: background-color var(--motion);
+	transition:
+		background-color var(--motion),
+		opacity var(--motion);
+}
+
+/* A question added, duplicated or brought back by Undo fades into place. */
+@starting-style {
+	.row {
+		opacity: 0;
+	}
 }
 
 /* Perforated, as between the stubs of a ticket book. */

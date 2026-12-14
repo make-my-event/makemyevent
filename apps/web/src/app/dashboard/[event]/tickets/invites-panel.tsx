@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import {
@@ -9,6 +10,7 @@ import {
 	inviteByEmail,
 	turnOffInvite,
 } from "./invite-actions";
+import { allowanceText, type InviteMail } from "@/lib/invite-mail";
 import styles from "./tickets.module.css";
 
 /** One way into an invite-only ticket, as the Tickets section lists it. */
@@ -71,10 +73,13 @@ export function InvitesPanel({
 	eventId,
 	ticketId,
 	invites,
+	inviteMail,
 }: {
 	eventId: string;
 	ticketId: string;
 	invites: InviteRow[];
+	/** The weekly invite email limit; null when it couldn't be read. */
+	inviteMail: InviteMail | null;
 }) {
 	const id = useId();
 	const router = useRouter();
@@ -210,6 +215,7 @@ export function InvitesPanel({
 			) : (
 				<AddInvite
 					kind={adding}
+					inviteMail={inviteMail}
 					pending={pending}
 					onCancel={() => {
 						setAdding(null);
@@ -249,11 +255,13 @@ type Values = {
 
 function AddInvite({
 	kind,
+	inviteMail,
 	pending,
 	onCancel,
 	onSubmit,
 }: {
 	kind: "link" | "code" | "email";
+	inviteMail: InviteMail | null;
 	pending: boolean;
 	onCancel: () => void;
 	onSubmit: (values: Values) => void;
@@ -268,6 +276,7 @@ function AddInvite({
 	});
 	const set = (next: Partial<Values>) =>
 		setValues((current) => ({ ...current, ...next }));
+	const allowance = inviteMail ? allowanceText(inviteMail) : null;
 
 	return (
 		<form
@@ -298,12 +307,29 @@ function AddInvite({
 						autoComplete="off"
 						spellCheck={false}
 						onChange={(e) => set({ emails: e.target.value })}
-						aria-describedby={`${id}emailsh`}
+						aria-describedby={
+							allowance ? `${id}emailsh ${id}emailsl` : `${id}emailsh`
+						}
 					/>
 					<p className={styles.hint} id={`${id}emailsh`}>
 						Up to 50, separated by commas or new lines. Each gets their own
 						link, for their email only, once.
 					</p>
+					{allowance ? (
+						<p className={styles.hint} id={`${id}emailsl`}>
+							{allowance}
+							{inviteMail?.kind === "limited" &&
+							(inviteMail.paused ||
+								(inviteMail.inOrg && !inviteMail.verified)) ? (
+								<>
+									{" "}
+									<Link href="/contact" className={styles.inlineLink}>
+										Contact us
+									</Link>
+								</>
+							) : null}
+						</p>
+					) : null}
 				</div>
 			) : (
 				<>

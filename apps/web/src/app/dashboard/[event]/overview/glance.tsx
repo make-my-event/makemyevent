@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CountUp } from "@/components/count-up";
 import type { Glance, Tone } from "./glance-data";
 import styles from "./glance.module.css";
 
@@ -64,7 +65,7 @@ export function GlanceCard({
 
 			<div className={styles.body}>
 				<p className={styles.total}>
-					<span className={styles.registered}>{count.format(registered)}</span>
+					<CountUp className={styles.registered} value={registered} />
 					{limit === null ? (
 						<>
 							<span className={`${styles.of} ${styles.unit}`}>registered</span>
@@ -111,9 +112,7 @@ export function GlanceCard({
 						<span className={styles.checkedIn}>
 							{inside !== undefined && inside !== null ? (
 								<>
-									<span className={styles.checkedInCount}>
-										{count.format(inside)}
-									</span>{" "}
+									<CountUp className={styles.checkedInCount} value={inside} />{" "}
 									inside now
 								</>
 							) : null}
@@ -124,9 +123,10 @@ export function GlanceCard({
 								: null}
 							{checkedIn !== undefined ? (
 								<>
-									<span className={styles.checkedInCount}>
-										{count.format(checkedIn)}
-									</span>{" "}
+									<CountUp
+										className={styles.checkedInCount}
+										value={checkedIn}
+									/>{" "}
 									checked in
 								</>
 							) : null}
@@ -139,7 +139,7 @@ export function GlanceCard({
 						<span
 							key={segment.tone}
 							className={`${styles.segment} ${TONE_CLASS[segment.tone]}`}
-							style={{ inlineSize: `${segment.share}%` }}
+							style={{ "--share": `${segment.share}%` } as React.CSSProperties}
 						/>
 					))}
 				</div>
@@ -159,9 +159,7 @@ export function GlanceCard({
 								className={`${styles.dot} ${TONE_CLASS[type.tone]}`}
 								aria-hidden="true"
 							/>
-							<span className={styles.legendCount}>
-								{count.format(type.registered)}
-							</span>
+							<CountUp className={styles.legendCount} value={type.registered} />
 							<span className={styles.legendName}>{type.name}</span>
 						</li>
 					))}
@@ -171,9 +169,7 @@ export function GlanceCard({
 								className={`${styles.dot} ${styles.dotEmpty}`}
 								aria-hidden="true"
 							/>
-							<span className={styles.legendCount}>
-								{count.format(remaining)}
-							</span>
+							<CountUp className={styles.legendCount} value={remaining} />
 							<span className={styles.legendName}>Remaining</span>
 						</li>
 					) : null}

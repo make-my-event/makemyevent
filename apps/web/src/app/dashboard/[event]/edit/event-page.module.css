@@ -193,6 +193,13 @@
 	font-weight: 500;
 }
 
+/* How far the poster's upload has got, along the poster's foot. */
+.posterProgress {
+	position: absolute;
+	inset-inline: var(--space-s);
+	inset-block-end: var(--space-s);
+}
+
 /* The community's mark, over the poster's corner. */
 .logoWrap {
 	position: absolute;

@@ -57,6 +57,21 @@ export function SetupFlow({
 		if (attempt > 0) codeRef.current?.select();
 	}, [attempt]);
 
+	// Each new screen slides in from the side it is heading to, so moving on
+	// reads as a step forward. Keyed by screen: a new screen is a new element,
+	// and its @starting-style is where it slides from. Not the first screen,
+	// which arrives with the page.
+	const initial = useRef(state.at).current;
+	const frame = (content: React.ReactNode) => (
+		<div
+			key={screen}
+			className={twoStep.screen}
+			data-enter={screen !== initial || undefined}
+		>
+			{content}
+		</div>
+	);
+
 	// A plain link: a full load, so nothing the router kept from before the
 	// second step is shown.
 	const onward = (label: string) => (
@@ -66,7 +81,7 @@ export function SetupFlow({
 	);
 
 	if (state.at === "codes")
-		return (
+		return frame(
 			<>
 				<h1 className={styles.title} ref={headingRef} tabIndex={-1}>
 					Save your recovery codes
@@ -79,11 +94,11 @@ export function SetupFlow({
 					<RecoveryCodes codes={state.codes} />
 					{onward("I’ve saved them")}
 				</div>
-			</>
+			</>,
 		);
 
 	if (state.at === "done")
-		return (
+		return frame(
 			<>
 				<h1 className={styles.title} ref={headingRef} tabIndex={-1}>
 					{move ? "Your new app is ready" : "Two-step sign-in is on"}
@@ -93,11 +108,11 @@ export function SetupFlow({
 						"Codes from the old app no longer work. Your recovery codes are the same as before."}
 				</p>
 				{onward("Continue")}
-			</>
+			</>,
 		);
 
 	if (state.at === "scan")
-		return (
+		return frame(
 			<>
 				<h1 className={styles.title} ref={headingRef} tabIndex={-1}>
 					Add makemyevent to your app
@@ -183,21 +198,21 @@ export function SetupFlow({
 						</form>
 					</li>
 				</ol>
-			</>
+			</>,
 		);
 
 	if (isOn && !move)
-		return (
+		return frame(
 			<>
 				<h1 className={styles.title}>Two-step sign-in is on</h1>
 				<p className={styles.lede}>
 					Signing in asks for a code from your authenticator app.
 				</p>
 				{onward("Continue")}
-			</>
+			</>,
 		);
 
-	return (
+	return frame(
 		<>
 			<h1 className={styles.title} ref={headingRef} tabIndex={-1}>
 				{move
@@ -229,6 +244,6 @@ export function SetupFlow({
 					{pending ? "Starting…" : "Start"}
 				</button>
 			</form>
-		</>
+		</>,
 	);
 }
