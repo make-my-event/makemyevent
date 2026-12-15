@@ -42,6 +42,7 @@ import {
 	saveTicket,
 	setTicketClosed,
 } from "./actions";
+import type { InviteMail } from "@/lib/invite-mail";
 import { type InviteRow, InvitesPanel } from "./invites-panel";
 import styles from "./tickets.module.css";
 
@@ -200,6 +201,7 @@ export function TicketsView({
 	payments,
 	pass,
 	tickets,
+	inviteMail,
 }: {
 	eventId: string;
 	eventCapacity: number | null;
@@ -212,6 +214,8 @@ export function TicketsView({
 	payments: Payments;
 	pass: PassDetails;
 	tickets: TicketRow[];
+	/** The weekly invite email limit; null when it couldn't be read. */
+	inviteMail: InviteMail | null;
 }) {
 	const router = useRouter();
 	const [selectedId, setSelectedId] = useState(tickets[0]?.id ?? null);
@@ -491,6 +495,7 @@ export function TicketsView({
 							timeZone={timeZone}
 							pass={pass}
 							payments={payments}
+							inviteMail={inviteMail}
 							onDirty={(dirty) => {
 								dirtyRef.current = dirty;
 								if (!dirty) setNotice(null);
@@ -517,6 +522,7 @@ function TicketEditor({
 	timeZone,
 	pass,
 	payments,
+	inviteMail,
 	onDirty,
 	onDeleted,
 }: {
@@ -528,6 +534,7 @@ function TicketEditor({
 	timeZone: string | null;
 	pass: PassDetails;
 	payments: Payments;
+	inviteMail: InviteMail | null;
 	onDirty: (dirty: boolean) => void;
 	onDeleted: () => void;
 }) {
@@ -782,6 +789,7 @@ function TicketEditor({
 									eventId={eventId}
 									ticketId={ticket.id}
 									invites={ticket.invites}
+									inviteMail={inviteMail}
 								/>
 							) : (
 								<p className={styles.hint}>

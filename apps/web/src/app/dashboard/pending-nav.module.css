@@ -8,6 +8,22 @@
 	display: none;
 }
 
+/* Content arriving in place of a skeleton fades in rather than replacing it
+   in one frame. @starting-style is the state an element transitions from
+   when it first appears (inserted, or shown from display: none), so this is
+   a transition like every other: no keyframes. The skeleton is sized to the
+   content, so nothing moves; only the opacity changes. :where() keeps this
+   at no weight, so a page's own transition is never overridden by it. */
+:where(.slot) > * {
+	transition: opacity var(--motion);
+}
+
+@starting-style {
+	:where(.slot) > * {
+		opacity: 0;
+	}
+}
+
 /* Marks where the skeleton starts, to keep it in view. */
 .anchor {
 	display: block;

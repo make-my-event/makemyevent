@@ -10,6 +10,7 @@ import {
 	useSyncExternalStore,
 } from "react";
 import type { EventRole } from "@makemyevent/core";
+import { useCurrentMarker } from "@/components/use-current-marker";
 import { placeOf, usePendingNav } from "../pending-nav-context";
 import styles from "./event-shell.module.css";
 import { FINANCE_SECTION, opensSection, SECTION_LABELS } from "./sections";
@@ -191,6 +192,9 @@ export function EventSidebar({
 	// Phones: keep the open section's chip in view, centred, whenever it
 	// changes. Within the strip only; the page does not move.
 	const stripRef = useRef<HTMLElement>(null);
+	const navRef = useRef<HTMLElement>(null);
+	useCurrentMarker(navRef, current);
+	useCurrentMarker(stripRef, current);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: re-centres on purpose whenever the open section changes
 	useEffect(() => {
 		const strip = stripRef.current;
@@ -224,7 +228,8 @@ export function EventSidebar({
 					</span>
 				</button>
 
-				<nav className={styles.nav} id={navId} aria-label="Event">
+				<nav ref={navRef} className={styles.nav} id={navId} aria-label="Event">
+					<span className={styles.marker} aria-hidden="true" />
 					<ul className={styles.list}>
 						{sections.map(({ segment: path, label, Icon }) => (
 							<li key={path}>
@@ -250,6 +255,7 @@ export function EventSidebar({
 			    header, so the cards get the full width. The stylesheet shows
 			    one or the other; the hidden one is out of the page entirely. */}
 			<nav ref={stripRef} className={styles.strip} aria-label="Event">
+				<span className={styles.chipMarker} aria-hidden="true" />
 				{sections.map(({ segment: path, label, Icon }) => (
 					<Link
 						key={path}

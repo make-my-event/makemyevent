@@ -17,25 +17,54 @@
 	   to be, and on the sign-in bar it reads the same way. */
 	border-radius: var(--radius-full);
 	cursor: pointer;
-	transition: color var(--motion);
+	transition:
+		color var(--motion),
+		scale var(--motion-press);
 }
 
 .button:hover {
 	color: var(--ink);
 }
 
-.button svg {
+.button:active {
+	scale: var(--press-scale);
+}
+
+/* Both icons share one cell, in a wrapper of their own so a caller's frame
+   (the header's) cannot lay them side by side. On a switch the leaving one turns away and
+   shrinks as the other turns in, so it reads as the moon becoming the sun.
+   Transitions only: a second press mid-way sends them back. The theme class
+   is set before the first paint, so nothing turns on load. */
+.icons {
+	display: inline-grid;
+	place-items: center;
+}
+
+.icons svg {
+	grid-area: 1 / 1;
 	width: 20px;
 	height: 20px;
+	transition:
+		opacity var(--motion-move),
+		scale var(--motion-move),
+		rotate var(--motion-move);
 }
 
 .sun,
-.onDark {
-	display: none;
+:global(.dark) .moon {
+	opacity: 0;
+	scale: 0.5;
+	rotate: -90deg;
 }
 
 :global(.dark) .sun {
-	display: block;
+	opacity: 1;
+	scale: 1;
+	rotate: 0deg;
+}
+
+.onDark {
+	display: none;
 }
 
 :global(.dark) .onDark {
@@ -44,9 +73,5 @@
 }
 
 :global(.dark) .onLight {
-	display: none;
-}
-
-:global(.dark) .moon {
 	display: none;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { IconSwap } from "@/components/icon-swap";
 import { CopyIcon, TickIcon } from "@/components/icons";
 import { useCopy } from "@/components/ui/use-copy";
 import styles from "./ticket.module.css";
@@ -19,7 +20,7 @@ export function CopyCode({ code }: { code: string }) {
 				onClick={() => copy(code)}
 				aria-label="Copy ticket code"
 			>
-				{copied ? <TickIcon /> : <CopyIcon />}
+				<IconSwap swapped={copied} from={<CopyIcon />} to={<TickIcon />} />
 				<span aria-hidden="true">{copied ? "Copied" : "Copy"}</span>
 			</button>
 			<span className={styles.srOnly} aria-live="polite">

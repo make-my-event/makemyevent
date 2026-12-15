@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { IconSwap } from "@/components/icon-swap";
 import { LinkIcon, TickIcon } from "@/components/icons";
 import styles from "./events.module.css";
 
@@ -37,7 +38,11 @@ export function CopyEventLink({ url, title }: { url: string; title: string }) {
 				title="Copy link"
 			>
 				<span className={styles.srOnly}>Copy link to {title}</span>
-				{copied ? <TickIcon className={styles.copiedIcon} /> : <LinkIcon />}
+				<IconSwap
+					swapped={copied}
+					from={<LinkIcon />}
+					to={<TickIcon className={styles.copiedIcon} />}
+				/>
 			</button>
 			<span className={styles.srOnly} aria-live="polite">
 				{copied ? "Link copied" : ""}

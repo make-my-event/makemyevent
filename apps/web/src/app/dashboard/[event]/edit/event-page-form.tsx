@@ -4,6 +4,7 @@ import { ADDRESS_MAX, POSTER_ALT_MAX } from "@makemyevent/core";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { IconSwap } from "@/components/icon-swap";
 import { CopyIcon, EditIcon, TickIcon } from "@/components/icons";
 import { useCopy } from "@/components/ui/use-copy";
 import { SaveBar } from "@/components/ui/save-bar";
@@ -505,7 +506,11 @@ function AddressField({
 						title={copied ? "Copied" : "Copy link"}
 					>
 						<span className={styles.srOnly}>Copy link</span>
-						{copied ? <TickIcon className={styles.copiedIcon} /> : <CopyIcon />}
+						<IconSwap
+							swapped={copied}
+							from={<CopyIcon />}
+							to={<TickIcon className={styles.copiedIcon} />}
+						/>
 					</button>
 				)}
 				<span className={styles.srOnly} aria-live="polite">

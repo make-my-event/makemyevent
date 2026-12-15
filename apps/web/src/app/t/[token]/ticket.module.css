@@ -285,6 +285,12 @@
 	gap: var(--space-xs);
 }
 
+.cancelAsk {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-xs);
+}
+
 .cancelQuestion {
 	margin: 0;
 	font-weight: 500;
@@ -292,6 +298,14 @@
 }
 
 /* Passing the ticket to someone else: two fields, then Send. */
+.expand {
+	composes: expand from "../../../components/ui/ui.module.css";
+}
+
+.expandInner {
+	composes: expandInner from "../../../components/ui/ui.module.css";
+}
+
 .transferForm {
 	display: flex;
 	flex-direction: column;

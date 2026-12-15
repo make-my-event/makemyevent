@@ -21,6 +21,8 @@ import dialog from "../../create-event.module.css";
 import { Popup } from "../../popup";
 import { AboutEditorSkeleton } from "./about-editor-skeleton";
 import styles from "./about-editor.module.css";
+import { ProgressBar } from "@/components/ui/progress-bar";
+import { postWithProgress } from "@/lib/upload-progress";
 
 const ACCEPT = "image/jpeg,image/png,image/webp";
 /** The toolbar before anything is selected or typed. */
@@ -71,7 +73,9 @@ export default function AboutEditor({
 	const errorId = useId();
 	const [linkOpen, setLinkOpen] = useState(false);
 	const [image, setImage] = useState<
-		{ stage: "uploading" } | { stage: "describe"; url: string } | null
+		| { stage: "uploading"; sent: number }
+		| { stage: "describe"; url: string }
+		| null
 	>(null);
 	const [imageError, setImageError] = useState<string | null>(null);
 	const fileInput = useRef<HTMLInputElement>(null);
@@ -150,25 +154,27 @@ export default function AboutEditor({
 			setImageError("Use an image under 4 MB.");
 			return;
 		}
-		setImage({ stage: "uploading" });
+		setImage({ stage: "uploading", sent: 0 });
 		try {
 			const body = new FormData();
 			body.set("kind", "inline");
 			body.set("file", file);
-			const response = await fetch(`/api/events/${eventId}/media`, {
-				method: "POST",
+			const response = await postWithProgress(
+				`/api/events/${eventId}/media`,
 				body,
-			});
-			const result = (await response.json().catch(() => ({}))) as {
-				url?: string;
-				error?: string;
-			};
-			if (!response.ok || !result.url) {
+				(sent) => setImage({ stage: "uploading", sent }),
+			);
+			const { url, error: message } = response.json;
+			if (!response.ok || typeof url !== "string") {
 				setImage(null);
-				setImageError(result.error ?? "That upload did not work. Try again.");
+				setImageError(
+					typeof message === "string"
+						? message
+						: "That upload did not work. Try again.",
+				);
 				return;
 			}
-			setImage({ stage: "describe", url: result.url });
+			setImage({ stage: "describe", url });
 		} catch {
 			setImage(null);
 			setImageError(
@@ -368,7 +374,10 @@ export default function AboutEditor({
 				) : imageError ? (
 					<span className={styles.error}>{imageError}</span>
 				) : image?.stage === "uploading" ? (
-					"Uploading the image…"
+					<>
+						Uploading the image…
+						<ProgressBar share={image.sent} inline />
+					</>
 				) : null}
 			</p>
 

@@ -320,6 +320,7 @@
 }
 
 .doneMark {
+	position: relative;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -328,6 +329,45 @@
 	border-radius: var(--radius-full);
 	background: var(--stamp-tint);
 	color: var(--stamp);
+	/* The tick settles in as the card turns to "done". */
+	transition:
+		scale var(--motion-move),
+		opacity var(--motion);
+}
+
+@starting-style {
+	.doneMark {
+		opacity: 0;
+		scale: 0.6;
+	}
+}
+
+/* Eight dots fly out from the tick and fade: a one-off transition from
+   their starting style, so it plays once, as the card arrives. With reduced
+   motion there is no transition and they are simply never seen. */
+.spark {
+	position: absolute;
+	inset-block-start: 50%;
+	inset-inline-start: 50%;
+	width: 6px;
+	height: 6px;
+	margin: -3px;
+	border-radius: var(--radius-full);
+	background: var(--stamp);
+	opacity: 0;
+	transform: rotate(var(--turn)) translateY(calc(-1 * var(--control)))
+		scale(0.4);
+	transition:
+		transform calc(var(--duration-move) * 2.5) var(--ease-out),
+		opacity calc(var(--duration-move) * 2.5) ease-in;
+	pointer-events: none;
+}
+
+@starting-style {
+	.spark {
+		opacity: 1;
+		transform: rotate(var(--turn)) translateY(0) scale(1);
+	}
 }
 
 .doneTitle {

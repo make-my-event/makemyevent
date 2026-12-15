@@ -19,6 +19,7 @@ import {
 	useState,
 	useTransition,
 } from "react";
+import { useFlip } from "@/components/use-flip";
 import {
 	CloseIcon,
 	ColumnsIcon,
@@ -197,6 +198,10 @@ export function GuestsList({
 			return nextSet;
 		});
 	}
+
+	// Rows slide to their new places when a filter or search changes the list.
+	const bodyRef = useRef<HTMLTableSectionElement>(null);
+	useFlip(bodyRef, rows);
 
 	const allOnPage = rows.length > 0 && rows.every((r) => selected.has(r.id));
 	const start = query.after ? null : 1;
@@ -469,7 +474,14 @@ export function GuestsList({
 
 				{selecting && selected.size > 0 ? (
 					<section className={styles.bulkBar} aria-label="Selected guests">
-						<p className={styles.bulkCount}>{selected.size} selected</p>
+						<p className={styles.bulkCount}>
+							{/* Keyed, so each new count is a new element that slides
+							    in from below, stacking on the last. */}
+							<span key={selected.size} className={styles.bulkNumber}>
+								{selected.size}
+							</span>{" "}
+							selected
+						</p>
 						<button
 							type="button"
 							className={styles.primary}
@@ -581,12 +593,13 @@ export function GuestsList({
 									) : null}
 								</tr>
 							</thead>
-							<tbody>
+							<tbody ref={bodyRef}>
 								{rows.map((row) => {
 									const ticket = ticketById.get(row.ticketTypeId);
 									return (
 										<tr
 											key={row.id}
+											data-flip={row.id}
 											className={styles.row}
 											data-selected={selected.has(row.id) || undefined}
 											data-open={openId === row.id || undefined}

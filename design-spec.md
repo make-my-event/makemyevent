@@ -5,7 +5,7 @@
 | Token | Light | Dark | Used for |
 |---|---|---|---|
 | `paper` | `#F7F6F2` | `#131211` | Page and surface background |
-| `ink` | `#1B1A18` | `#F4F3EE` | Text, icons, primary buttons |
+| `ink` | `#1B1A18` | `#E6E4DE` | Text, icons, primary buttons. Dark is a soft white, 13.8:1 on `surface`: brighter text glows at its edges on a dark screen |
 | `stamp` | `#1F7A4D` | `#2D9B5E` | Confirmation, success, primary accent, focus ring |
 | `perforation` | `#DAD6CC` | `#2A2925` | Dividers, card outlines, decorative borders |
 | `alert` | `#C0432A` | `#EF4444` | Errors and destructive actions |
@@ -59,13 +59,32 @@ All of it is mixed from the colours above, so it follows the theme:
 
 | Token | Light | Dark | Used for |
 |---|---|---|---|
-| `backdrop-glow` | 14% `stamp` over transparent | 22% `stamp` over transparent | The glow at the top left (full strength) and top right (70%) |
-| `backdrop-dot` | 22% `ink` over transparent | 24% `ink` over transparent | The dots: a 28 px grid of 2.3 px dots, plus a fainter grid at 55% strength offset by 14 px |
-| `card-edge` | 22% `ink` over `paper` | 18% `ink` over `paper` | The outline of a top-level card |
+| `backdrop-glow` | 14% `stamp` over transparent | 10% `stamp` over transparent | The glow at the top left (full strength) and top right (70%) |
+| `backdrop-dot` | 22% `ink` over transparent | 10% `ink` over transparent | The dots: a 28 px grid of 2.3 px dots, plus a fainter grid at 55% strength offset by 14 px |
+| `card-edge` | 22% `ink` over `paper` | 12% `ink` over `paper` | The outline of a top-level card |
 
 - **The fade:** full strength over the top 42% of the window, gone by 96%.
 - **Cards stay solid `surface`**, so no dot ever shows behind text. A top-level card (one that sits on the backdrop) gets a `card-edge` outline and a soft shadow. Things inside a card keep their `perforation` outline and get no shadow.
 - **No blur.** It costs too much on low-end phones.
+- **Light from above.** A top-level card has a thin highlight along its top edge, and in dark a faint glow fading down from it, so it reads as a raised object rather than an outline.
+
+### Depth for controls
+
+Buttons stand up from the card, fields sink into it, so neither reads as an empty outline. Mixed from the colours above, like the backdrop.
+
+| Token | Light | Dark | Used for |
+|---|---|---|---|
+| `card-light` | 90% `surface` over transparent | 7% `ink` over transparent | The highlight on a card's top edge |
+| `raise-fill` | `surface` | 10% `ink` over `surface` | The face of a secondary button and an avatar |
+| `raise-light` | 90% `surface` over transparent | 16% `ink` over transparent | The highlight on a raised control's top edge |
+| `raise-shade` | 14% `ink` over transparent | 45% black | The small shadow under a raised control |
+| `sunk-fill` | `paper` | `paper` | Inside a text field: darker than the card it sits in |
+| `sunk-shade` | 8% `ink` over transparent | 50% black | The inner shadow along a field's top edge |
+
+- **Pressed sinks:** a pressed raised control loses its shadow and highlight, as if pushed in.
+- **Borders stay:** a field keeps its `border-strong` outline (3:1), so it is found by its edge, not its shading alone.
+
+- **Dark is quieter.** On a dark screen a bright pattern and bright outlines tire the eyes, so the dark glow, dots and card edges are fainter than the light ones: a texture, not a pattern.
 
 ## Typography
 

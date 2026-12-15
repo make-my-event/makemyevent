@@ -51,7 +51,7 @@
 	border: 1px solid var(--perforation);
 	border-radius: var(--radius-badge);
 	background: var(--tint);
-	font-family: var(--font-mono);
+	font-family: var(--font-body);
 	font-size: var(--text-caption);
 	line-height: 1.25;
 	font-variant-numeric: tabular-nums;
@@ -79,8 +79,9 @@
 	padding: 0 calc(var(--space-xs) + 16px + var(--space-xs)) 0 var(--space-xs);
 	border: 1px solid var(--border-strong);
 	border-radius: var(--radius-compact);
-	background: var(--paper);
+	background: var(--sunk-fill);
 	color: var(--ink);
+	box-shadow: var(--sunk);
 	font: inherit;
 	font-size: var(--text-small);
 }
@@ -172,8 +173,10 @@
 	justify-content: center;
 	width: var(--control-compact);
 	height: var(--control-compact);
-	border: 1px solid var(--border-strong);
+	border: 1px solid var(--perforation);
 	border-radius: var(--radius-full);
+	background: var(--raise-fill);
+	box-shadow: var(--raise);
 	font-size: var(--text-caption);
 	font-weight: 700;
 }
@@ -213,7 +216,7 @@
 	min-width: 0;
 	overflow: hidden;
 	color: var(--muted);
-	font-family: var(--font-mono);
+	font-family: var(--font-body);
 	font-size: var(--text-caption);
 	line-height: 1.3;
 	text-overflow: ellipsis;
@@ -227,7 +230,7 @@
 	border-radius: var(--radius-badge);
 	background: var(--tint);
 	color: var(--ink);
-	font-family: var(--font-mono);
+	font-family: var(--font-body);
 	font-size: var(--text-micro);
 	line-height: 1.3;
 }

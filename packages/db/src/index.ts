@@ -110,6 +110,24 @@ export function asPayments<T>(
 }
 
 /**
+ * Runs `work` as the mail reports role: for recording a bounce or spam
+ * report from Resend's webhook, once its signature has been checked
+ * (20261219140000_mail_reports). It can only call app.record_mail_report.
+ * No one is signed in, so the audit log records no actor.
+ */
+export function asMailReports<T>(
+	db: PrismaClient,
+	work: (tx: Tx) => Promise<T>,
+	limits: Limits = USUAL_LIMITS,
+): Promise<T> {
+	return db.$transaction(async (tx) => {
+		await tx.$executeRawUnsafe("SET LOCAL ROLE app_mail_reports");
+		await tx.$queryRaw`SELECT set_config('app.user_id', '', true)`;
+		return work(tx);
+	}, limits);
+}
+
+/**
  * Runs `work` as the retention role: for the nightly job that erases what
  * is kept too long (20261219110000_retention), once QStash's signature has
  * been checked. It can only call that migration's functions.

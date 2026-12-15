@@ -25,6 +25,11 @@ export type Email = {
 	replyTo?: string;
 	/** The same key twice sends once: a retried request never doubles. */
 	idempotencyKey: string;
+	/**
+	 * Labels Resend sends back on its webhooks (ASCII letters, numbers, _ and
+	 * -): how a bounce or spam report finds its sender (lib/resend-webhook.ts).
+	 */
+	tags?: Record<string, string>;
 };
 
 export type SendResult =
@@ -66,6 +71,14 @@ export async function sendEmail(email: Email): Promise<SendResult> {
 				html: email.html,
 				text: email.text,
 				...(email.replyTo ? { reply_to: email.replyTo } : {}),
+				...(email.tags
+					? {
+							tags: Object.entries(email.tags).map(([name, value]) => ({
+								name,
+								value,
+							})),
+						}
+					: {}),
 				attachments: email.attachments?.map((a) => ({
 					filename: a.filename,
 					content: a.content,

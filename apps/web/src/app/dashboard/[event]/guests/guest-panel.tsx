@@ -2,6 +2,7 @@
 
 import { guestInitials } from "@makemyevent/core";
 import { useEffect, useId, useState, useTransition } from "react";
+import { IconSwap } from "@/components/icon-swap";
 import {
 	CloseIcon,
 	CopyIcon,
@@ -320,7 +321,11 @@ export function GuestPanel({
 										onClick={() => copy("code", shown.ticketCode)}
 									>
 										{shown.ticketCode}
-										{copied === "code" ? <TickIcon /> : <CopyIcon />}
+										<IconSwap
+											swapped={copied === "code"}
+											from={<CopyIcon />}
+											to={<TickIcon />}
+										/>
 										<span className={styles.srOnly}>
 											{copied === "code" ? "Copied" : "Copy"}
 										</span>
