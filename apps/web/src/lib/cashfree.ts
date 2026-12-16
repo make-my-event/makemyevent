@@ -2,6 +2,15 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { decimalToMinor, minorToDecimal } from "@makemyevent/core/fees";
 import { z } from "zod";
+import {
+	type CashfreeRefund,
+	readRefund,
+	refundIdempotencyKey,
+} from "./cashfree-refund.ts";
+import {
+	type CashfreeSettlement,
+	readSettlement,
+} from "./cashfree-settlement.ts";
 
 /**
  * Cashfree Payment Gateway, from this server only.
@@ -306,6 +315,126 @@ export async function getPayments(orderId: string): Promise<CashfreePayment[]> {
 		});
 	}
 	return payments.sort((a, b) => b.at - a.at);
+}
+
+/**
+ * Whether Cashfree has paid an order's money out to us (Get Settlements by
+ * Order ID): settled only when its settlement status is SUCCESS, with a
+ * settlement id and amounts. Anything else, including no settlement yet,
+ * is waiting. Read only by this server, with the secret key.
+ */
+export async function getSettlement(
+	orderId: string,
+): Promise<CashfreeSettlement> {
+	const config = cashfreeConfig();
+	if (!config) throw new CashfreeError("Payments aren't set up", null, null);
+	if (!/^[0-9a-f-]{36}$/.test(orderId))
+		throw new CashfreeError("Not an order id", null, null);
+	let json: unknown;
+	try {
+		json = await call(config, "GET", `/orders/${orderId}/settlements`);
+	} catch (error) {
+		// No settlement linked yet is an answer, not a failure.
+		if (error instanceof CashfreeError && error.status === 404)
+			return { state: "waiting", status: null };
+		throw error;
+	}
+	const settlement = readSettlement(json, orderId);
+	if (!settlement)
+		throw new CashfreeError(
+			"Cashfree's answer wasn't this order's settlement",
+			null,
+			null,
+		);
+	return settlement;
+}
+
+/**
+ * Asks Cashfree to refund part or all of a paid order (Create Refund), as
+ * one attempt with its own refund id. Standard speed: UPI takes nothing
+ * else, and it is what every method supports. Asking again with the same
+ * id never refunds twice: Cashfree answers 409, and the refund is read back
+ * instead. Throws CashfreeError when Cashfree turned it down (its status
+ * says why) or couldn't be reached (no status).
+ */
+export async function createRefund(input: {
+	orderId: string;
+	cashfreeId: string;
+	amountMinor: bigint;
+	note: string;
+}): Promise<CashfreeRefund> {
+	const config = cashfreeConfig();
+	if (!config) throw new CashfreeError("Payments aren't set up", null, null);
+	if (!/^[0-9a-f-]{36}$/.test(input.orderId))
+		throw new CashfreeError("Not an order id", null, null);
+	let json: unknown;
+	try {
+		json = await call(
+			config,
+			"POST",
+			`/orders/${input.orderId}/refunds`,
+			{
+				refund_amount: Number(minorToDecimal(input.amountMinor)),
+				refund_id: input.cashfreeId,
+				// 3 to 100 characters; in sandbox a note of SUCCESS, FAILED,
+				// PENDING or ACTIVE picks the outcome, so never one of those.
+				refund_note: input.note.slice(0, 100).padEnd(3, " "),
+				refund_speed: "STANDARD",
+			},
+			refundIdempotencyKey(input.cashfreeId),
+		);
+	} catch (error) {
+		if (error instanceof CashfreeError && error.status === 409)
+			return getRefund(input.orderId, input.cashfreeId);
+		throw error;
+	}
+	const refund = readRefund(json, input.orderId, input.cashfreeId);
+	if (!refund)
+		throw new CashfreeError("Cashfree's answer wasn't this refund", null, null);
+	return refund;
+}
+
+/**
+ * Cashfree's own record of one refund attempt (Get Refund): the authority
+ * on how it ended. Null when Cashfree has no such refund.
+ */
+export async function getRefund(
+	orderId: string,
+	cashfreeId: string,
+): Promise<CashfreeRefund>;
+export async function getRefund(
+	orderId: string,
+	cashfreeId: string,
+	missingIsNull: true,
+): Promise<CashfreeRefund | null>;
+export async function getRefund(
+	orderId: string,
+	cashfreeId: string,
+	missingIsNull = false,
+): Promise<CashfreeRefund | null> {
+	const config = cashfreeConfig();
+	if (!config) throw new CashfreeError("Payments aren't set up", null, null);
+	if (
+		!/^[0-9a-f-]{36}$/.test(orderId) ||
+		!/^[0-9A-Za-z]{3,40}$/.test(cashfreeId)
+	)
+		throw new CashfreeError("Not a refund", null, null);
+	let json: unknown;
+	try {
+		json = await call(
+			config,
+			"GET",
+			`/orders/${orderId}/refunds/${cashfreeId}`,
+		);
+	} catch (error) {
+		if (missingIsNull && error instanceof CashfreeError && error.status === 404)
+			return null;
+		throw error;
+	}
+	const refund = readRefund(json, orderId, cashfreeId);
+	if (!refund)
+		throw new CashfreeError("Cashfree's answer wasn't this refund", null, null);
+	return refund;
 }
 
 /** For webhooks: the key they are signed with. */

@@ -95,6 +95,26 @@ test("reading: other kinds are noted, nonsense is bad", () => {
 	);
 });
 
+test("reading: a refund of ours says which attempt", () => {
+	const refund = JSON.stringify({
+		type: "REFUND_STATUS_WEBHOOK",
+		data: {
+			refund: {
+				refund_id: "r0b5f8e2a1c3d4e5f8a9b0c1d2e3f4a5ba1",
+				order_id: "104ea65a-e4fd-494b-887b-b4466319ddea",
+				refund_status: "SUCCESS",
+			},
+		},
+	});
+	assert.deepEqual(readWebhook(refund), {
+		kind: "refund",
+		type: "REFUND_STATUS_WEBHOOK",
+		orderId: "104ea65a-e4fd-494b-887b-b4466319ddea",
+		refundId: "0b5f8e2a-1c3d-4e5f-8a9b-0c1d2e3f4a5b",
+		attempt: 1,
+	});
+});
+
 test("retries share an id", () => {
 	assert.equal(eventId(body), eventId(body));
 	assert.match(eventId(body), /^[0-9a-f]{64}$/);

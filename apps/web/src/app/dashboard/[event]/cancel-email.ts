@@ -4,7 +4,10 @@ import { escapeHtml } from "@/lib/text";
 /**
  * The email that tells a guest the event is cancelled: what, when, that
  * their pass no longer works, and whom to write to. A guest who paid is told
- * to ask the organisers for a refund; refunds aren't made in the app yet.
+ * their money comes back by itself: cancelling refunds every paid booking
+ * in full (lib/refunds.ts), and the buyer gets a refund email when Cashfree
+ * takes it. A guest whose place is already refunded isn't sent this one:
+ * their refund email says the event is cancelled.
  *
  * Styled inline, in design-spec.md's colours written out, like the pass
  * email (pass-email.ts): an email can't read our tokens.
@@ -38,11 +41,11 @@ function lead(p: CancelEmail): string {
 		: `${p.eventTitle} has been cancelled by its organisers.`;
 }
 
-function ask(p: CancelEmail): string {
-	return p.paid
-		? "You paid for this ticket. For a refund, please contact the organisers:"
-		: "Questions? Contact the organisers:";
-}
+/** For a paid ticket: the refund is automatic. */
+const REFUND =
+	"This ticket was paid for, so the payment is being refunded in full automatically. Whoever paid will get an email when it's on its way; there's nothing you need to do.";
+
+const ASK = "Questions? Contact the organisers:";
 
 export function cancelText(p: CancelEmail): string {
 	return [
@@ -50,8 +53,9 @@ export function cancelText(p: CancelEmail): string {
 		"",
 		lead(p),
 		"Your pass won't be accepted at the door.",
+		...(p.paid ? ["", REFUND] : []),
 		"",
-		ask(p),
+		ASK,
 		...p.contacts.map((email) => `- ${email}`),
 	].join("\n");
 }
@@ -75,9 +79,10 @@ export function cancelHtml(p: CancelEmail): string {
 <h1 style="margin:0 0 10px;font-size:24px;line-height:1.2">${e(p.eventTitle)}</h1>
 <p style="margin:0 0 8px;font-size:14px;line-height:1.5">Hi ${e(first)}, ${e(lead(p))}</p>
 <p style="margin:0;font-size:14px;line-height:1.5">Your pass won't be accepted at the door.</p>
+${p.paid ? `<p style="margin:8px 0 0;font-size:14px;line-height:1.5">${e(REFUND)}</p>` : ""}
 </td></tr>
 <tr><td style="padding:12px 20px 20px"><div style="border-top:1px dashed ${PERFORATION};padding-top:12px">
-<p style="margin:0 0 6px;font-size:14px;line-height:1.5">${e(ask(p))}</p>
+<p style="margin:0 0 6px;font-size:14px;line-height:1.5">${e(ASK)}</p>
 <ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.5">${contacts}</ul>
 <p style="margin:12px 0 0;color:${MUTED};font-size:12px;line-height:1.5">You can reply to this email to reach the event's owner.</p>
 </div></td></tr>

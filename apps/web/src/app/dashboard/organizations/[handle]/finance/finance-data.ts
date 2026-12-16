@@ -30,12 +30,13 @@ export async function orgFinance(
 			ends_at: Date | null;
 			sales: bigint;
 			share: bigint;
+			settled: bigint;
 			paid_out: bigint;
 			requested: bigint;
 			opens_at: Date | null;
 		}[]
 	>`SELECT event_id, title, slug, status, starts_at, ends_at, sales, share,
-			paid_out, requested, opens_at
+			settled, paid_out, requested, opens_at
 		FROM app.org_finance(${orgId}::uuid)`;
 	return rows.map((r) => ({
 		eventId: r.event_id,
@@ -46,6 +47,7 @@ export async function orgFinance(
 		endsAt: r.ends_at,
 		sales: r.sales,
 		share: r.share,
+		settled: r.settled,
 		paidOut: r.paid_out,
 		requested: r.requested,
 		opensAt: r.opens_at,

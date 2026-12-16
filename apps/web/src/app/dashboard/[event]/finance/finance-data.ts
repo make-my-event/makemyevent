@@ -3,7 +3,12 @@ import type { OrderSums } from "@makemyevent/core";
 import type { Prisma, Tx } from "@makemyevent/db";
 
 /** One ticket's paid orders, or its orders paid with no place, summed. */
-export type TicketSums = OrderSums & { ticketTypeId: string; orders: number };
+export type TicketSums = OrderSums & {
+	ticketTypeId: string;
+	orders: number;
+	/** Orders not yet wholly refunded. */
+	open: number;
+};
 
 /**
  * Every paid order of the event, summed by ticket and outcome: one indexed
@@ -18,11 +23,16 @@ export async function ticketSums(
 		SELECT ticket_type_id::text AS "ticketTypeId",
 		       status,
 		       count(*)::int AS orders,
+		       (count(*) FILTER (WHERE refunded_places < quantity))::int AS open,
 		       sum(quantity)::int AS places,
 		       sum(price_minor * quantity)::bigint AS sales,
 		       sum(total_minor)::bigint AS "guestPaid",
 		       sum(gateway_fee_minor + platform_fee_minor)::bigint AS fees,
-		       sum(organizer_share_minor)::bigint AS share
+		       sum(organizer_share_minor)::bigint AS share,
+		       coalesce(sum(organizer_share_minor - refunded_organizer_minor)
+		         FILTER (WHERE settled_at IS NOT NULL), 0)::bigint AS "settledShare",
+		       sum(refunded_minor)::bigint AS refunded,
+		       sum(refunded_organizer_minor)::bigint AS "refundCost"
 		FROM orders
 		WHERE event_id = ${eventId}::uuid
 		  AND status IN ('paid', 'paid_no_place')
@@ -62,6 +72,15 @@ export const TRANSACTION_SELECT = {
 	feePaidBy: true,
 	status: true,
 	cfPaymentId: true,
+	settledAt: true,
+	refundedMinor: true,
+	refundedOrganizerMinor: true,
+	refundedPlaces: true,
+	refunds: {
+		orderBy: { createdAt: "desc" },
+		take: 1,
+		select: { id: true, status: true, cfStatus: true },
+	},
 	ticketType: { select: { name: true } },
 } as const satisfies Prisma.OrderSelect;
 

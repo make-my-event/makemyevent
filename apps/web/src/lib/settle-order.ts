@@ -4,6 +4,7 @@ import { asPayments, asVisitor } from "./db";
 import { emailConfigured } from "./email";
 import { emailPasses, PASS_MAIL_EVENT } from "./pass-mail";
 import { masterKey } from "./pass-token";
+import { syncRefunds } from "./refunds";
 import { forget } from "./shared-cache";
 
 /**
@@ -168,9 +169,12 @@ export async function settleOrder(
 	if (!settled) return "retry";
 	if (settled.outcome === "already") return "settled";
 	if (settled.outcome === "no_place") {
-		// Paid, but no place to give. Refunds aren't built yet: this is the
-		// alert to refund it from Cashfree's dashboard.
+		// Paid, but no place to give: refunded in full, automatically. If
+		// this doesn't get it to Cashfree, the sweep does.
 		log("error", "settle.paid_no_place", { order: orderId, source });
+		await syncRefunds().catch(() => {
+			log("error", "settle.refund_not_started", { order: orderId, source });
+		});
 		return "no_place";
 	}
 

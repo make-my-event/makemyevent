@@ -57,21 +57,19 @@ export async function sendCancelNotices(
 		const [manages] = await tx.$queryRaw<{ ok: boolean }[]>`
 			SELECT app.manages_event(${eventId}::uuid) AS ok`;
 		if (!event || manages?.ok !== true) return null;
-		const due = await tx.registration.findMany({
-			where: {
-				eventId,
-				status: { not: "cancelled" },
-				cancelNoticeSentAt: null,
-			},
-			orderBy: { id: "asc" },
-			take: BATCH,
-			select: {
-				id: true,
-				attendeeName: true,
-				attendeeEmail: true,
-				source: true,
-			},
-		});
+		// Places not cancelled, and those the cancellation's refund cancelled
+		// (app.cancel_notices_due).
+		const due = await tx.$queryRaw<
+			{
+				registration_id: string;
+				attendee_name: string;
+				attendee_email: string;
+				source: string;
+				buyer_told: boolean;
+			}[]
+		>`SELECT registration_id::text, attendee_name, attendee_email, source,
+				buyer_told
+			FROM app.cancel_notices_due(${eventId}::uuid, ${BATCH})`;
 		return { event, due };
 	});
 	if (!data)
@@ -93,23 +91,28 @@ export async function sendCancelNotices(
 	const failed: { name: string; reason: string }[] = [];
 	let sent = 0;
 	for (const guest of due) {
+		// The buyer's refund email already said the event is off.
+		if (guest.buyer_told) {
+			await markTold(user, eventId, guest.registration_id);
+			continue;
+		}
 		const details = {
-			guestName: guest.attendeeName,
+			guestName: guest.attendee_name,
 			eventTitle: event.title,
 			when,
 			paid: guest.source === "paid",
 			contacts,
 		};
 		const result = await sendEventEmail(eventId, {
-			to: guest.attendeeEmail,
+			to: guest.attendee_email,
 			subject: cancelSubject(event.title),
 			html: cancelHtml(details),
 			text: cancelText(details),
 			replyTo: event.host.email,
-			idempotencyKey: `cancel-notice-${guest.id}`,
+			idempotencyKey: `cancel-notice-${guest.registration_id}`,
 		});
 		if (!result.ok) {
-			failed.push({ name: guest.attendeeName, reason: result.message });
+			failed.push({ name: guest.attendee_name, reason: result.message });
 			if (
 				!result.retry &&
 				(result.message === EMAIL_NOT_SET_UP ||
@@ -119,22 +122,28 @@ export async function sendCancelNotices(
 			continue;
 		}
 		sent++;
-		await asUser(user, (tx) =>
-			tx.registration.updateMany({
-				where: { id: guest.id, eventId, cancelNoticeSentAt: null },
-				data: { cancelNoticeSentAt: new Date() },
-			}),
-		);
+		await markTold(user, eventId, guest.registration_id);
 	}
 
-	const remaining = await asUser(user, (tx) =>
-		tx.registration.count({
-			where: {
-				eventId,
-				status: { not: "cancelled" },
-				cancelNoticeSentAt: null,
-			},
+	const [left] = await asUser(
+		user,
+		(tx) => tx.$queryRaw<{ n: number }[]>`
+			SELECT count(*)::int AS n
+			FROM app.cancel_notices_due(${eventId}::uuid, 100000)`,
+	);
+	const remaining = left?.n ?? 0;
+	return { ok: true, sent, remaining, failed };
+}
+
+async function markTold(
+	user: Awaited<ReturnType<typeof actingUser>>,
+	eventId: string,
+	registrationId: string,
+) {
+	await asUser(user, (tx) =>
+		tx.registration.updateMany({
+			where: { id: registrationId, eventId, cancelNoticeSentAt: null },
+			data: { cancelNoticeSentAt: new Date() },
 		}),
 	);
-	return { ok: true, sent, remaining, failed };
 }

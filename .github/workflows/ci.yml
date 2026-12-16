@@ -134,6 +134,9 @@ jobs:
       - name: Row-level security on guests
         run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/guest-access.sql
 
+      - name: A check-in's arrival time stays within its limits
+        run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/arrival-time.sql
+
       - name: A guest's tickets are theirs alone
         run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/guest-tickets.sql
 
@@ -182,6 +185,12 @@ jobs:
 
       - name: An organization's money is its owner's and admins', withdrawn in one batch
         run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/org-finance.sql
+
+      - name: Only Cashfree's settlements make money available, once each
+        run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/settlements.sql
+
+      - name: Refunds follow every rule, balance the ledger, end once
+        run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/refunds.sql
 
       - name: Group booking takes every place together, within limits
         run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/group-booking.sql

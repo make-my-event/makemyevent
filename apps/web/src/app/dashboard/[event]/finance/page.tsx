@@ -32,6 +32,8 @@ import { billingView, savedView } from "../../payouts/saved-view";
 import { EventPayoutPanel } from "./payout-panel";
 import { cancelWithdrawal, requestWithdrawal } from "./withdraw-actions";
 import { CancelWithdrawal, WithdrawPanel } from "./withdraw-panel";
+import { refundOptions, requestRefund, retryRefund } from "./refund-actions";
+import { RefundButton, RetryRefund } from "./refund-dialog";
 
 export const metadata: Metadata = {
 	title: "Finance",
@@ -166,7 +168,7 @@ export default async function FinancePage({ params, searchParams }: Props) {
 
 	const noPlaceOrders = sums
 		.filter((s) => s.status === "paid_no_place")
-		.reduce((n, s) => n + s.orders, 0);
+		.reduce((n, s) => n + s.open, 0);
 	const paidOut = payouts
 		.filter((w) => w.status === "paid")
 		.reduce((n, w) => n + w.amountMinor, 0n);
@@ -175,7 +177,7 @@ export default async function FinancePage({ params, searchParams }: Props) {
 	const waiting = payouts.find((w) => w.status === "requested") ?? null;
 	const canWithdraw =
 		event.status !== "cancelled" &&
-		totals.balance > 0n &&
+		totals.available > 0n &&
 		opensAt !== null &&
 		opensAt.getTime() <= Date.now();
 	const target = { slug, eventId: event.id };
@@ -217,10 +219,21 @@ export default async function FinancePage({ params, searchParams }: Props) {
 							value={formatRupees(totals.absorbedFees)}
 							note="On tickets where you pay the fee"
 						/>
+						{totals.refunds.amount > 0n ? (
+							<Tile
+								label="Refunded"
+								value={formatRupees(totals.refunds.amount)}
+								note={`${formatRupees(totals.refunds.cost)} of it from your earnings`}
+							/>
+						) : null}
 						<Tile
 							label="Your earnings"
 							value={formatRupees(totals.earnings)}
-							note="Sales less those fees"
+							note={
+								totals.refunds.amount > 0n
+									? "Sales less fees and refunds"
+									: "Sales less those fees"
+							}
 						/>
 						<Tile
 							label="Paid out"
@@ -228,8 +241,13 @@ export default async function FinancePage({ params, searchParams }: Props) {
 							note="Sent to your bank or UPI"
 						/>
 						<Tile
-							label="Balance"
-							value={formatRupees(totals.balance)}
+							label="Processing"
+							value={formatRupees(totals.processing)}
+							note="Not yet paid out to us by Cashfree"
+						/>
+						<Tile
+							label="Available"
+							value={formatRupees(totals.available)}
 							note="Yours to withdraw"
 							strong
 						/>
@@ -269,8 +287,12 @@ export default async function FinancePage({ params, searchParams }: Props) {
 						</div>
 					) : canWithdraw && destination && billing ? (
 						<WithdrawPanel
-							text={`${formatRupees(totals.balance)} is ready to withdraw.`}
-							amount={formatRupees(totals.balance)}
+							text={`${formatRupees(totals.available)} is ready to withdraw.${
+								totals.processing > 0n
+									? ` ${formatRupees(totals.processing)} more is processing.`
+									: ""
+							}`}
+							amount={formatRupees(totals.available)}
 							destination={destination}
 							action={requestWithdrawal.bind(null, target)}
 						/>
@@ -278,12 +300,13 @@ export default async function FinancePage({ params, searchParams }: Props) {
 						<div className={styles.withdraw}>
 							<p className={styles.withdrawText}>
 								{canWithdraw
-									? `${formatRupees(totals.balance)} is ready. Add ${
+									? `${formatRupees(totals.available)} is ready. Add ${
 											destination ? "billing" : "bank"
 										} details to withdraw it.`
 									: withdrawalText(
 											event.status,
 											totals.balance,
+											totals.processing,
 											opensAt,
 											timing?.returning ?? false,
 											totals.paidOut,
@@ -301,8 +324,8 @@ export default async function FinancePage({ params, searchParams }: Props) {
 							{totals.toRefund.orders === 1 ? "order was" : "orders were"} paid
 							after the last place had gone.{" "}
 							{formatRupees(totals.toRefund.amount)} goes back to{" "}
-							{totals.toRefund.orders === 1 ? "that guest" : "those guests"} and
-							is not part of your earnings.
+							{totals.toRefund.orders === 1 ? "that guest" : "those guests"}{" "}
+							automatically and is not part of your earnings.
 						</p>
 					) : null}
 				</section>
@@ -392,7 +415,13 @@ export default async function FinancePage({ params, searchParams }: Props) {
 							: "No sales yet. Each paid order shows here once Cashfree confirms it."}
 					</p>
 				) : (
-					<TransactionTable rows={shown} timeZone={event.timeZone} />
+					<TransactionTable
+						rows={shown}
+						timeZone={event.timeZone}
+						slug={slug}
+						eventId={event.id}
+						refundable={event.status !== "cancelled"}
+					/>
 				)}
 				{before || more ? (
 					<nav className={styles.pager} aria-label="Transactions pages">
@@ -497,6 +526,7 @@ function cancelWords(
 function withdrawalText(
 	status: string,
 	balance: bigint,
+	processing: bigint,
 	opensAt: Date | null,
 	returning: boolean,
 	paidOut: bigint,
@@ -509,6 +539,8 @@ function withdrawalText(
 			? "Everything this event earned has been paid out."
 			: "Nothing to withdraw yet.";
 	if (!opensAt) return "You can withdraw once the event is over.";
+	if (opensAt.getTime() <= Date.now() && processing > 0n)
+		return `No balance in your wallet yet: ${formatRupees(processing)} is processing. You can withdraw it once Cashfree pays it out to us, usually within a few working days.`;
 	const hours = returning
 		? WITHDRAWAL_WAIT_HOURS.returning
 		: WITHDRAWAL_WAIT_HOURS.first;
@@ -655,6 +687,7 @@ function TicketTable({
 		places: number;
 		sales: bigint;
 		share: bigint;
+		refundCost?: bigint;
 	}[];
 }) {
 	// Paid tickets, and any ticket that sold before it was made free.
@@ -667,7 +700,7 @@ function TicketTable({
 				...ticket,
 				places: paid.reduce((n, s) => n + s.places, 0),
 				sales: paid.reduce((n, s) => n + s.sales, 0n),
-				share: paid.reduce((n, s) => n + s.share, 0n),
+				share: paid.reduce((n, s) => n + s.share - (s.refundCost ?? 0n), 0n),
 			};
 		})
 		.filter((t) => t.priceMinor > 0n || t.places > 0);
@@ -718,12 +751,43 @@ function TicketTable({
 	);
 }
 
+/** Where an order's refunds stand, in words: null when it has none. */
+function refundState(o: Transaction): { label: string; alert: boolean } | null {
+	const latest = o.refunds[0];
+	const all = o.refundedPlaces >= o.quantity;
+	if (o.status === "paid_no_place")
+		return all && latest?.status === "succeeded"
+			? { label: "Refunded", alert: false }
+			: latest?.status === "failed"
+				? { label: "Refund failed", alert: true }
+				: { label: all ? "Refunding" : "To be refunded", alert: true };
+	if (!latest) return null;
+	if (latest.status === "failed")
+		return { label: "Refund failed", alert: true };
+	if (latest.status === "pending")
+		return {
+			label: latest.cfStatus === "ONHOLD" ? "Refund on hold" : "Refunding",
+			alert: latest.cfStatus === "ONHOLD",
+		};
+	return {
+		label: all ? "Refunded" : `${o.refundedPlaces} of ${o.quantity} refunded`,
+		alert: false,
+	};
+}
+
 function TransactionTable({
 	rows,
 	timeZone,
+	slug,
+	eventId,
+	refundable,
 }: {
 	rows: readonly Transaction[];
 	timeZone: string | null;
+	slug: string;
+	eventId: string;
+	/** Not on a cancelled event: everyone there is refunded automatically. */
+	refundable: boolean;
 }) {
 	return (
 		<section
@@ -757,6 +821,8 @@ function TransactionTable({
 					{rows.map((o) => {
 						const fees = o.gatewayFeeMinor + o.platformFeeMinor;
 						const noPlace = o.status === "paid_no_place";
+						const refund = refundState(o);
+						const latest = o.refunds[0];
 						return (
 							<tr key={o.id} className={styles.row}>
 								<td className={styles.when}>
@@ -786,17 +852,39 @@ function TransactionTable({
 									</span>
 								</td>
 								<td className={`${styles.end} ${styles.num}`}>
-									{noPlace ? "—" : formatRupees(o.organizerShareMinor)}
+									{noPlace
+										? "—"
+										: formatRupees(
+												o.organizerShareMinor - o.refundedOrganizerMinor,
+											)}
+									{!noPlace && o.refundedOrganizerMinor > 0n ? (
+										<span className={styles.caption}>After refunds</span>
+									) : null}
 								</td>
 								<td>
 									<span
 										className={
-											noPlace
+											refund?.alert
 												? `${styles.status} ${styles.refund}`
 												: styles.status
 										}
 									>
-										{noPlace ? "To be refunded" : "Paid"}
+										{refund?.label ?? "Paid"}
+									</span>
+									{o.refundedMinor > 0n ? (
+										<span className={styles.caption}>
+											{formatRupees(o.refundedMinor)}{" "}
+											{latest?.status === "failed"
+												? "set aside"
+												: latest?.status === "pending"
+													? "on its way back"
+													: "back"}
+										</span>
+									) : null}
+									<span className={styles.caption}>
+										{o.settledAt
+											? `Settled ${exactTime(o.settledAt, timeZone)}`
+											: "Processing"}
 									</span>
 									{o.cfPaymentId ? (
 										<span
@@ -805,6 +893,26 @@ function TransactionTable({
 										>
 											{o.cfPaymentId}
 										</span>
+									) : null}
+									{latest?.status === "failed" ? (
+										<RetryRefund
+											action={retryRefund.bind(null, {
+												slug,
+												refundId: latest.id,
+											})}
+										/>
+									) : !noPlace &&
+										refundable &&
+										o.refundedPlaces < o.quantity ? (
+										<RefundButton
+											label={o.purchaserName}
+											load={refundOptions.bind(null, eventId, o.id)}
+											action={requestRefund.bind(null, {
+												slug,
+												eventId,
+												orderId: o.id,
+											})}
+										/>
 									) : null}
 								</td>
 							</tr>
