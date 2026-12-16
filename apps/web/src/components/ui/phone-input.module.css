@@ -13,7 +13,7 @@
 }
 
 .phone:hover {
-	border-color: var(--ink);
+	border-color: var(--border-active);
 }
 
 .phone[data-invalid] {

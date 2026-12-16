@@ -67,7 +67,7 @@
 }
 
 .input:hover:not(:disabled) {
-	border-color: var(--ink);
+	border-color: var(--border-active);
 }
 
 .input[aria-invalid="true"] {

@@ -175,7 +175,7 @@
 .empty {
 	margin: 0;
 	padding: var(--space-m);
-	border: 1px dashed var(--border-strong);
+	border: 1px dashed var(--perforation);
 	border-radius: var(--radius-m);
 	color: var(--muted);
 	font-size: var(--text-small);
@@ -187,7 +187,7 @@
 	flex-direction: column;
 	margin: 0;
 	padding: var(--space-xs) 0 0;
-	border-top: 1px dashed var(--border-strong);
+	border-top: 1px dashed var(--perforation);
 	list-style: none;
 }
 

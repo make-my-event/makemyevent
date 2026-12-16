@@ -72,7 +72,7 @@
 }
 
 .secondary:hover {
-	border-color: var(--ink);
+	border-color: var(--border-active);
 }
 
 /* The one paragraph that answers the page's question. */

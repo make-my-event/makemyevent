@@ -171,7 +171,7 @@
 	}
 
 	.tabCurrent {
-		border-color: var(--ink);
+		border-color: var(--border-active);
 		background: var(--ink);
 		color: var(--paper);
 	}

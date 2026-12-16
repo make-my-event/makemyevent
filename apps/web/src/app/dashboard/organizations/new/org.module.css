@@ -141,7 +141,7 @@
 }
 
 .address:hover {
-	border-color: var(--ink);
+	border-color: var(--border-active);
 }
 
 .address:focus-within {
@@ -250,8 +250,8 @@
 
 /* Chosen: an ink border and a tick, not colour alone. */
 .kind:has(:checked) {
-	border-color: var(--ink);
-	box-shadow: inset 0 0 0 1px var(--ink);
+	border-color: var(--border-active);
+	box-shadow: inset 0 0 0 1px var(--border-active);
 }
 
 .kind:has(:focus-visible) {

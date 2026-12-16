@@ -333,7 +333,7 @@
 }
 
 .searchInput:hover {
-	border-color: var(--ink);
+	border-color: var(--border-active);
 }
 
 .searchIcon {
