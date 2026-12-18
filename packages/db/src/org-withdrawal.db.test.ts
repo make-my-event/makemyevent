@@ -61,7 +61,10 @@ async function asOwner<T>(work: (c: pg.PoolClient) => Promise<T>): Promise<T> {
 	}
 }
 
-/** An organization with saved details and three events over, each sold. */
+/**
+ * An organization with saved details and three events over, each sold and
+ * settled.
+ */
 async function organization(): Promise<string> {
 	const org = randomUUID();
 	await pool.query(
@@ -99,9 +102,11 @@ async function organization(): Promise<string> {
 			   purchaser_email, purchaser_phone, currency, fee_paid_by, price_minor,
 			   gateway_fee_minor, platform_fee_minor, total_minor,
 			   organizer_share_minor, expires_at, status, registration_id, paid_at,
-			   cf_payment_id)
+			   cf_payment_id, settled_at, cf_settlement_id, settled_minor,
+			   cashfree_charges_minor)
 			 VALUES ($1, $2, 'Buyer', $3, '+919999999999', 'INR', 'guest', $4, 0, 0,
-			   $4, $4, now() - interval '6 days', 'paid', $5, now() - interval '6 days', $6)`,
+			   $4, $4, now() - interval '6 days', 'paid', $5, now() - interval '6 days', $6,
+			   now() - interval '5 days', $7, $4, 0)`,
 			[
 				event,
 				ticket,
@@ -109,6 +114,9 @@ async function organization(): Promise<string> {
 				share,
 				registration,
 				`race-${i}-${registration}`,
+				// Settled by Cashfree: only settled money can be withdrawn
+				// (20261220090000_settlements).
+				`settle-${i}-${registration.slice(0, 8)}`,
 			],
 		);
 	}
