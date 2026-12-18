@@ -1,5 +1,6 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
+import { readRefundWebhook } from "./cashfree-refund.ts";
 
 /**
  * Reading a Cashfree webhook: whether Cashfree sent it, and which order it
@@ -20,9 +21,10 @@ import { z } from "zod";
  * ask Cashfree about the order (lib/settle-order.ts), and settling is
  * idempotent.
  *
- * Only the event type and the order id are read. What was paid, and for
- * how much, comes from Cashfree's API, never from the body, so the parser
- * works whatever payload version the dashboard sends.
+ * Only the event type, the order id and, for a refund, our refund id are
+ * read. What was paid or refunded, and how much, comes from Cashfree's API,
+ * never from the body, so the parser works whatever payload version the
+ * dashboard sends.
  */
 
 /** Far more than any payment webhook; a runaway body stops here. */
@@ -74,6 +76,14 @@ const paymentWebhook = z.object({
 
 export type ReadWebhook =
 	| { kind: "payment"; type: string; orderId: string }
+	/** A refund of ours changed (REFUND_STATUS_WEBHOOK): which attempt. */
+	| {
+			kind: "refund";
+			type: string;
+			orderId: string;
+			refundId: string;
+			attempt: number;
+	  }
 	/** Signed by Cashfree, but a kind this app doesn't act on. */
 	| { kind: "other"; type: string }
 	| { kind: "bad" };
@@ -91,6 +101,14 @@ export function readWebhook(rawBody: string): ReadWebhook {
 			? String((json as { type: unknown }).type).slice(0, 64)
 			: "";
 	if (!type) return { kind: "bad" };
+	if (type === "REFUND_STATUS_WEBHOOK") {
+		const refund = readRefundWebhook(json);
+		// Signed by Cashfree but not one of our refund ids: one made in its
+		// dashboard by hand, say. Nothing here to settle.
+		return refund
+			? { kind: "refund", type, ...refund }
+			: { kind: "other", type };
+	}
 	if (!type.startsWith("PAYMENT_") || type === "PAYMENT_CHARGES_WEBHOOK")
 		return { kind: "other", type };
 	const read = paymentWebhook.safeParse(json);

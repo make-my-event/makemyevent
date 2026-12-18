@@ -13,6 +13,7 @@
 	--alert: #c0432a;
 	--muted: color-mix(in srgb, var(--ink) 65%, var(--paper));
 	--border-strong: color-mix(in srgb, var(--ink) 55%, var(--paper));
+	--border-active: var(--ink);
 	--surface: #fefdfc;
 	--tint: #eeece5;
 	--stamp-tint: #e6eee9;
@@ -153,6 +154,9 @@
 	--stamp: #2d9b5e;
 	--perforation: #2a2925;
 	--alert: #ef4444;
+	/* Quieter outlines on a dark screen (design-spec.md). */
+	--border-strong: color-mix(in srgb, var(--ink) 42%, var(--paper));
+	--border-active: color-mix(in srgb, var(--ink) 60%, var(--paper));
 	--surface: #1a1917;
 	--tint: #26251f;
 	--stamp-tint: #17281e;

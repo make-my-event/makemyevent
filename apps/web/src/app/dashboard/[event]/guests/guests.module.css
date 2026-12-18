@@ -406,56 +406,6 @@ a.cardItem:hover .cardGo {
 	cursor: pointer;
 }
 
-.bulkBar {
-	position: sticky;
-	top: calc(var(--header-height) + var(--space-xs));
-	z-index: 2;
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: var(--space-xs) var(--space-s);
-	margin: 0 var(--space-s) var(--space-s);
-	padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-s);
-	border: 1px solid var(--stamp);
-	border-radius: var(--radius-m);
-	background: var(--stamp-tint);
-	box-shadow: var(--shadow-card);
-	/* Rises into place when the first guest is picked. */
-	transition:
-		opacity var(--motion),
-		translate var(--motion-move);
-}
-
-@starting-style {
-	.bulkBar {
-		opacity: 0;
-		translate: 0 calc(-1 * var(--space-xs));
-	}
-}
-
-.bulkCount {
-	flex: 1;
-	margin: 0;
-	font-size: var(--text-small);
-	font-weight: 600;
-}
-
-/* A new count slides up into place each time the selection changes. */
-.bulkNumber {
-	display: inline-block;
-	font-variant-numeric: tabular-nums;
-	transition:
-		opacity var(--motion),
-		translate var(--motion-move);
-}
-
-@starting-style {
-	.bulkNumber {
-		opacity: 0;
-		translate: 0 50%;
-	}
-}
-
 .message {
 	display: flex;
 	align-items: center;

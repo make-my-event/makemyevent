@@ -18,6 +18,7 @@ const NO_LIMIT: Record<string, string> = {
 		"asks in decideBatch()",
 	"app/auth/signout/route.ts POST": "ends the caller's own session",
 	"app/dashboard/[event]/guests/actions.ts getGuest": "a read",
+	"app/dashboard/[event]/finance/refund-actions.ts refundOptions": "a read",
 	"app/dashboard/[event]/guests/guest-writes.ts guestFormValues": "a read",
 	"app/dashboard/[event]/guests/passes.ts getPass": "a read",
 	"app/dashboard/[event]/scan-qr/actions.ts doorCount": "a read",
@@ -31,6 +32,10 @@ const NO_LIMIT: Record<string, string> = {
 	"app/dashboard/[event]/scan-qr/doors-actions.ts removeDoor": "asks in run()",
 	"app/dashboard/[event]/scan-qr/doors-actions.ts assignDoor": "asks in run()",
 	"app/dashboard/[event]/guests/actions.ts checkIn": "calls checkInMany",
+	"app/dashboard/[event]/guests/guest-writes.ts cancelPlaces":
+		"setCancelled asks for each guest",
+	"app/dashboard/[event]/guests/guest-writes.ts givePlaces":
+		"setCancelled asks for each guest",
 	"app/api/events/[id]/media/route.ts POST": "asks in authorise()",
 	"app/api/events/[id]/media/route.ts DELETE": "asks in authorise()",
 	"app/account/(page)/security/actions.ts makeNewCodes": "asks in tooMany()",

@@ -170,6 +170,13 @@ export default async function OrgFinancePage({ params, searchParams }: Props) {
 									: "Nothing waiting"
 							}
 						/>
+						{totals.processing > 0n ? (
+							<Tile
+								label="Processing"
+								value={formatRupees(totals.processing)}
+								note="Ready once Cashfree pays it out to us"
+							/>
+						) : null}
 						{totals.requested > 0n ? (
 							<Tile
 								label="Asked for"
@@ -284,6 +291,8 @@ function withdrawText(totals: ReturnType<typeof orgFinanceTotals>): string {
 		} ready to withdraw, in one transfer.`;
 	if (totals.requested > 0n)
 		return `${formatRupees(totals.requested)} is asked for. We email you once it's sent.`;
+	if (totals.processing > 0n)
+		return `No balance in your wallet yet: ${formatRupees(totals.processing)} is processing. It becomes ready once Cashfree pays it out to us, usually within a few working days.`;
 	if (totals.waiting.next)
 		return `Nothing is ready yet. The next opens on ${moment.format(totals.waiting.next)}, ${
 			totals.paidOut > 0n ? "a day" : "3 days"
@@ -297,6 +306,7 @@ const STATE_TEXT: Record<OrgEventState, string> = {
 	ready: "Ready",
 	requested: "Asked for",
 	waiting: "Opens",
+	processing: "Processing",
 	held: "Held",
 	paid: "Paid out",
 };
@@ -388,6 +398,8 @@ function EventTable({
 										</span>
 									) : state === "held" ? (
 										<span className={styles.caption}>Event cancelled</span>
+									) : state === "processing" ? (
+										<span className={styles.caption}>With Cashfree</span>
 									) : null}
 								</td>
 							</tr>

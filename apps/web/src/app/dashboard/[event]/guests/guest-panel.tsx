@@ -367,6 +367,12 @@ export function GuestPanel({
 									<dd>{shown.payment}</dd>
 								</div>
 							) : null}
+							{shown.refund ? (
+								<div className={styles.fact}>
+									<dt>Refund</dt>
+									<dd>{shown.refund}</dd>
+								</div>
+							) : null}
 						</dl>
 
 						<div className={styles.checkState} data-in={checkedIn || undefined}>
@@ -381,6 +387,9 @@ export function GuestPanel({
 												{exactTime(new Date(c.at), timeZone)}
 												{c.by ? `, by ${c.by}` : ""}
 												{c.door ? `, at ${c.door}` : ""}
+												{c.addedAt
+													? `. Added later, ${exactTime(new Date(c.addedAt), timeZone)}`
+													: ""}
 												{c.outAt
 													? `. Out since ${exactTime(new Date(c.outAt), timeZone)}`
 													: ""}

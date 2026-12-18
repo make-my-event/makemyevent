@@ -6,8 +6,9 @@ import {
 	guestPaymentText,
 	isFieldKind,
 	readGuestQuery,
+	recordId,
 } from "@makemyevent/core";
-import { BULK_LIMITS } from "@makemyevent/db";
+import { BULK_LIMITS, type Prisma } from "@makemyevent/db";
 import { asUser } from "@/lib/db";
 import { limited } from "@/lib/rate-limit";
 import { loadManagedEvent } from "../../load-event";
@@ -36,6 +37,8 @@ export const maxDuration = 60;
 /** Far beyond any event; one export never reads more. */
 const EXPORT_LIMIT = 50_000;
 const CHUNK = 1000;
+/** Guests one Export of a selection takes: a page of the list. */
+const MAX_PICKED = 50;
 
 const STATUS: Record<string, string> = {
 	confirmed: "Confirmed",
@@ -77,10 +80,22 @@ export async function GET(
 				"Cache-Control": "no-store",
 			},
 		});
-	const query = readGuestQuery(
-		Object.fromEntries(new URL(request.url).searchParams),
-	);
-	const filter = guestWhere(event.id, { ...query, after: null });
+	const search = new URL(request.url).searchParams;
+	const query = readGuestQuery(Object.fromEntries(search));
+	// Guests picked on the list (the selection bar's Export): those, cancelled
+	// or not, and nothing else. Anything malformed exports nobody.
+	const picked = search.has("ids")
+		? (search.get("ids") ?? "").split(",").slice(0, MAX_PICKED + 1)
+		: null;
+	if (
+		picked &&
+		(picked.length > MAX_PICKED ||
+			!picked.every((id) => recordId.safeParse(id).success))
+	)
+		return new Response("Choose up to 50 guests to export.", { status: 400 });
+	const filter: Prisma.RegistrationWhereInput = picked
+		? { eventId: event.id, id: { in: picked } }
+		: guestWhere(event.id, { ...query, after: null });
 
 	const body = await asUser(
 		event.viewer,
@@ -199,6 +214,7 @@ export async function GET(
 					action: "guests.export",
 					details: {
 						count,
+						...(picked ? { selected: picked.length } : {}),
 						filters: {
 							q: query.q || null,
 							ticket: query.ticket,

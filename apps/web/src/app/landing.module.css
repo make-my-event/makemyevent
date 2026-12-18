@@ -155,7 +155,7 @@
 }
 
 .btnSecondary:hover {
-	border-color: var(--ink);
+	border-color: var(--border-active);
 }
 
 /* Tighter type and padding, full control height: the
@@ -578,7 +578,7 @@
 }
 
 .deckButton:hover:not(:disabled) {
-	border-color: var(--ink);
+	border-color: var(--border-active);
 }
 
 .deckButton:disabled {

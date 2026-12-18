@@ -2,9 +2,11 @@
 
 import { recordId } from "@makemyevent/core";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { asUser } from "@/lib/db";
 import { publicPageChanged } from "@/lib/public-event";
 import { limited } from "@/lib/rate-limit";
+import { syncRefunds } from "@/lib/refunds";
 import { bringingPeopleIn } from "@/lib/require-user";
 import { publishNeeds } from "./publish-check";
 
@@ -115,6 +117,14 @@ export async function setStatus(
 		if (outcome.result.ok && outcome.slug) {
 			publicPageChanged(eventId, outcome.slug);
 			revalidatePath("/dashboard", "layout");
+			if (to === "cancelled")
+				after(() =>
+					syncRefunds().catch(() =>
+						console.error(
+							JSON.stringify({ event: "cancel.refunds_not_started", eventId }),
+						),
+					),
+				);
 		}
 		return outcome.result;
 	} catch (error) {

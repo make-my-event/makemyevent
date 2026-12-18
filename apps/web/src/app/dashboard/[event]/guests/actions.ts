@@ -39,6 +39,11 @@ export type GuestDetail = {
 	 * Cash" or "Payment not recorded". Null for anyone else.
 	 */
 	payment: string | null;
+	/**
+	 * Their paid place was refunded: "Refunded", "Refund on its way" or
+	 * "Refund failed". Only those with finance access see it.
+	 */
+	refund: string | null;
 	/** Booked together with others: "Ticket 2 of 3". */
 	booking: string | null;
 	/** Registered as a team: "Rockets: member 2 of 4". */
@@ -50,6 +55,8 @@ export type GuestDetail = {
 	offer: { until: string; lapsed: boolean; sent: boolean } | null;
 	checkIns: {
 		at: string;
+		/** Entered later than they arrived (a dated check-in): when. */
+		addedAt: string | null;
 		/** Check-out scan: when they were scanned out, if they're out now. */
 		outAt: string | null;
 		by: string | null;
@@ -96,12 +103,17 @@ export async function getGuest(
 				offerExpiresAt: true,
 				offerSentAt: true,
 				offerLapsedAt: true,
+				refundPlaces: {
+					take: 1,
+					select: { refund: { select: { status: true } } },
+				},
 				ticketType: { select: { name: true, priceMinor: true } },
 				invitedBy: { select: { displayName: true } },
 				checkIns: {
 					orderBy: { checkedInAt: "asc" },
 					select: {
 						checkedInAt: true,
+						recordedAt: true,
 						outAt: true,
 						by: { select: { displayName: true } },
 						eventDay: { select: { day: true } },
@@ -175,6 +187,16 @@ export async function getGuest(
 			transferredFrom: guest.transferredFrom
 				? `${guest.transferredFrom.attendeeName} (${guest.transferredFrom.attendeeEmail})`
 				: null,
+			refund: (() => {
+				const status = guest.refundPlaces[0]?.refund.status;
+				return status === "succeeded"
+					? "Refunded"
+					: status === "pending"
+						? "Refund on its way"
+						: status === "failed"
+							? "Refund failed: retry it on Finance"
+							: null;
+			})(),
 			payment: guestPaymentText({
 				source: guest.source,
 				priceMinor: guest.ticketType.priceMinor,
@@ -183,6 +205,10 @@ export async function getGuest(
 			}),
 			checkIns: guest.checkIns.map((c) => ({
 				at: c.checkedInAt.toISOString(),
+				addedAt:
+					c.recordedAt.getTime() - c.checkedInAt.getTime() >= 60_000
+						? c.recordedAt.toISOString()
+						: null,
 				outAt: c.outAt?.toISOString() ?? null,
 				by: c.by?.displayName ?? null,
 				day: c.eventDay ? c.eventDay.day.toISOString().slice(0, 10) : null,
@@ -246,9 +272,25 @@ export async function checkInMany(
 	 * A door removed since is dropped rather than failing the check-in.
 	 */
 	doorId?: string | null,
+	/**
+	 * When they arrived, if earlier than now (ISO time): only an organizer's
+	 * is kept, and counts for the event day it falls on, so a guest let in
+	 * days ago can be checked in late. The database holds the limits (a day
+	 * the event ran, never the future) whatever is sent here.
+	 */
+	arrivedAt?: string | null,
 ): Promise<CheckInResult> {
 	const user = await actingUser();
 	const ids = [...new Set(registrationIds)];
+	const arrived = arrivedAt ? new Date(arrivedAt) : null;
+	if (
+		arrived &&
+		(Number.isNaN(arrived.getTime()) || arrived.getTime() > Date.now() + 60_000)
+	)
+		return {
+			ok: false,
+			message: "Choose an arrival time that isn't later than now.",
+		};
 	if (
 		!recordId.safeParse(eventId).success ||
 		ids.length === 0 ||
@@ -265,7 +307,18 @@ export async function checkInMany(
 			: null;
 	const write = (withDoor: string | null) =>
 		asUser(user, async (tx) => {
-			const day = await today(tx, eventId);
+			// Only those who manage the event may date a check-in earlier; the
+			// database makes anyone else's now, so it isn't sent or recorded.
+			const dated =
+				arrived &&
+				(
+					await tx.$queryRaw<{ ok: boolean }[]>`
+						SELECT app.manages_event(${eventId}::uuid) AS ok`
+				)[0]?.ok === true
+					? arrived
+					: null;
+			// The day it counts for: the day they arrived.
+			const day = await today(tx, eventId, dated ?? undefined);
 			if (!day.ok) return day;
 			await tx.checkIn.createMany({
 				data: ids.map((registrationId) => ({
@@ -274,9 +327,19 @@ export async function checkInMany(
 					eventDayId: day.dayId,
 					method: "manual",
 					doorId: withDoor,
+					...(dated ? { checkedInAt: dated } : {}),
 				})),
 				skipDuplicates: true,
 			});
+			// Dated earlier than now: who said so, and when, for the record.
+			if (dated)
+				await tx.auditLog.create({
+					data: {
+						eventId,
+						action: "check_in.arrival_time",
+						details: { guests: ids.length, arrivedAt: dated.toISOString() },
+					},
+				});
 			return { ok: true } as const;
 		});
 	try {
@@ -312,8 +375,20 @@ export async function checkInMany(
 				message:
 					"Their ticket lets them in once, and they were checked in on another day.",
 			};
+		if (/arrival time out of range/.test(said))
+			return {
+				ok: false,
+				message: arrived
+					? "Choose an arrival time on a day the event ran, not later than now."
+					: "That arrival time can't be used.",
+			};
 		if (/not this day/.test(said))
-			return { ok: false, message: "Their ticket doesn't admit them today." };
+			return {
+				ok: false,
+				message: arrived
+					? "Their ticket doesn't admit them on that day."
+					: "Their ticket doesn't admit them today.",
+			};
 		if (/not your door/.test(said))
 			return {
 				ok: false,

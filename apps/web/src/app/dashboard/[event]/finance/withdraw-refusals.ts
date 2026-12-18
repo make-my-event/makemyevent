@@ -8,7 +8,8 @@ export const REFUSALS: Record<string, string> = {
 		"This event is cancelled. Withdrawals are held while guests are refunded.",
 	"not yet": "Withdrawals for this event haven't opened yet.",
 	open: "A withdrawal is already waiting. Cancel it first to ask again.",
-	nothing: "There's nothing to withdraw.",
+	nothing:
+		"No balance in your wallet yet. Money still processing can be withdrawn once Cashfree pays it out to us.",
 	"no details":
 		"No payout details are saved. Add them beside the summary first.",
 	"no billing": "Add billing details first: the PAN is needed to withdraw.",

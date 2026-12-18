@@ -145,6 +145,15 @@ export const LIMITS = {
 		withoutRedis: "local",
 		says: "Too many retention runs from this network.",
 	},
+	/**
+	 * The settlement sweep (app/api/payments/settlements), before QStash's
+	 * signature is checked: a few calls a day, so a handful is plenty.
+	 */
+	"settlements.run": {
+		rules: [{ by: "ip", count: 30, per: HOUR }],
+		withoutRedis: "local",
+		says: "Too many settlement runs from this network.",
+	},
 	"waitlist.offer_email": {
 		rules: [
 			{ by: "email", count: 10, per: DAY },
@@ -399,6 +408,14 @@ export const LIMITS = {
 		],
 		withoutRedis: "local",
 		says: "You've asked to withdraw a lot just now. Try again in an hour.",
+	},
+	"refund.request": {
+		rules: [
+			{ by: "user", count: 30, per: HOUR },
+			{ by: "ip", count: 100, per: HOUR },
+		],
+		withoutRedis: "local",
+		says: "You've asked for a lot of refunds just now. Try again in an hour.",
 	},
 	"withdrawal.admin": {
 		rules: [{ by: "user", count: 120, per: HOUR }],

@@ -10,7 +10,8 @@
 | `perforation` | `#DAD6CC` | `#2A2925` | Dividers, card outlines, decorative borders |
 | `alert` | `#C0432A` | `#EF4444` | Errors and destructive actions |
 | `muted` | 65% `ink` over `paper` | 65% `ink` over `paper` | Secondary text, captions, placeholders |
-| `border-strong` | 55% `ink` over `paper` | 55% `ink` over `paper` | Input and control borders |
+| `border-strong` | 55% `ink` over `paper` | 42% `ink` over `paper` | Input and control borders. Dark is lower so fields don't glow: still 3.3:1 on `surface` and 3.5:1 on `paper` |
+| `border-active` | `ink` | 60% `ink` over `paper` | The border of a hovered control and of a selected item. Dark is lower so a selection doesn't show as a white frame |
 | `surface` | `#FEFDFC` | `#1A1917` | Cards, toolbar groups, inputs |
 | `tint` | `#EEECE5` | `#26251F` | Badges, counts, secondary buttons, segmented-control track |
 | `stamp-tint` | `#E6EEE9` | `#17281E` | The active workspace chip |

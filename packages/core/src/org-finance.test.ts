@@ -16,6 +16,7 @@ function row(over: Partial<OrgEventMoney> & { name?: string }) {
 		status: "completed",
 		sales: 100_000n,
 		share: 96_500n,
+		settled: 96_500n,
 		paidOut: 0n,
 		requested: 0n,
 		opensAt: new Date(now.getTime() - day),
@@ -35,6 +36,10 @@ test("a row's state: requested, paid, held, waiting, ready", () => {
 	assert.equal(orgEventState(row({ opensAt: null }), now), "waiting");
 	// Opens exactly now: open.
 	assert.equal(orgEventState(row({ opensAt: now }), now), "ready");
+	// Open, but Cashfree hasn't settled any of it yet.
+	assert.equal(orgEventState(row({ settled: 0n }), now), "processing");
+	// Partly settled: what has settled is ready.
+	assert.equal(orgEventState(row({ settled: 50_000n }), now), "ready");
 	// A refund that took more than was left: nothing to withdraw.
 	assert.equal(orgEventState(row({ paidOut: 100_000n }), now), "paid");
 });
@@ -81,7 +86,13 @@ test("totals: what one press withdraws, what is waiting and when it opens", () =
 	const totals = orgFinanceTotals(
 		[
 			row({}),
-			row({ share: 50_000n, sales: 52_000n, paidOut: 10_000n }),
+			row({
+				share: 50_000n,
+				settled: 50_000n,
+				sales: 52_000n,
+				paidOut: 10_000n,
+			}),
+			row({ settled: 0n }),
 			row({ requested: 96_500n }),
 			row({ opensAt: new Date(now.getTime() + 3 * day) }),
 			row({ opensAt: new Date(now.getTime() + day) }),
@@ -91,6 +102,7 @@ test("totals: what one press withdraws, what is waiting and when it opens", () =
 		now,
 	);
 	assert.deepEqual(totals.ready, { amount: 96_500n + 40_000n, events: 2 });
+	assert.equal(totals.processing, 96_500n);
 	assert.equal(totals.requested, 96_500n);
 	assert.deepEqual(totals.waiting, {
 		amount: 2n * 96_500n,
@@ -98,6 +110,6 @@ test("totals: what one press withdraws, what is waiting and when it opens", () =
 	});
 	assert.equal(totals.held, 96_500n);
 	assert.equal(totals.paidOut, 106_500n);
-	assert.equal(totals.sales, 6n * 100_000n + 52_000n);
-	assert.equal(totals.fees, 6n * 3_500n + 2_000n);
+	assert.equal(totals.sales, 7n * 100_000n + 52_000n);
+	assert.equal(totals.fees, 7n * 3_500n + 2_000n);
 });

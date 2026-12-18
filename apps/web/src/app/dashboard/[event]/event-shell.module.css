@@ -153,7 +153,7 @@
 
 /* The open section: filled ink, like the chosen status chip on the list. */
 .chip[aria-current="page"] {
-	border-color: var(--ink);
+	border-color: var(--border-active);
 	background: var(--ink);
 	color: var(--paper);
 }

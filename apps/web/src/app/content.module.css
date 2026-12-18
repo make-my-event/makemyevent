@@ -191,7 +191,7 @@
 }
 
 .btnSecondary:hover {
-	border-color: var(--ink);
+	border-color: var(--border-active);
 }
 
 .detail {

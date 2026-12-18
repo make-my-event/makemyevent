@@ -171,7 +171,7 @@
 	align-items: center;
 	gap: var(--space-xs) var(--space-s);
 	padding-top: var(--space-s);
-	border-top: 1px dashed var(--border-strong);
+	border-top: 1px dashed var(--perforation);
 }
 
 .windowHead {
@@ -490,6 +490,11 @@
 	border-radius: var(--radius-compact);
 	background: var(--surface);
 	box-shadow: none;
+}
+
+/* MapLibre's own divider between buttons is a fixed light grey. */
+.map :global(.maplibregl-ctrl-group button + button) {
+	border-top-color: var(--perforation);
 }
 
 .map :global(.maplibregl-ctrl-group[hidden]) {
