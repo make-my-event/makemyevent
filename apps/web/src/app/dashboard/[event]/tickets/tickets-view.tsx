@@ -7,6 +7,7 @@ import {
 	type PassDesign,
 	type PassValues,
 	PER_BOOKING_DEFAULT,
+	passImageUrl,
 	renderPass,
 	SAMPLE_CODE,
 	TEAM_MAX_DEFAULT,
@@ -112,6 +113,8 @@ export type PassDetails = {
 	values: Omit<PassValues, "ticket_name" | "answers">;
 	/** The Tickets section's address; a ticket's editor is under it. */
 	designHref: string;
+	/** Where the media bucket serves files from: an own design's picture. */
+	mediaBase: string;
 };
 
 const count = new Intl.NumberFormat("en-IN");
@@ -1328,6 +1331,7 @@ function TicketPass({
 		fonts: PAGE_PASS_FONTS,
 		uid,
 		title: `The ${name} pass, with a sample guest and code`,
+		image: passImageUrl(design, pass.mediaBase),
 	});
 	return (
 		<section className={styles.passBlock} aria-label="Ticket design">

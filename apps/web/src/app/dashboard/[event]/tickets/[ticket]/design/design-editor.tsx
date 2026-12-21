@@ -9,6 +9,7 @@ import {
 	layerText,
 	lowContrast,
 	newLayerId,
+	OWN_DESIGN_ID,
 	PASS_ACCENT_KEYS,
 	PASS_ACCENT_NAMES,
 	PASS_ARTWORK,
@@ -31,8 +32,10 @@ import {
 	type PassTextLayer,
 	type PassTextSource,
 	type PassTextSize,
+	type PassTone,
 	type PassValues,
 	passArtwork,
+	passImageUrl,
 	SAMPLE_CODE,
 	textMarkup,
 	accentColour,
@@ -40,10 +43,12 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useMemo, useRef, useState, useTransition } from "react";
-import { TrashIcon } from "@/components/icons";
+import { ChevronDownIcon, TrashIcon } from "@/components/icons";
+import { PickMenu } from "@/components/ui/pick-menu";
 import { SaveBar, type SaveMessage } from "@/components/ui/save-bar";
 import { useDraft } from "@/components/ui/use-draft";
 import { PAGE_PASS_FONTS } from "@/lib/pass-fonts";
+import { postWithProgress } from "@/lib/upload-progress";
 import dialog from "../../../../create-event.module.css";
 import { Popup } from "../../../../popup";
 import { useUnsavedChanges } from "../../../unsaved-changes";
@@ -51,6 +56,14 @@ import { saveDesign, applyDesignToAll } from "./actions";
 import styles from "./design-editor.module.css";
 
 type Question = { id: string; label: string };
+
+/** What the media route takes, as the poster and About uploads. */
+const ACCEPT = "image/jpeg,image/png,image/webp";
+/** As the server, whose host refuses bodies over 4.5 MB. */
+const UPLOAD_MAX = 4 * 1024 * 1024;
+
+/** The organizer's own picture, kept while another design is tried. */
+type Own = { image: string; tone: PassTone };
 
 const same = (a: PassDesign, b: PassDesign) =>
 	JSON.stringify(a) === JSON.stringify(b);
@@ -108,6 +121,7 @@ export function DesignEditor({
 	ticketCount,
 	backHref,
 	saved: server,
+	mediaBase,
 	values,
 	questions,
 }: {
@@ -117,6 +131,8 @@ export function DesignEditor({
 	ticketCount: number;
 	backHref: string;
 	saved: PassDesign;
+	/** Where the media bucket serves files from: the own picture's address. */
+	mediaBase: string;
 	values: PassValues;
 	questions: Question[];
 }) {
@@ -133,6 +149,17 @@ export function DesignEditor({
 	const [confirmAll, setConfirmAll] = useState(false);
 	const [allError, setAllError] = useState<string | null>(null);
 	const [copying, startCopy] = useTransition();
+	const [own, setOwn] = useState<Own | null>(
+		server.image && server.tone
+			? { image: server.image, tone: server.tone }
+			: null,
+	);
+	// The 21 designs fold away under the one in use (progressive
+	// disclosure): open to compare, closed to work on the layers.
+	const [designsOpen, setDesignsOpen] = useState(false);
+	const [uploading, setUploading] = useState<number | null>(null);
+	const [uploadError, setUploadError] = useState<string | null>(null);
+	const fileRef = useRef<HTMLInputElement>(null);
 	const svgRef = useRef<SVGSVGElement>(null);
 	const drag = useRef<{
 		id: string;
@@ -142,12 +169,77 @@ export function DesignEditor({
 	} | null>(null);
 
 	const selected = draft.layers.find((l) => l.id === selectedId) ?? null;
-	const art = passArtwork(draft.base);
-	const accent = accentColour(draft.base, draft.accent);
+	const art = passArtwork(draft.base, draft.tone);
+	const accent = accentColour(draft.base, draft.accent, draft.tone);
+	const isOwn = draft.base === OWN_DESIGN_ID;
+	const ownImage = isOwn ? draft.image : null;
+	const ownUrl = own
+		? passImageUrl({ base: OWN_DESIGN_ID, image: own.image }, mediaBase)
+		: null;
 
 	function change(next: (d: PassDesign) => PassDesign) {
 		setDraft((d) => next(d));
 		setMessage({ tone: "plain", text: "" });
+	}
+
+	/** A drawn design: no picture on it. The own one is kept to go back to. */
+	function chooseDrawn(base: PassDesign["base"]) {
+		change((d) => ({ ...d, base, image: null, tone: null }));
+	}
+
+	function chooseOwn(next: Own) {
+		setOwn(next);
+		change((d) => ({
+			...d,
+			base: OWN_DESIGN_ID,
+			image: next.image,
+			tone: next.tone,
+		}));
+	}
+
+	/**
+	 * Stores the picture (the media route decodes, crops and re-encodes it)
+	 * and puts it on the pass. It is the ticket's only once the design is
+	 * saved.
+	 */
+	async function uploadOwn(file: File | undefined) {
+		if (!file) return;
+		setUploadError(null);
+		if (!ACCEPT.split(",").includes(file.type)) {
+			setUploadError("Use a JPG, PNG or WebP image.");
+			return;
+		}
+		if (file.size > UPLOAD_MAX) {
+			setUploadError("Use an image under 4 MB.");
+			return;
+		}
+		setUploading(0);
+		try {
+			const body = new FormData();
+			body.set("kind", "pass");
+			body.set("file", file);
+			const response = await postWithProgress(
+				`/api/events/${eventId}/media`,
+				body,
+				(share) => setUploading(share),
+			);
+			const { path, error } = response.json;
+			if (!response.ok || typeof path !== "string") {
+				setUploadError(
+					typeof error === "string"
+						? error
+						: "That upload did not work. Try again.",
+				);
+				return;
+			}
+			chooseOwn({ image: path, tone: own?.tone ?? "light" });
+		} catch {
+			setUploadError(
+				"You seem to be offline. Try again when you are connected.",
+			);
+		} finally {
+			setUploading(null);
+		}
 	}
 
 	function updateLayer(id: string, patch: (l: PassLayer) => PassLayer) {
@@ -338,10 +430,15 @@ export function DesignEditor({
 							onPointerCancel={onPointerUp}
 						>
 							<g
-								// Our own artwork, its accent from a fixed list: no input reaches it.
+								// Our own artwork, its accent from a fixed list; an own picture
+								// is only an address in our bucket, escaped: no input reaches it.
 								// biome-ignore lint/security/noDangerouslySetInnerHtml: see above
 								dangerouslySetInnerHTML={{
-									__html: artworkMarkup(draft, `${uid}a`),
+									__html: artworkMarkup(
+										draft,
+										`${uid}a`,
+										isOwn ? ownUrl : null,
+									),
 								}}
 							/>
 							{draft.layers.map((layer, i) => (
@@ -392,7 +489,84 @@ export function DesignEditor({
 					<div className={styles.pickers}>
 						<fieldset className={styles.designs}>
 							<legend className={styles.label}>Design</legend>
-							<div className={styles.strip}>
+							<div className={styles.current}>
+								<svg
+									className={styles.currentThumb}
+									viewBox={`0 0 ${PASS_WIDTH} ${PASS_HEIGHT}`}
+									aria-hidden="true"
+									// Our own artwork, or the organizer's picture: only an address in our bucket, escaped.
+									// biome-ignore lint/security/noDangerouslySetInnerHtml: see above
+									dangerouslySetInnerHTML={{
+										__html: artworkMarkup(
+											draft,
+											`${uid}c`,
+											isOwn ? ownUrl : null,
+										),
+									}}
+								/>
+								<span className={styles.currentName}>
+									{isOwn ? "Your own" : passArtwork(draft.base).name}
+								</span>
+								<button
+									type="button"
+									className={`${styles.secondary} ${styles.toggle}`}
+									aria-expanded={designsOpen}
+									aria-controls={`${uid}strip`}
+									onClick={() => setDesignsOpen((o) => !o)}
+								>
+									{designsOpen ? "Hide designs" : "Change design"}
+									<ChevronDownIcon className={styles.chevron} />
+								</button>
+							</div>
+							<div
+								id={`${uid}strip`}
+								className={styles.strip}
+								hidden={!designsOpen}
+							>
+								{own && ownUrl ? (
+									<label className={styles.thumb}>
+										<input
+											type="radio"
+											name={`${uid}design`}
+											className={styles.srOnly}
+											checked={isOwn}
+											onChange={() => chooseOwn(own)}
+										/>
+										<svg
+											viewBox={`0 0 ${PASS_WIDTH} ${PASS_HEIGHT}`}
+											aria-hidden="true"
+											// The organizer's picture: only an address in our bucket, escaped.
+											// biome-ignore lint/security/noDangerouslySetInnerHtml: see above
+											dangerouslySetInnerHTML={{
+												__html: artworkMarkup(
+													{
+														base: OWN_DESIGN_ID,
+														accent: null,
+														tone: own.tone,
+													},
+													`${uid}town`,
+													ownUrl,
+												),
+											}}
+										/>
+										<span className={styles.thumbName}>Your own</span>
+									</label>
+								) : (
+									<button
+										type="button"
+										className={styles.uploadThumb}
+										disabled={uploading !== null}
+										aria-describedby={`${uid}ownhint`}
+										onClick={() => fileRef.current?.click()}
+									>
+										<span className={styles.uploadArea} aria-hidden="true">
+											+
+										</span>
+										<span className={styles.thumbName}>
+											{uploading !== null ? "Uploading…" : "Upload your own"}
+										</span>
+									</button>
+								)}
 								{PASS_ARTWORK.map((a) => (
 									<label key={a.id} className={styles.thumb}>
 										<input
@@ -400,7 +574,7 @@ export function DesignEditor({
 											name={`${uid}design`}
 											className={styles.srOnly}
 											checked={draft.base === a.id}
-											onChange={() => change((d) => ({ ...d, base: a.id }))}
+											onChange={() => chooseDrawn(a.id)}
 										/>
 										<svg
 											viewBox={`0 0 ${PASS_WIDTH} ${PASS_HEIGHT}`}
@@ -418,7 +592,72 @@ export function DesignEditor({
 									</label>
 								))}
 							</div>
+							<input
+								ref={fileRef}
+								type="file"
+								accept={ACCEPT}
+								className={styles.srOnly}
+								tabIndex={-1}
+								aria-hidden="true"
+								onChange={(e) => {
+									const file = e.target.files?.[0];
+									e.target.value = "";
+									void uploadOwn(file);
+								}}
+							/>
+							{own || !designsOpen ? null : (
+								<p className={styles.note} id={`${uid}ownhint`}>
+									Your own artwork: a JPG, PNG or WebP under 4 MB, best at 1440
+									× 560. Other shapes are cropped to fit.
+								</p>
+							)}
+							{uploading !== null && !own ? (
+								<p className={styles.note} role="status">
+									Uploading… {Math.round(uploading * 100)}%
+								</p>
+							) : null}
+							{uploadError && !isOwn ? (
+								<p className={styles.error} role="alert">
+									{uploadError}
+								</p>
+							) : null}
 						</fieldset>
+						{ownImage && draft.tone ? (
+							<fieldset className={styles.ownPanel}>
+								<legend className={styles.label}>Your picture</legend>
+								<p className={styles.note} id={`${uid}ownhint`}>
+									A JPG, PNG or WebP under 4 MB, best at 1440 × 560. Other
+									shapes are cropped to fit.
+								</p>
+								<div className={styles.ownRow}>
+									<button
+										type="button"
+										className={styles.secondary}
+										disabled={uploading !== null}
+										aria-describedby={`${uid}ownhint`}
+										onClick={() => fileRef.current?.click()}
+									>
+										{uploading !== null
+											? `Uploading… ${Math.round(uploading * 100)}%`
+											: "Replace picture"}
+									</button>
+									<Segmented
+										label="Text colour"
+										value={draft.tone}
+										options={[
+											{ value: "light" as const, label: "Dark text" },
+											{ value: "dark" as const, label: "Light text" },
+										]}
+										onChange={(tone) => chooseOwn({ image: ownImage, tone })}
+									/>
+								</div>
+								{uploadError ? (
+									<p className={styles.error} role="alert">
+										{uploadError}
+									</p>
+								) : null}
+							</fieldset>
+						) : null}
 						<fieldset className={styles.accents}>
 							<legend className={styles.label}>Accent</legend>
 							<div className={styles.swatches}>
@@ -432,7 +671,9 @@ export function DesignEditor({
 									/>
 									<span
 										className={styles.dot}
-										style={{ background: passArtwork(draft.base).accent }}
+										style={{
+											background: passArtwork(draft.base, draft.tone).accent,
+										}}
 										aria-hidden="true"
 									/>
 									<span>Design's own</span>
@@ -449,7 +690,9 @@ export function DesignEditor({
 										<span
 											className={styles.dot}
 											// The value this design uses: dark designs take the brighter one.
-											style={{ background: accentColour(draft.base, key) }}
+											style={{
+												background: accentColour(draft.base, key, draft.tone),
+											}}
 											aria-hidden="true"
 										/>
 										<span>{PASS_ACCENT_NAMES[key]}</span>
@@ -466,25 +709,11 @@ export function DesignEditor({
 							<h4 className={styles.cardTitle} id={`${uid}layers`}>
 								Layers
 							</h4>
-							<label className={styles.srOnly} htmlFor={`${uid}add`}>
-								Add text
-							</label>
-							<select
-								id={`${uid}add`}
-								className={styles.add}
-								value=""
-								disabled={draft.layers.length >= PASS_LAYERS_MAX}
-								onChange={(e) => {
-									if (e.target.value) addText(e.target.value);
-								}}
-							>
-								<option value="">
-									{draft.layers.length >= PASS_LAYERS_MAX
-										? `${PASS_LAYERS_MAX} layers at most`
-										: "Add text"}
-								</option>
-								{addOptions}
-							</select>
+							<AddTextMenu
+								full={draft.layers.length >= PASS_LAYERS_MAX}
+								questions={questions}
+								onAdd={addText}
+							/>
 						</div>
 						<ul className={styles.layers}>
 							{draft.layers.map((layer) => (
@@ -548,7 +777,7 @@ export function DesignEditor({
 					type="button"
 					className={styles.linkButton}
 					onClick={() =>
-						change((d) => ({ ...defaultPassDesign(d.base), accent: d.accent }))
+						change((d) => ({ ...d, layers: defaultPassDesign().layers }))
 					}
 				>
 					Reset layout
@@ -760,8 +989,8 @@ function Inspector({
 						label: PASS_COLOUR_NAMES[c],
 						swatch:
 							c === "accent"
-								? accentColour(design.base, design.accent)
-								: passArtwork(design.base)[c],
+								? accentColour(design.base, design.accent, design.tone)
+								: passArtwork(design.base, design.tone)[c],
 					}))}
 					onChange={(colour) => text({ colour })}
 				/>
@@ -866,5 +1095,54 @@ function Segmented<V extends string>({
 				))}
 			</div>
 		</fieldset>
+	);
+}
+
+/**
+ * "Add text": an action, so a button that opens a list of what to add (see
+ * PickMenu), not a select that held no value and looked like a field.
+ */
+function AddTextMenu({
+	full,
+	questions,
+	onAdd,
+}: {
+	full: boolean;
+	questions: readonly { id: string; label: string }[];
+	onAdd: (key: string) => void;
+}) {
+	return (
+		<PickMenu
+			className={`${styles.secondary} ${styles.add}`}
+			disabled={full}
+			chevron={!full}
+			onPick={onAdd}
+			groups={[
+				{
+					label: "Event and guest",
+					options: PASS_FIELDS.map((f) => ({
+						value: `field:${f}`,
+						label: PASS_FIELD_LABELS[f],
+					})),
+				},
+				...(questions.length > 0
+					? [
+							{
+								label: "Form answers",
+								options: questions.map((q) => ({
+									value: `question:${q.id}`,
+									label: q.label,
+								})),
+							},
+						]
+					: []),
+				{
+					label: "Your own words",
+					options: [{ value: "own", label: "Your words" }],
+				},
+			]}
+		>
+			{full ? `${PASS_LAYERS_MAX} layers at most` : "Add text"}
+		</PickMenu>
 	);
 }

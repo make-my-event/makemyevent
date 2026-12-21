@@ -7,10 +7,12 @@ import {
 	type PassDesign,
 	type PassField,
 	passDesign,
+	passImageUrl,
 	readForm,
 } from "@makemyevent/core";
 import type { Tx } from "@makemyevent/db";
 import { whereText } from "@/lib/event-text";
+import { imageUrl } from "@/lib/storage";
 
 /**
  * What a pass prints about its event, in the event's own time zone: the
@@ -50,16 +52,52 @@ export function eventPassValues(event: {
 	};
 }
 
-/** A saved design as the editor and passes use it; the default without one. */
+/** What every query selects of a design row. */
+export const DESIGN_SELECT = {
+	base: true,
+	accent: true,
+	layers: true,
+	imagePath: true,
+	imageTone: true,
+} as const;
+
+/**
+ * A saved design as the editor and passes use it; the default without one.
+ * Takes a row (imagePath, imageTone) or app.ticket_view's JSON (image, tone).
+ */
 export function designOf(
 	row:
-		| { base: string; accent: string | null; layers: unknown }
+		| {
+				base: string;
+				accent: string | null;
+				layers: unknown;
+				imagePath?: string | null;
+				imageTone?: string | null;
+				image?: string | null;
+				tone?: string | null;
+		  }
 		| null
 		| undefined,
 ): PassDesign {
 	if (!row) return defaultPassDesign();
-	const parsed = passDesign.safeParse(row);
+	const parsed = passDesign.safeParse({
+		base: row.base,
+		accent: row.accent,
+		layers: row.layers,
+		image: row.imagePath ?? row.image ?? null,
+		tone: row.imageTone ?? row.tone ?? null,
+	});
 	return parsed.success ? parsed.data : defaultPassDesign();
+}
+
+/** Where the media bucket serves files from, for passImageUrl. */
+export function mediaBase(): string {
+	return imageUrl("");
+}
+
+/** The address of a design's own picture, or null for a drawn design. */
+export function passImage(design: PassDesign): string | null {
+	return passImageUrl(design, mediaBase());
 }
 
 /** The form's questions that have answers worth printing. */

@@ -110,3 +110,26 @@ export async function processInline(input: Buffer): Promise<Buffer> {
 		throw new ImageRejected("That image could not be processed. Try another.");
 	}
 }
+
+/** An organizer's own pass artwork: twice the pass's 720 × 280, for sharp phones and print. */
+export const PASS_ART_SIZE = [1440, 560] as const;
+
+/**
+ * An organizer's own pass artwork, at the pass's shape. One of that shape
+ * is only resized; any other loses an edge, cropped around its most
+ * eye-catching part, never stretched.
+ */
+export async function processPassArt(input: Buffer): Promise<Buffer> {
+	const image = await decode(input);
+	try {
+		return await image
+			.resize(PASS_ART_SIZE[0], PASS_ART_SIZE[1], {
+				fit: "cover",
+				position: "attention",
+			})
+			.webp({ quality: 85 })
+			.toBuffer();
+	} catch {
+		throw new ImageRejected("That image could not be processed. Try another.");
+	}
+}
