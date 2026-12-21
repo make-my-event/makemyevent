@@ -131,17 +131,19 @@
 
 /* The address: a fixed "makemyevent.org/" before what is typed, in one box. */
 .address {
+	/* As the shared field: sunk-fill and field-edge (design-spec.md, Field
+	   edges): outlined in light, a soft filled shape in dark. */
 	display: flex;
 	align-items: stretch;
 	min-height: var(--control);
-	border: 1px solid var(--border-strong);
+	border: 1px solid var(--field-edge);
 	border-radius: var(--radius-compact);
-	background: var(--surface);
+	background: var(--sunk-fill);
 	transition: border-color var(--motion);
 }
 
 .address:hover {
-	border-color: var(--ink);
+	border-color: var(--border-active);
 }
 
 .address:focus-within {
@@ -250,8 +252,8 @@
 
 /* Chosen: an ink border and a tick, not colour alone. */
 .kind:has(:checked) {
-	border-color: var(--ink);
-	box-shadow: inset 0 0 0 1px var(--ink);
+	border-color: var(--border-active);
+	box-shadow: inset 0 0 0 1px var(--border-active);
 }
 
 .kind:has(:focus-visible) {

@@ -35,7 +35,7 @@
 	gap: var(--space-xs) var(--space-s);
 	margin: 0 0 var(--space-m);
 	padding: var(--space-xs) var(--space-s);
-	border: 1px dashed var(--border-strong);
+	border: 1px dashed var(--perforation);
 	border-radius: var(--radius-m);
 	background: var(--tint);
 	font-size: var(--text-small);
@@ -244,7 +244,7 @@
 		position: absolute;
 		top: var(--space-s);
 		bottom: var(--space-s);
-		border-left: 1px dashed var(--border-strong);
+		border-left: 1px dashed var(--perforation);
 		content: "";
 	}
 

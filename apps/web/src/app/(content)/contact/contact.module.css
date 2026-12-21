@@ -54,20 +54,22 @@
 }
 
 .input {
+	/* As the shared field: sunk-fill and field-edge (design-spec.md, Field
+	   edges): outlined in light, a soft filled shape in dark. */
 	height: var(--control);
 	width: 100%;
 	padding: 0 var(--space-s);
 	/* Input size keeps iOS from zooming the page on focus. */
 	font-size: var(--text-input);
 	color: var(--ink);
-	background: transparent;
-	border: 1px solid var(--border-strong);
+	background: var(--sunk-fill);
+	border: 1px solid var(--field-edge);
 	border-radius: var(--radius-s);
 	transition: border-color var(--motion);
 }
 
 .input:hover:not(:disabled) {
-	border-color: var(--ink);
+	border-color: var(--border-active);
 }
 
 .input[aria-invalid="true"] {

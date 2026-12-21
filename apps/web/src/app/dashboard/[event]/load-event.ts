@@ -68,6 +68,15 @@ async function queryEvent(slug: string, user: CurrentUser) {
 			},
 		});
 		if (!event) return null;
+		// Once cancelled, also the places its refund cancelled, whose guests
+		// must still be told (app.cancel_notices_due, as cancel-notices.ts
+		// sends them).
+		if (event.status === "cancelled") {
+			const [left] = await tx.$queryRaw<{ n: number }[]>`
+				SELECT count(*)::int AS n
+				FROM app.cancel_notices_due(${event.id}::uuid, 100000)`;
+			event._count.registrations = left?.n ?? 0;
+		}
 		// Their role, as every policy sees it: the database's one answer, two
 		// steps and private drafts included. A published event is readable by
 		// anyone, so this, not finding it, says they run it.

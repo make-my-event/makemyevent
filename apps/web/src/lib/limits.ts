@@ -118,6 +118,15 @@ export const LIMITS = {
 		says: "Too many webhooks from this network.",
 	},
 	/**
+	 * Resend's bounce and spam webhooks, before their signature is checked:
+	 * as wide as Cashfree's. A refused one is retried by Resend.
+	 */
+	"resend.webhook": {
+		rules: [{ by: "ip", count: 1_200, per: 10 * MINUTE }],
+		withoutRedis: "local",
+		says: "Too many webhooks from this network.",
+	},
+	/**
 	 * QStash's scheduled payment checks, before their signature is checked.
 	 * QStash calls from a handful of addresses: wide enough for every open
 	 * order, narrow enough that forgeries can't keep the server busy.
@@ -135,6 +144,15 @@ export const LIMITS = {
 		rules: [{ by: "ip", count: 30, per: HOUR }],
 		withoutRedis: "local",
 		says: "Too many retention runs from this network.",
+	},
+	/**
+	 * The settlement sweep (app/api/payments/settlements), before QStash's
+	 * signature is checked: a few calls a day, so a handful is plenty.
+	 */
+	"settlements.run": {
+		rules: [{ by: "ip", count: 30, per: HOUR }],
+		withoutRedis: "local",
+		says: "Too many settlement runs from this network.",
 	},
 	"waitlist.offer_email": {
 		rules: [
@@ -391,7 +409,21 @@ export const LIMITS = {
 		withoutRedis: "local",
 		says: "You've asked to withdraw a lot just now. Try again in an hour.",
 	},
+	"refund.request": {
+		rules: [
+			{ by: "user", count: 30, per: HOUR },
+			{ by: "ip", count: 100, per: HOUR },
+		],
+		withoutRedis: "local",
+		says: "You've asked for a lot of refunds just now. Try again in an hour.",
+	},
 	"withdrawal.admin": {
+		rules: [{ by: "user", count: 120, per: HOUR }],
+		withoutRedis: "local",
+		says: "Too many changes just now. Try again shortly.",
+	},
+	// Verifying organizations for the invite email limit (/admin/mail).
+	"mail.admin": {
 		rules: [{ by: "user", count: 120, per: HOUR }],
 		withoutRedis: "local",
 		says: "Too many changes just now. Try again shortly.",

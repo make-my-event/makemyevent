@@ -302,8 +302,7 @@
 	}
 }
 
-/* Filled in surface, as in the frame. The border stays border-strong rather
-   than the frame's perforation: an input needs a 3:1 boundary (WCAG 1.4.11).
+/* As every field: sunk-fill and field-edge (design-spec.md, Field edges).
    16px text below desktop keeps iOS from zooming the page on focus; with a
    real pointer it drops to the frame's 14px. */
 .searchForm {
@@ -311,12 +310,14 @@
 }
 
 .searchInput {
+	/* As the shared field: sunk-fill and field-edge (design-spec.md, Field
+	   edges): outlined in light, a soft filled shape in dark. */
 	width: 100%;
 	height: var(--search-height);
 	padding-inline: 17px calc(15px + 18px + var(--space-xs));
-	border: 1px solid var(--border-strong);
+	border: 1px solid var(--field-edge);
 	border-radius: var(--radius-field);
-	background: var(--surface);
+	background: var(--sunk-fill);
 	color: var(--ink);
 	font-size: var(--text-input);
 	transition: border-color var(--motion);
@@ -333,7 +334,7 @@
 }
 
 .searchInput:hover {
-	border-color: var(--ink);
+	border-color: var(--border-active);
 }
 
 .searchIcon {

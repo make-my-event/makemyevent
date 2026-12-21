@@ -1,0 +1,398 @@
+/* The selection bar: a ticket stub that rises under the guest list once
+   guests are picked (selection-bar.tsx). Compact on purpose: one control
+   tall, only as wide as its actions. */
+
+.srOnly {
+	composes: srOnly from "../../../../components/ui/ui.module.css";
+}
+
+/* Sticks to the bottom of the window while the list scrolls under it, and
+   comes to rest at the list's end. */
+.dock {
+	position: sticky;
+	bottom: var(--space-s);
+	z-index: 3;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--space-xs);
+	margin: var(--space-s) var(--space-s) 0;
+	pointer-events: none;
+}
+
+.dock > * {
+	pointer-events: auto;
+}
+
+.stub {
+	display: inline-flex;
+	align-items: stretch;
+	max-width: 100%;
+	min-height: var(--control);
+	border: 1px solid var(--card-edge);
+	border-radius: var(--radius-m);
+	background: var(--surface);
+	box-shadow: var(--shadow-card);
+	transition:
+		opacity var(--motion),
+		translate var(--motion-move);
+}
+
+@starting-style {
+	.stub {
+		opacity: 0;
+		translate: 0 var(--space-xs);
+	}
+}
+
+/* The stub: the count, and the last passes picked. */
+.tear {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: var(--space-xs);
+	padding-inline: var(--space-xs) var(--space-s);
+	border-radius: calc(var(--radius-m) - 1px) 0 0 calc(var(--radius-m) - 1px);
+	background: var(--stamp-tint);
+}
+
+/* Up to three passes, fanned: the newest drops onto the top. */
+.stack {
+	position: relative;
+	width: calc(var(--space-m) + var(--space-s) + var(--space-2xs));
+	height: calc(var(--space-m) + var(--space-2xs));
+}
+
+.pass {
+	position: absolute;
+	top: 0;
+	left: 0;
+	display: grid;
+	place-items: center;
+	width: var(--space-m);
+	height: calc(var(--space-m) + var(--space-2xs));
+	border: 1px solid var(--pass-line);
+	border-radius: var(--radius-badge);
+	background: var(--pass);
+	color: var(--on-pass);
+	font-size: var(--text-micro);
+	font-weight: 700;
+	line-height: 1;
+	letter-spacing: -0.02em;
+	transition:
+		translate var(--motion-move),
+		rotate var(--motion-move),
+		opacity var(--motion);
+}
+
+.pass[data-depth="0"] {
+	z-index: 3;
+}
+
+.pass[data-depth="1"] {
+	z-index: 2;
+	translate: var(--space-xs) 0;
+	rotate: 6deg;
+}
+
+.pass[data-depth="2"] {
+	z-index: 1;
+	translate: var(--space-s) 0;
+	rotate: 12deg;
+}
+
+@starting-style {
+	.pass[data-depth="0"] {
+		opacity: 0;
+		translate: 0 calc(-1 * var(--space-xs));
+	}
+}
+
+.count {
+	margin: 0;
+	color: var(--stamp);
+	font-size: var(--text-small);
+	font-weight: 500;
+	white-space: nowrap;
+}
+
+/* Each new count slides up into place. */
+.number {
+	display: inline-block;
+	font-variant-numeric: tabular-nums;
+	transition:
+		opacity var(--motion),
+		translate var(--motion-move);
+}
+
+@starting-style {
+	.number {
+		opacity: 0;
+		translate: 0 50%;
+	}
+}
+
+/* Check in done: stamped on the stub, slightly askew, before the bar goes. */
+.stamp {
+	display: inline-block;
+	padding: 0 var(--space-2xs);
+	border: 2px solid var(--stamp);
+	border-radius: var(--radius-badge);
+	font-weight: 700;
+	rotate: -4deg;
+	transition:
+		scale var(--motion-press),
+		opacity var(--motion);
+}
+
+@starting-style {
+	.stamp {
+		opacity: 0;
+		scale: 1.6;
+	}
+}
+
+/* The perforation: a dashed tear line with a notch bitten from each edge,
+   showing the page behind. */
+.perforation {
+	position: relative;
+	flex: none;
+	border-inline-start: 2px dashed var(--perforation);
+}
+
+.perforation::before,
+.perforation::after {
+	position: absolute;
+	left: -7px;
+	width: 12px;
+	height: 12px;
+	border: 1px solid var(--card-edge);
+	border-radius: var(--radius-full);
+	background: var(--paper);
+	content: "";
+}
+
+.perforation::before {
+	top: -7px;
+	border-top-color: transparent;
+}
+
+.perforation::after {
+	bottom: -7px;
+	border-bottom-color: transparent;
+}
+
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 2px;
+	min-width: 0;
+	padding: var(--space-2xs) var(--space-2xs) var(--space-2xs) var(--space-xs);
+}
+
+.action {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2xs);
+	min-height: var(--control-compact);
+	padding-inline: var(--space-xs);
+	border: 0;
+	border-radius: var(--radius-compact);
+	background: transparent;
+	color: var(--ink);
+	font-size: var(--text-small);
+	font-weight: 500;
+	white-space: nowrap;
+	cursor: pointer;
+	transition:
+		background-color var(--motion),
+		scale var(--motion-press);
+}
+
+.action svg {
+	width: 16px;
+	height: 16px;
+	flex: none;
+}
+
+.action:hover:not(:disabled) {
+	background: var(--tint);
+}
+
+.action:active:not(:disabled) {
+	scale: var(--press-scale);
+}
+
+.action:disabled {
+	cursor: progress;
+	opacity: 0.6;
+}
+
+/* Check in: the job at the door, so the one coloured action. */
+.goAction {
+	color: var(--stamp);
+}
+
+.stop {
+	color: var(--alert);
+}
+
+.clear {
+	padding-inline: var(--space-xs);
+	color: var(--muted);
+}
+
+/* Cancel places, asked first: a small card above the bar. */
+.confirm {
+	width: min(340px, 100%);
+	padding: var(--space-s);
+	border: 1px solid var(--card-edge);
+	border-radius: var(--radius-m);
+	background: var(--surface);
+	box-shadow: var(--shadow-card);
+	transition:
+		opacity var(--motion),
+		translate var(--motion-move);
+}
+
+@starting-style {
+	.confirm {
+		opacity: 0;
+		translate: 0 var(--space-2xs);
+	}
+}
+
+/* Check in's arrival time: four choices, the first is now. */
+.choices {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2xs);
+	margin: 0 0 var(--space-xs);
+	padding: 0;
+	border: 0;
+}
+
+.choice {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--control-compact);
+	padding-inline: var(--space-xs);
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-compact);
+	background: transparent;
+	color: var(--ink);
+	font-size: var(--text-caption);
+	cursor: pointer;
+	transition:
+		border-color var(--motion),
+		background-color var(--motion);
+}
+
+.choice:hover {
+	border-color: var(--border-active);
+}
+
+.choice:has(:focus-visible) {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+.choice:has(:checked) {
+	border-color: var(--stamp);
+	background: var(--stamp-tint);
+	color: var(--stamp);
+	font-weight: 500;
+}
+
+.timeField {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2xs);
+	margin-bottom: var(--space-xs);
+}
+
+.timeLabel {
+	font-size: var(--text-caption);
+	font-weight: 500;
+}
+
+.timeInput {
+	composes: input from "../../../../components/ui/ui.module.css";
+}
+
+.confirmBody[data-error] {
+	color: var(--alert);
+}
+
+/* The arrival card's one button: the whole width, as it is the only way on. */
+.go {
+	composes: primary from "../../../../components/ui/ui.module.css";
+	width: 100%;
+}
+
+.confirmTitle {
+	margin: 0 0 var(--space-2xs);
+	font-size: var(--text-body);
+	font-weight: 700;
+}
+
+.confirmBody {
+	margin: 0 0 var(--space-s);
+	color: var(--muted);
+	font-size: var(--text-small);
+}
+
+.check {
+	display: flex;
+	align-items: center;
+	gap: var(--space-xs);
+	margin-bottom: var(--space-s);
+	font-size: var(--text-small);
+}
+
+.check input {
+	accent-color: var(--stamp);
+}
+
+.confirmActions {
+	display: flex;
+	justify-content: flex-end;
+	gap: var(--space-xs);
+}
+
+.keep {
+	composes: secondary from "../../../../components/ui/ui.module.css";
+}
+
+.danger {
+	composes: secondary discard from "../../../../components/ui/ui.module.css";
+}
+
+/* A phone: the stub on its own row, the actions wrapping under it. */
+@media (max-width: 639px) {
+	.stub {
+		flex-wrap: wrap;
+		width: 100%;
+	}
+
+	.tear {
+		flex: 1 0 100%;
+		min-height: var(--control-compact);
+		padding-block: var(--space-2xs);
+		border-radius: calc(var(--radius-m) - 1px) calc(var(--radius-m) - 1px) 0 0;
+	}
+
+	.perforation {
+		display: none;
+	}
+
+	.actions {
+		border-top: 2px dashed var(--perforation);
+		width: 100%;
+	}
+
+	.action {
+		min-height: var(--control);
+	}
+}

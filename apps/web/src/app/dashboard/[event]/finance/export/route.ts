@@ -70,6 +70,9 @@ export async function GET(
 				"Fee paid by",
 				"Your share (INR)",
 				"Status",
+				"Refunded to guest (INR)",
+				"Refund from you (INR)",
+				"Settled at",
 			])}`;
 			let count = 0;
 			let after: Cursor | null = null;
@@ -96,7 +99,18 @@ export async function GET(
 						amount(o.platformFeeMinor),
 						o.feePaidBy === "guest" ? "Guest" : "You",
 						noPlace ? "0.00" : amount(o.organizerShareMinor),
-						noPlace ? `To be refunded (${formatRupees(o.totalMinor)})` : "Paid",
+						noPlace
+							? o.refundedMinor >= o.totalMinor
+								? "Refunded (no place)"
+								: `To be refunded (${formatRupees(o.totalMinor)})`
+							: o.refundedPlaces >= o.quantity
+								? "Refunded"
+								: o.refundedPlaces > 0
+									? `${o.refundedPlaces} of ${o.quantity} refunded`
+									: "Paid",
+						amount(o.refundedMinor),
+						noPlace ? "0.00" : amount(o.refundedOrganizerMinor),
+						o.settledAt ? exactTime(o.settledAt, event.timeZone) : "Processing",
 					]);
 				}
 				count += rows.length;

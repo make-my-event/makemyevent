@@ -32,11 +32,13 @@ INSERT INTO registrations (id, event_id, ticket_type_id, attendee_name,
 INSERT INTO orders (event_id, ticket_type_id, purchaser_name, purchaser_email,
   purchaser_phone, currency, fee_paid_by, price_minor, gateway_fee_minor,
   platform_fee_minor, total_minor, organizer_share_minor, expires_at, status,
-  registration_id, paid_at, cf_payment_id) VALUES
+  registration_id, paid_at, cf_payment_id, settled_at, cf_settlement_id,
+  settled_minor, cashfree_charges_minor) VALUES
   ('bbbbbbbb-0000-4000-8000-000000000091', 'cccccccc-0000-4000-8000-000000000091',
    'Buyer', 'wd-buyer@test.local', '+919999999999', 'INR', 'guest', 50000, 1180,
    820, 52000, 50000, now() - interval '5 days', 'paid',
-   'eeeeeeee-0000-4000-8000-000000000091', now() - interval '5 days', 'wd-check-1');
+   'eeeeeeee-0000-4000-8000-000000000091', now() - interval '5 days', 'wd-check-1',
+   now() - interval '4 days', 'wd-settle-1', 50836, 1164);
 
 CREATE FUNCTION pg_temp.expect(what text, got text, wanted text) RETURNS void
   LANGUAGE plpgsql AS $$

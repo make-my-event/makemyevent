@@ -103,6 +103,22 @@
 	color: var(--ink);
 }
 
+/* The phone strip's sliding fill (below). Wider screens mark the chosen
+   filter by its ink label alone, so there it stays hidden. */
+.tabMarker {
+	/* Physical corner: the marker's place is measured from the left. */
+	position: absolute;
+	top: 0;
+	left: 0;
+	display: none;
+	width: var(--marker-w);
+	height: var(--marker-h);
+	border-radius: var(--radius-full);
+	background: var(--ink);
+	translate: var(--marker-x) var(--marker-y);
+	pointer-events: none;
+}
+
 /* Phones: one row of chips that scrolls sideways, edge to edge, instead of
    a boxed bar folded into rows. Each chip is a full pressable pill; the
    chosen one is filled ink. The far edge fades, so the row reads as one
@@ -155,13 +171,34 @@
 	}
 
 	.tabCurrent {
-		border-color: var(--ink);
+		border-color: var(--border-active);
 		background: var(--ink);
 		color: var(--paper);
 	}
 
 	.tabCurrent .tabCount {
 		background: var(--paper);
+	}
+
+	/* Once measured, the ink fill is one marker sliding to the chosen chip
+	   (components/use-current-marker.ts); the chip turns clear above it.
+	   Until then the chip fills itself, so the first paint is right. */
+	.tabs {
+		position: relative;
+	}
+
+	.tabs[data-marker] .tabMarker {
+		display: block;
+	}
+
+	.tabs[data-marker="live"] .tabMarker {
+		transition:
+			translate var(--motion-move),
+			width var(--motion-move);
+	}
+
+	.tabs[data-marker] .tabCurrent {
+		background: transparent;
 	}
 }
 

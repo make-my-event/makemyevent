@@ -171,7 +171,7 @@
 	align-items: center;
 	gap: var(--space-xs) var(--space-s);
 	padding-top: var(--space-s);
-	border-top: 1px dashed var(--border-strong);
+	border-top: 1px dashed var(--perforation);
 }
 
 .windowHead {
@@ -432,11 +432,14 @@
 
 /* Clear location: full width under the fields, quiet until pointed at. */
 .clearButton {
+	/* Raised, as the shared secondary button: buttons stand up from the card
+	   (design-spec.md, Depth for controls), they are not empty outlines. */
 	min-height: var(--control);
 	padding-inline: var(--space-s);
-	border: 1px solid var(--border-strong);
+	border: 1px solid var(--perforation);
 	border-radius: var(--radius-m);
-	background: var(--surface);
+	background: var(--raise-fill);
+	box-shadow: var(--raise);
 	color: var(--ink);
 	font: inherit;
 	font-size: var(--text-small);
@@ -444,6 +447,11 @@
 	cursor: pointer;
 	touch-action: manipulation;
 	transition: background-color var(--motion);
+}
+
+/* Pressed: pushed in, its shadow and highlight gone. */
+.clearButton:active:not(:disabled) {
+	box-shadow: none;
 }
 
 .clearButton:hover {
@@ -490,6 +498,11 @@
 	border-radius: var(--radius-compact);
 	background: var(--surface);
 	box-shadow: none;
+}
+
+/* MapLibre's own divider between buttons is a fixed light grey. */
+.map :global(.maplibregl-ctrl-group button + button) {
+	border-top-color: var(--perforation);
 }
 
 .map :global(.maplibregl-ctrl-group[hidden]) {

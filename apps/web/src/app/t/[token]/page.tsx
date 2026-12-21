@@ -12,7 +12,7 @@ import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { asVisitor } from "@/lib/db";
 import { whereText } from "@/lib/event-text";
-import { designOf, eventPassValues } from "@/lib/pass";
+import { designOf, eventPassValues, passImage } from "@/lib/pass";
 import { PAGE_PASS_FONTS } from "@/lib/pass-fonts";
 import { masterKey, readView, signPass } from "@/lib/pass-token";
 import { qrModules, qrSvg } from "@/lib/qr";
@@ -38,7 +38,13 @@ type View = {
 	ticketCode: string;
 	status: "confirmed" | "waitlisted" | "cancelled" | string;
 	ticketName: string;
-	design: { base: string; accent: string | null; layers: unknown } | null;
+	design: {
+		base: string;
+		accent: string | null;
+		layers: unknown;
+		image?: string | null;
+		tone?: string | null;
+	} | null;
 	event: {
 		title: string;
 		startsAt: string | null;
@@ -208,8 +214,10 @@ export default async function TicketPage({ params }: Props) {
 		startsAt: view.event.startsAt ? new Date(view.event.startsAt) : null,
 	};
 	const entry = live ? signPass(master, claims) : null;
+	const design = designOf(view.design);
 	const pass = renderPass({
-		design: designOf(view.design),
+		design,
+		image: passImage(design),
 		values: {
 			...eventPassValues(event),
 			ticket_name: view.ticketName,
@@ -242,7 +250,8 @@ export default async function TicketPage({ params }: Props) {
 					<div
 						className={styles.pass}
 						data-retired={live ? undefined : true}
-						// Drawn by renderPass: every word escaped, the artwork ours.
+						// Drawn by renderPass: every word escaped, the artwork ours
+						// (an own picture is only an address in our bucket).
 						// biome-ignore lint/security/noDangerouslySetInnerHtml: see above
 						dangerouslySetInnerHTML={{ __html: pass }}
 					/>

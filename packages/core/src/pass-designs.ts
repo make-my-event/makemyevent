@@ -595,7 +595,39 @@ export const PASS_DESIGN_IDS = PASS_ARTWORK.map((a) => a.id) as [
 
 const BY_ID = new Map<string, PassArtwork>(PASS_ARTWORK.map((a) => [a.id, a]));
 
-export function passArtwork(id: string): PassArtwork {
+/**
+ * The organizer's own picture in place of a drawn design. Nothing reads its
+ * pixels, so the organizer says whether it is light or dark; that picks the
+ * text colours, as on a drawn design of that tone. `draw` gives only a
+ * ground of that tone, shown while the picture loads or if it can't be;
+ * the picture goes over it (pass-design.ts, artworkMarkup).
+ */
+export const OWN_DESIGN_ID = "own";
+
+const OWN_ARTWORK: Record<PassTone, PassArtwork> = {
+	light: {
+		id: OWN_DESIGN_ID,
+		name: "Your own",
+		tone: "light",
+		ground: "#f5f5f4",
+		...LIGHT_TEXT,
+		accent: "#1f7a4d",
+		draw: () => `<rect width="${W}" height="${H}" fill="#f5f5f4"/>`,
+	},
+	dark: {
+		id: OWN_DESIGN_ID,
+		name: "Your own",
+		tone: "dark",
+		ground: "#1c1917",
+		...DARK_TEXT,
+		accent: "#2d9b5e",
+		draw: () => `<rect width="${W}" height="${H}" fill="#1c1917"/>`,
+	},
+};
+
+/** A design's artwork; for the organizer's own, the one of its tone. */
+export function passArtwork(id: string, tone?: PassTone | null): PassArtwork {
+	if (id === OWN_DESIGN_ID) return OWN_ARTWORK[tone ?? "light"];
 	return BY_ID.get(id) ?? PASS_ARTWORK[0];
 }
 
@@ -637,8 +669,12 @@ export const PASS_ACCENT_NAMES: Record<PassAccent, string> = {
 	cyan: "Cyan",
 };
 
-export function accentColour(id: string, accent: PassAccent | null): string {
-	const art = passArtwork(id);
+export function accentColour(
+	id: string,
+	accent: PassAccent | null,
+	tone?: PassTone | null,
+): string {
+	const art = passArtwork(id, tone);
 	if (!accent) return art.accent;
 	return art.tone === "dark"
 		? PASS_ACCENTS_ON_DARK[accent]

@@ -1,4 +1,4 @@
-import { readForm, readGuestQuery } from "@makemyevent/core";
+import { readForm, readGuestQuery, utcToZoned } from "@makemyevent/core";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { asUser } from "@/lib/db";
@@ -152,8 +152,28 @@ export default async function GuestsPage({ params, searchParams }: Props) {
 					columns,
 				)}
 				timeZone={event.timeZone}
+				eventDates={eventDates(event)}
 				now={now}
 			/>
 		</main>
 	);
+}
+
+/**
+ * The event's first and last days on its own clock, as the database counts
+ * them (ending at midnight ends the day before), and the time it starts.
+ */
+function eventDates(event: {
+	startsAt: Date | null;
+	endsAt: Date | null;
+	timeZone: string | null;
+}) {
+	if (!event.startsAt || !event.endsAt) return null;
+	const zone = event.timeZone ?? "UTC";
+	const start = utcToZoned(event.startsAt, zone);
+	return {
+		first: start.date,
+		last: utcToZoned(new Date(event.endsAt.getTime() - 1), zone).date,
+		startTime: start.time,
+	};
 }

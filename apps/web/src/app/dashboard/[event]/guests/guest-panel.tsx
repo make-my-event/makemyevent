@@ -2,6 +2,7 @@
 
 import { guestInitials } from "@makemyevent/core";
 import { useEffect, useId, useState, useTransition } from "react";
+import { IconSwap } from "@/components/icon-swap";
 import {
 	CloseIcon,
 	CopyIcon,
@@ -320,7 +321,11 @@ export function GuestPanel({
 										onClick={() => copy("code", shown.ticketCode)}
 									>
 										{shown.ticketCode}
-										{copied === "code" ? <TickIcon /> : <CopyIcon />}
+										<IconSwap
+											swapped={copied === "code"}
+											from={<CopyIcon />}
+											to={<TickIcon />}
+										/>
 										<span className={styles.srOnly}>
 											{copied === "code" ? "Copied" : "Copy"}
 										</span>
@@ -362,6 +367,12 @@ export function GuestPanel({
 									<dd>{shown.payment}</dd>
 								</div>
 							) : null}
+							{shown.refund ? (
+								<div className={styles.fact}>
+									<dt>Refund</dt>
+									<dd>{shown.refund}</dd>
+								</div>
+							) : null}
 						</dl>
 
 						<div className={styles.checkState} data-in={checkedIn || undefined}>
@@ -376,6 +387,9 @@ export function GuestPanel({
 												{exactTime(new Date(c.at), timeZone)}
 												{c.by ? `, by ${c.by}` : ""}
 												{c.door ? `, at ${c.door}` : ""}
+												{c.addedAt
+													? `. Added later, ${exactTime(new Date(c.addedAt), timeZone)}`
+													: ""}
 												{c.outAt
 													? `. Out since ${exactTime(new Date(c.outAt), timeZone)}`
 													: ""}

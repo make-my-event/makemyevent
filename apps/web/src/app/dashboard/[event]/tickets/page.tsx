@@ -5,9 +5,15 @@ import { asUser } from "@/lib/db";
 import { env } from "@/lib/env";
 import { inviteToken, inviteUrl } from "@/lib/invite-token";
 import { masterKey } from "@/lib/pass-token";
-import { designOf, eventPassValues } from "@/lib/pass";
+import {
+	DESIGN_SELECT,
+	designOf,
+	eventPassValues,
+	mediaBase,
+} from "@/lib/pass";
 import styles from "../event-shell.module.css";
 import { loadManagedEvent } from "../load-event";
+import { inviteMailOf } from "@/lib/invite-mail";
 import type { InviteRow } from "./invites-panel";
 import { type TicketRow, TicketsView } from "./tickets-view";
 
@@ -64,7 +70,7 @@ export default async function TicketsPage({ params }: Props) {
 						availableUntil: true,
 						hideUnavailable: true,
 						days: { select: { eventDay: { select: { day: true } } } },
-						designs: { select: { base: true, accent: true, layers: true } },
+						designs: { select: DESIGN_SELECT },
 					},
 				},
 			},
@@ -202,6 +208,12 @@ export default async function TicketsPage({ params }: Props) {
 		design: designOf(t.designs[0]),
 	}));
 
+	// The weekly invite email limit, for the "Invite by email" form. Only
+	// those who manage the event read it; anyone else sees no line.
+	const inviteMail = await asUser(event.viewer, (tx) =>
+		inviteMailOf(tx, event.id),
+	).catch(() => null);
+
 	return (
 		<main>
 			<h2 className={styles.srOnly}>Tickets</h2>
@@ -226,8 +238,10 @@ export default async function TicketsPage({ params }: Props) {
 						...SAMPLE_GUEST,
 					},
 					designHref: `/dashboard/${encodeURIComponent(event.slug)}/tickets`,
+					mediaBase: mediaBase(),
 				}}
 				tickets={tickets}
+				inviteMail={inviteMail}
 			/>
 		</main>
 	);

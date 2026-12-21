@@ -261,17 +261,25 @@
 }
 
 .bannerButton {
+	/* Raised, as the shared secondary button: buttons stand up from the card
+	   (design-spec.md, Depth for controls), they are not empty outlines. */
 	flex: none;
 	min-height: var(--control-compact);
 	padding: 0 var(--space-s);
-	border: 1px solid var(--border-strong);
+	border: 1px solid var(--perforation);
 	border-radius: var(--radius-compact);
-	background: var(--surface);
+	background: var(--raise-fill);
+	box-shadow: var(--raise);
 	color: var(--ink);
 	font: inherit;
 	font-size: var(--text-small);
 	font-weight: 500;
 	cursor: pointer;
+}
+
+/* Pressed: pushed in, its shadow and highlight gone. */
+.bannerButton:active:not(:disabled) {
+	box-shadow: none;
 }
 
 .bannerClose {
@@ -479,15 +487,16 @@
 	cursor: pointer;
 }
 
-/* A switch from a checkbox: the track, and the thumb as its marker. */
+/* A switch from a checkbox: the track, and the thumb as its marker. Solid,
+   no outline, as the shared switch (ui.module.css). */
 .toggleInput {
 	position: relative;
 	width: calc(var(--control-compact) * 1.25);
 	height: calc(var(--control-compact) * 0.75);
 	margin: 0;
-	border: 1px solid var(--border-strong);
+	border: 0;
 	border-radius: var(--radius-full);
-	background: var(--tint);
+	background: var(--perforation);
 	appearance: none;
 	cursor: pointer;
 }
@@ -496,22 +505,21 @@
 	content: "";
 	position: absolute;
 	top: 50%;
-	left: 2px;
+	left: 3px;
 	width: calc(var(--control-compact) * 0.75 - 6px);
 	height: calc(var(--control-compact) * 0.75 - 6px);
 	border-radius: var(--radius-full);
-	background: var(--border-strong);
+	background: var(--muted);
 	translate: 0 -50%;
 	transition: left var(--motion);
 }
 
 .toggleInput:checked {
-	border-color: var(--stamp);
 	background: var(--stamp);
 }
 
 .toggleInput:checked::after {
-	left: calc(100% - (var(--control-compact) * 0.75 - 6px) - 2px);
+	left: calc(100% - (var(--control-compact) * 0.75 - 6px) - 3px);
 	background: var(--surface);
 }
 
@@ -658,7 +666,7 @@
 }
 
 .filter:has(:checked) {
-	border-color: var(--ink);
+	border-color: var(--border-active);
 	background: var(--ink);
 	color: var(--paper);
 }
@@ -943,9 +951,9 @@ span.gate {
 	white-space: nowrap;
 }
 
+/* A volunteer's door: a button that opens the list (PickMenu). */
 .assignSelect {
-	composes: select from "../../../../components/ui/ui.module.css";
-	width: auto;
+	composes: secondary from "../../../../components/ui/ui.module.css";
 	max-width: 55%;
 }
 

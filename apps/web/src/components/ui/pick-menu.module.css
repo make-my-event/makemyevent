@@ -1,0 +1,123 @@
+/* A button that opens a short list (pick-menu.tsx). The button is the
+   secondary button unless the caller gives its own look; the list is drawn as
+   the workspace switcher's panel. */
+
+.button {
+	composes: secondary from "./ui.module.css";
+}
+
+.trigger {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2xs);
+	min-width: 0;
+}
+
+/* Saving the last pick: still focusable, so it is dimmed rather than disabled. */
+.trigger[aria-busy="true"] {
+	cursor: progress;
+	opacity: 0.6;
+}
+
+.text {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.chevron {
+	flex: none;
+	transition: transform var(--duration) var(--ease-out);
+}
+
+.trigger[aria-expanded="true"] .chevron {
+	transform: rotate(180deg);
+}
+
+.srOnly {
+	composes: srOnly from "./ui.module.css";
+}
+
+/* A popover is fixed and centred by the browser; pick-menu.tsx sets top and
+   left under the button, so the centring is undone here. */
+.panel {
+	position: fixed;
+	inset: auto;
+	margin: 0;
+	width: max-content;
+	max-width: min(280px, calc(100vw - 16px));
+	max-height: min(360px, 60vh);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: var(--space-2xs);
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-m);
+	background: var(--paper);
+	color: var(--ink);
+	box-shadow: var(--shadow-overlay);
+}
+
+.group {
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.groupLabel {
+	margin: 0;
+	padding: var(--space-xs) var(--space-s) var(--space-2xs);
+	color: var(--muted);
+	font-size: var(--text-caption);
+}
+
+.item {
+	display: flex;
+	align-items: center;
+	gap: var(--space-xs);
+	width: 100%;
+	min-height: var(--control);
+	padding-inline: var(--space-s);
+	border: 0;
+	border-radius: var(--radius-s);
+	background: none;
+	color: var(--ink);
+	font: inherit;
+	font-size: var(--text-small);
+	text-align: start;
+	cursor: pointer;
+	touch-action: manipulation;
+}
+
+.item:hover,
+.item:focus-visible {
+	background: var(--tint);
+}
+
+.item:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: -2px;
+}
+
+.itemText {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* The tick, and aria-current, say which one is current. */
+.tick {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	margin-inline-start: auto;
+	color: var(--stamp);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.chevron {
+		transition: none;
+	}
+}

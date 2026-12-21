@@ -145,7 +145,7 @@
 }
 
 .filtersButton[aria-expanded="true"] {
-	border-color: var(--ink);
+	border-color: var(--border-active);
 }
 
 .filtersCount {

@@ -6,11 +6,17 @@ import { revalidatePath } from "next/cache";
 import { asUser } from "@/lib/db";
 import { limited } from "@/lib/rate-limit";
 import { actingUser } from "@/lib/require-user";
+import { removeImages } from "@/lib/storage";
 
 /**
  * Saving a ticket's pass design, as the person signed in, under row-level
  * security: those who manage the event. passDesign checks it whole first;
  * the database holds the outline again (ticket_designs migration).
+ *
+ * An own design's picture was stored by the media route before this runs;
+ * it must be in this event's folder. A picture no ticket uses any more,
+ * once a design is saved over it, is removed last: a failure there leaves
+ * only an unused file behind.
  */
 
 export type DesignResult =
@@ -51,6 +57,8 @@ async function write(
 		base: design.base,
 		accent: design.accent,
 		layers: design.layers as Prisma.InputJsonValue,
+		imagePath: design.image,
+		imageTone: design.tone,
 	};
 	await tx.ticketDesign.upsert({
 		where: { ticketTypeId: ticketId },
@@ -84,9 +92,32 @@ async function prepare(
 			ok: false,
 			message: parsed.error.issues[0]?.message ?? NOT_READ,
 		};
+	if (parsed.data.image && !parsed.data.image.startsWith(`events/${eventId}/`))
+		return { ok: false, message: NOT_READ };
 	const slow = await limited("event.write", { user: user.id });
 	if (slow) return { ok: false, message: slow.message };
 	return { ok: true, design: parsed.data, user };
+}
+
+/** Of the pictures `before` named, those no design of the event uses now. */
+async function unused(
+	tx: Tx,
+	eventId: string,
+	before: (string | null)[],
+): Promise<string[]> {
+	const named = [...new Set(before.filter((p): p is string => !!p))];
+	if (named.length === 0) return [];
+	const still = await tx.ticketDesign.findMany({
+		where: { eventId, imagePath: { in: named } },
+		select: { imagePath: true },
+	});
+	const kept = new Set(still.map((r) => r.imagePath));
+	return named.filter((p) => !kept.has(p));
+}
+
+/** Pictures no design uses any more; a failure only leaves files behind. */
+async function sweep(paths: string[]): Promise<void> {
+	await removeImages(paths).catch(() => {});
 }
 
 /** This ticket's design, saved whole. */
@@ -98,9 +129,15 @@ export async function saveDesign(
 	const ready = await prepare(eventId, ticketId, raw);
 	if (!ready.ok) return ready;
 	try {
-		await asUser(ready.user, (tx) =>
-			write(tx, eventId, ticketId, ready.design),
-		);
+		const gone = await asUser(ready.user, async (tx) => {
+			const before = await tx.ticketDesign.findUnique({
+				where: { ticketTypeId: ticketId },
+				select: { imagePath: true },
+			});
+			await write(tx, eventId, ticketId, ready.design);
+			return unused(tx, eventId, [before?.imagePath ?? null]);
+		});
+		await sweep(gone);
 		refresh();
 		return { ok: true, count: 1 };
 	} catch (error) {
@@ -122,17 +159,30 @@ export async function applyDesignToAll(
 	const ready = await prepare(eventId, ticketId, raw);
 	if (!ready.ok) return ready;
 	try {
-		const count = await asUser(ready.user, async (tx) => {
+		const { count, gone } = await asUser(ready.user, async (tx) => {
 			const tickets = await tx.ticketType.findMany({
 				where: { eventId },
 				select: { id: true },
 			});
-			if (!tickets.some((t) => t.id === ticketId)) return 0;
+			if (!tickets.some((t) => t.id === ticketId))
+				return { count: 0, gone: [] };
+			const before = await tx.ticketDesign.findMany({
+				where: { eventId },
+				select: { imagePath: true },
+			});
 			for (const t of tickets) await write(tx, eventId, t.id, ready.design);
-			return tickets.length;
+			return {
+				count: tickets.length,
+				gone: await unused(
+					tx,
+					eventId,
+					before.map((r) => r.imagePath),
+				),
+			};
 		});
 		if (count === 0)
 			return { ok: false, message: "That ticket was not found." };
+		await sweep(gone);
 		refresh();
 		return { ok: true, count };
 	} catch (error) {

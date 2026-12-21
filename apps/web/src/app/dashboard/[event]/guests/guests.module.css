@@ -406,28 +406,6 @@ a.cardItem:hover .cardGo {
 	cursor: pointer;
 }
 
-.bulkBar {
-	position: sticky;
-	top: calc(var(--header-height) + var(--space-xs));
-	z-index: 2;
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: var(--space-xs) var(--space-s);
-	margin: 0 var(--space-s) var(--space-s);
-	padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-s);
-	border: 1px solid var(--stamp);
-	border-radius: var(--radius-m);
-	background: var(--stamp-tint);
-}
-
-.bulkCount {
-	flex: 1;
-	margin: 0;
-	font-size: var(--text-small);
-	font-weight: 600;
-}
-
 .message {
 	display: flex;
 	align-items: center;
@@ -465,6 +443,15 @@ a.cardItem:hover .cardGo {
 	transition: opacity var(--motion);
 }
 
+/* The list and its empty state fade into each other's place rather than
+   swapping in one frame (the first guest arriving, a filter matching none). */
+@starting-style {
+	.tableWrap,
+	.empty {
+		opacity: 0;
+	}
+}
+
 /* Holding the old rows, dimmed, while the new ones come. */
 .tableWrap[aria-busy="true"] {
 	opacity: 0.6;
@@ -498,6 +485,17 @@ a.cardItem:hover .cardGo {
 
 .row {
 	cursor: pointer;
+	/* Carries a row to its new place (components/use-flip.ts), and fades in
+	   one that is new to the list. */
+	transition:
+		translate var(--motion-move),
+		opacity var(--motion);
+}
+
+@starting-style {
+	.row {
+		opacity: 0;
+	}
 }
 
 .table tbody tr:hover td,
@@ -709,6 +707,7 @@ a.cardItem:hover .cardGo {
 	padding: var(--space-2xl) var(--space-s);
 	border-top: 1px solid var(--perforation);
 	text-align: center;
+	transition: opacity var(--motion);
 }
 
 .emptyTitle {
@@ -1422,7 +1421,9 @@ a.cardItem:hover .cardGo {
 	align-items: center;
 	gap: var(--space-2xs);
 	padding: var(--space-m) var(--space-s);
-	border: 1px dashed var(--border-strong);
+	/* A quiet dashed line at rest, as every dashed line (perforation); it
+	   lights up on hover and while a file is dragged over. */
+	border: 1px dashed var(--perforation);
 	border-radius: var(--radius-m);
 	text-align: center;
 	cursor: pointer;

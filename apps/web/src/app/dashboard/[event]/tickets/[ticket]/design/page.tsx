@@ -2,7 +2,13 @@ import { recordId, SAMPLE_GUEST } from "@makemyevent/core";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { asUser } from "@/lib/db";
-import { designOf, eventPassValues, passQuestions } from "@/lib/pass";
+import {
+	DESIGN_SELECT,
+	designOf,
+	eventPassValues,
+	mediaBase,
+	passQuestions,
+} from "@/lib/pass";
 import shell from "../../../event-shell.module.css";
 import { loadManagedEvent } from "../../../load-event";
 import { DesignEditor } from "./design-editor";
@@ -30,7 +36,7 @@ export default async function TicketDesignPage({ params }: Props) {
 			select: {
 				id: true,
 				name: true,
-				designs: { select: { base: true, accent: true, layers: true } },
+				designs: { select: DESIGN_SELECT },
 			},
 		});
 		if (!ticket) return null;
@@ -63,6 +69,7 @@ export default async function TicketDesignPage({ params }: Props) {
 				ticketCount={data.tickets}
 				backHref={`/dashboard/${encodeURIComponent(event.slug)}/tickets`}
 				saved={designOf(data.ticket.designs[0])}
+				mediaBase={mediaBase()}
 				values={values}
 				questions={data.questions.map((q) => ({ id: q.id, label: q.label }))}
 			/>

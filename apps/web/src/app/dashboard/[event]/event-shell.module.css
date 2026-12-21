@@ -72,6 +72,7 @@
    header, held at the top as the page scrolls, and the cards take the full
    width. */
 .strip {
+	position: relative;
 	display: none;
 }
 
@@ -152,14 +153,78 @@
 
 /* The open section: filled ink, like the chosen status chip on the list. */
 .chip[aria-current="page"] {
-	border-color: var(--ink);
+	border-color: var(--border-active);
 	background: var(--ink);
 	color: var(--paper);
 }
 
+/* Once measured, the ink fill is one marker that slides to the open chip
+   (components/use-current-marker.ts); the chip itself turns clear above it.
+   Until then the chip carries its own fill, so the first paint is right. */
+.chipMarker {
+	/* Physical corner: the marker's place is measured from the left. */
+	position: absolute;
+	top: 0;
+	left: 0;
+	display: none;
+	width: var(--marker-w);
+	height: var(--marker-h);
+	border-radius: var(--radius-full);
+	background: var(--ink);
+	translate: var(--marker-x) var(--marker-y);
+	pointer-events: none;
+}
+
+.strip[data-marker] .chipMarker {
+	display: block;
+}
+
+.strip[data-marker="live"] .chipMarker {
+	transition:
+		translate var(--motion-move),
+		width var(--motion-move);
+}
+
+/* Above the marker, which comes first in the strip. */
+.strip[data-marker] .chip {
+	position: relative;
+}
+
+.strip[data-marker] .chip[aria-current="page"] {
+	background: transparent;
+}
+
 .nav {
+	position: relative;
 	padding-top: var(--space-2xs);
 	border-top: 1px solid var(--perforation);
+}
+
+/* The open section's stamp-tint, as one marker that slides from section to
+   section (components/use-current-marker.ts). Until it is measured the row
+   carries the tint itself. */
+.marker {
+	/* Physical corner: the marker's place is measured from the left. */
+	position: absolute;
+	top: 0;
+	left: 0;
+	display: none;
+	width: var(--marker-w);
+	height: var(--marker-h);
+	border-radius: var(--radius-compact);
+	background: var(--stamp-tint);
+	translate: var(--marker-x) var(--marker-y);
+	pointer-events: none;
+}
+
+.nav[data-marker] .marker {
+	display: block;
+}
+
+.nav[data-marker="live"] .marker {
+	transition:
+		translate var(--motion-move),
+		width var(--motion-move);
 }
 
 .list {
@@ -223,6 +288,11 @@
 
 .item[aria-current="page"] .icon {
 	color: var(--stamp);
+}
+
+/* Hovering the open row shows the marker, not the hover tint over it. */
+.nav[data-marker] .item[aria-current="page"] {
+	background: transparent;
 }
 
 .label {

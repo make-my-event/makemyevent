@@ -39,7 +39,7 @@
 .last {
 	margin: 0;
 	color: var(--muted);
-	font-family: var(--font-mono);
+	font-family: var(--font-body);
 	font-size: var(--text-caption);
 	line-height: 1.3;
 }
@@ -63,7 +63,7 @@
 	flex-wrap: wrap;
 	align-items: baseline;
 	margin: 0;
-	font-family: var(--font-mono);
+	font-family: var(--font-body);
 	font-variant-numeric: tabular-nums;
 	line-height: 1.2;
 }
@@ -144,8 +144,18 @@
 
 .segment {
 	flex: none;
+	inline-size: var(--share);
 	min-inline-size: 4px;
 	border-radius: var(--radius-full);
+	/* Grows from the start as the counts roll, and to its new share when
+	   one changes. */
+	transition: inline-size var(--motion-move);
+}
+
+@starting-style {
+	.segment {
+		inline-size: 0;
+	}
 }
 
 /* The data colours (design-spec.md), biggest ticket first; the rest share
@@ -193,7 +203,7 @@
 }
 
 .legendCount {
-	font-family: var(--font-mono);
+	font-family: var(--font-body);
 	font-variant-numeric: tabular-nums;
 }
 

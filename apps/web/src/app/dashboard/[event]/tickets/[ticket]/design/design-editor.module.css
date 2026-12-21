@@ -199,12 +199,65 @@
 /* The twenty-one designs, a row that scrolls sideways on a narrow screen. */
 .strip {
 	display: grid;
+	margin-top: var(--space-xs);
 	grid-auto-columns: 7.5rem;
 	grid-auto-flow: column;
 	gap: var(--space-xs);
 	overflow-x: auto;
 	padding: var(--space-2xs) var(--space-2xs) var(--space-xs);
 	scroll-snap-type: x proximity;
+}
+
+/* The strip is display: grid, which would beat the hidden attribute. */
+.strip[hidden] {
+	display: none;
+}
+
+/* The design in use, always shown; the strip opens under it. */
+.current {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-s);
+}
+
+.currentThumb {
+	display: block;
+	flex: none;
+	width: 7.5rem;
+	height: auto;
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-s);
+}
+
+.currentName {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	color: var(--ink);
+	font-weight: 500;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2xs);
+}
+
+.chevron {
+	transition: transform var(--duration) var(--ease-out);
+}
+
+.toggle[aria-expanded="true"] .chevron {
+	transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.chevron {
+		transition: none;
+	}
 }
 
 /* Positioned, so each hidden radio stays inside its own choice: one
@@ -256,6 +309,78 @@
 .thumb:has(:checked) .thumbName {
 	color: var(--ink);
 	font-weight: 500;
+}
+
+/* Before the organizer has a picture: the first choice uploads one. Same
+   size and place as a design, drawn as an empty, dashed pass. */
+.uploadThumb {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2xs);
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+	scroll-snap-align: start;
+}
+
+.uploadThumb:disabled {
+	cursor: progress;
+}
+
+.uploadArea {
+	display: grid;
+	place-items: center;
+	aspect-ratio: 720 / 280;
+	/* Quiet at rest, as every dashed line; border-active on hover. */
+	border: 1px dashed var(--perforation);
+	border-radius: var(--radius-s);
+	color: var(--muted);
+	font-size: var(--text-h3);
+	line-height: 1;
+	transition: border-color var(--duration) var(--ease-out);
+}
+
+.uploadThumb:hover:not(:disabled) .uploadArea {
+	border-color: var(--border-active);
+	color: var(--ink);
+}
+
+.uploadThumb:focus-visible {
+	outline: none;
+}
+
+.uploadThumb:focus-visible .uploadArea {
+	outline: 2px solid var(--stamp);
+	outline-offset: 4px;
+}
+
+/* The own design's picture and the text colour on it. */
+.ownPanel {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-xs);
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.ownRow {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: var(--space-s);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.uploadArea {
+		transition: none;
+	}
 }
 
 .swatches {
@@ -340,9 +465,8 @@
 	overflow-wrap: anywhere;
 }
 
+/* "Add text": the secondary button at the card head's size (PickMenu). */
 .add {
-	composes: select from "../../../../../../components/ui/ui.module.css";
-	width: auto;
 	min-height: var(--control-compact);
 	font-size: var(--text-small);
 }

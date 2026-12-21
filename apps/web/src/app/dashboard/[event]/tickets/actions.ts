@@ -13,6 +13,7 @@ import { publicPageChanged } from "@/lib/public-event";
 import { asUser } from "@/lib/db";
 import { limited } from "@/lib/rate-limit";
 import { actingUser } from "@/lib/require-user";
+import { removeImages } from "@/lib/storage";
 import { runWaitlist } from "@/lib/waitlist";
 
 /**
@@ -293,13 +294,31 @@ export async function deleteTicket(
 				return refused(
 					"Guests hold this ticket, so it can't be deleted. Close its sales instead.",
 				);
+			const design = await tx.ticketDesign.findUnique({
+				where: { ticketTypeId: ticketId },
+				select: { imagePath: true },
+			});
 			const { count } = await tx.ticketType.deleteMany({
 				where: { id: ticketId, eventId },
 			});
-			return count === 0 ? refused() : ({ ok: true, id: ticketId } as const);
+			if (count === 0) return refused();
+			// Its own pass artwork, unless another ticket's design uses it too.
+			const image = design?.imagePath ?? null;
+			const shared =
+				image &&
+				(await tx.ticketDesign.count({ where: { eventId, imagePath: image } }));
+			return {
+				ok: true,
+				id: ticketId,
+				unused: image && !shared ? image : null,
+			} as const;
 		});
-		if (outcome.ok) refresh(eventId);
-		return outcome;
+		if (!outcome.ok) return outcome;
+		// Last, and only a file: a failure leaves it unused, nothing broken.
+		if ("unused" in outcome && outcome.unused)
+			await removeImages([outcome.unused]).catch(() => {});
+		refresh(eventId);
+		return { ok: true, id: outcome.id };
 	} catch (error) {
 		const result = failure(error);
 		if (result) return result;

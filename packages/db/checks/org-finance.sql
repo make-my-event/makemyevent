@@ -55,11 +55,13 @@ BEGIN
   INSERT INTO orders (event_id, ticket_type_id, purchaser_name, purchaser_email,
     purchaser_phone, currency, fee_paid_by, price_minor, gateway_fee_minor,
     platform_fee_minor, total_minor, organizer_share_minor, expires_at, status,
-    registration_id, paid_at, cf_payment_id)
+    registration_id, paid_at, cf_payment_id, settled_at, cf_settlement_id,
+    settled_minor, cashfree_charges_minor)
   VALUES (ev::uuid, ticket::uuid, 'Buyer', format('of-buyer-%s@test.local', n),
     '+919999999999', 'INR', 'guest', price, 0, 0, price, price,
     now() - interval '6 days', 'paid', reg, now() - interval '6 days',
-    format('of-check-%s', n));
+    format('of-check-%s', n), now() - interval '5 days',
+    format('of-settle-%s', n), price, 0);
 END
 $$;
 SELECT pg_temp.sale('bbbbbbbb-0000-4000-8000-0000000000a1', 'cccccccc-0000-4000-8000-0000000000a1', 50000, 1);

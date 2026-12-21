@@ -19,6 +19,7 @@ import {
 	useState,
 	useTransition,
 } from "react";
+import { useFlip } from "@/components/use-flip";
 import {
 	CloseIcon,
 	ColumnsIcon,
@@ -33,7 +34,6 @@ import {
 import glance from "../overview/glance.module.css";
 import type { Tone } from "../overview/glance-data";
 import { exactTime, timeAgo } from "../overview/time-ago";
-import { checkInMany } from "./actions";
 import { ImportPanel } from "./import-panel";
 import { sendPasses } from "./passes";
 import { GuestCards } from "./guest-cards";
@@ -42,7 +42,7 @@ import { GuestPanel } from "./guest-panel";
 import { columnsCookie } from "./columns-cookie";
 import type { GuestColumn, GuestRow } from "./guests-data";
 import styles from "./guests.module.css";
-import { knownDoor } from "../scan-qr/door-memory";
+import { SelectionBar } from "./selection-bar";
 
 export type TicketOption = {
 	id: string;
@@ -80,7 +80,8 @@ function useColumns(eventId: string, initial: string[]) {
 /**
  * The Guests list: search, filters and the page live in the address;
  * columns for form questions are this browser's choice. Each guest opens in
- * a panel. Select turns on checkboxes to check many in at once.
+ * a panel. Select turns on checkboxes, and a selection bar acts on all
+ * the guests picked at once.
  */
 export function GuestsList({
 	eventId,
@@ -99,6 +100,7 @@ export function GuestsList({
 	columns,
 	initialColumns,
 	timeZone,
+	eventDates,
 	now,
 }: {
 	eventId: string;
@@ -125,13 +127,14 @@ export function GuestsList({
 	/** The columns this browser chose, from its cookie. */
 	initialColumns: string[];
 	timeZone: string | null;
+	/** The event's days, for a late check-in (SelectionBar). */
+	eventDates: { first: string; last: string; startTime: string } | null;
 	now: Date;
 }) {
 	const id = useId();
 	const router = useRouter();
 	const pathname = usePathname();
 	const [navigating, startNavigation] = useTransition();
-	const [acting, startAction] = useTransition();
 	const [shownColumns, setShownColumns] = useColumns(eventId, initialColumns);
 	const visibleColumns = columns.filter((c) => shownColumns.includes(c.id));
 	const [panel, setPanel] = useState<"filter" | "columns" | null>(null);
@@ -145,6 +148,11 @@ export function GuestsList({
 		tone: "ok" | "error";
 		text: string;
 	} | null>(null);
+	const rowById = useMemo(
+		() => new Map(rows.map((row) => [row.id, row])),
+		[rows],
+	);
+	const clearSelection = useCallback(() => setSelected(new Set()), []);
 	const ticketById = useMemo(
 		() => new Map(tickets.map((t) => [t.id, t])),
 		[tickets],
@@ -198,23 +206,12 @@ export function GuestsList({
 		});
 	}
 
+	// Rows slide to their new places when a filter or search changes the list.
+	const bodyRef = useRef<HTMLTableSectionElement>(null);
+	useFlip(bodyRef, rows);
+
 	const allOnPage = rows.length > 0 && rows.every((r) => selected.has(r.id));
 	const start = query.after ? null : 1;
-
-	function checkInSelected() {
-		const ids = [...selected];
-		startAction(async () => {
-			const result = await checkInMany(eventId, ids, knownDoor(eventId));
-			if (result.ok) {
-				setMessage({
-					tone: "ok",
-					text: `Checked in ${ids.length} ${ids.length === 1 ? "guest" : "guests"}.`,
-				});
-				setSelected(new Set());
-				router.refresh();
-			} else setMessage({ tone: "error", text: result.message });
-		});
-	}
 
 	return (
 		<>
@@ -467,28 +464,6 @@ export function GuestsList({
 					</div>
 				) : null}
 
-				{selecting && selected.size > 0 ? (
-					<section className={styles.bulkBar} aria-label="Selected guests">
-						<p className={styles.bulkCount}>{selected.size} selected</p>
-						<button
-							type="button"
-							className={styles.primary}
-							disabled={acting}
-							aria-busy={acting || undefined}
-							onClick={checkInSelected}
-						>
-							{acting ? "Checking in…" : `Check in ${selected.size}`}
-						</button>
-						<button
-							type="button"
-							className={styles.secondary}
-							onClick={() => setSelected(new Set())}
-						>
-							Clear
-						</button>
-					</section>
-				) : null}
-
 				<p className={styles.srOnly} role="status">
 					{navigating ? "Loading guests" : (message?.text ?? "")}
 				</p>
@@ -581,12 +556,13 @@ export function GuestsList({
 									) : null}
 								</tr>
 							</thead>
-							<tbody>
+							<tbody ref={bodyRef}>
 								{rows.map((row) => {
 									const ticket = ticketById.get(row.ticketTypeId);
 									return (
 										<tr
 											key={row.id}
+											data-flip={row.id}
 											className={styles.row}
 											data-selected={selected.has(row.id) || undefined}
 											data-open={openId === row.id || undefined}
@@ -727,6 +703,28 @@ export function GuestsList({
 						</table>
 					</div>
 				)}
+
+				{selecting && selected.size > 0 ? (
+					<SelectionBar
+						eventId={eventId}
+						picked={[...selected].flatMap((rowId) => {
+							const row = rowById.get(rowId);
+							return row ? [row] : [];
+						})}
+						canManage={canManage}
+						cancelledView={query.cancelled}
+						timeZone={timeZone}
+						eventDates={eventDates}
+						onClear={clearSelection}
+						onDone={(result, changed) => {
+							setMessage(result);
+							if (changed) {
+								setSelected(new Set());
+								router.refresh();
+							}
+						}}
+					/>
+				) : null}
 
 				{rows.length > 0 ? (
 					<footer className={styles.listFoot}>

@@ -2,18 +2,20 @@
    the shared field's frame, so it lines up with the fields around it. */
 
 .phone {
+	/* As the shared field: sunk-fill and field-edge (design-spec.md, Field
+	   edges): outlined in light, a soft filled shape in dark. */
 	display: flex;
 	align-items: stretch;
 	min-width: 0;
 	min-height: var(--control);
-	border: 1px solid var(--border-strong);
+	border: 1px solid var(--field-edge);
 	border-radius: var(--radius-compact);
-	background: var(--surface);
+	background: var(--sunk-fill);
 	transition: border-color var(--motion);
 }
 
 .phone:hover {
-	border-color: var(--ink);
+	border-color: var(--border-active);
 }
 
 .phone[data-invalid] {

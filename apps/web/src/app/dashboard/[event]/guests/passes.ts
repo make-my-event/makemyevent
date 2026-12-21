@@ -8,9 +8,11 @@ import { whenText } from "@/lib/event-text";
 import { emailPass, PASS_MAIL_EVENT, RESEND_GAP_MS } from "@/lib/pass-mail";
 import { masterKey, signPass } from "@/lib/pass-token";
 import {
+	DESIGN_SELECT,
 	designOf,
 	eventPassValues,
 	passAnswers,
+	passImage,
 	passQuestions,
 } from "@/lib/pass";
 import { PAGE_PASS_FONTS } from "@/lib/pass-fonts";
@@ -65,7 +67,7 @@ export async function getPass(
 				ticketType: {
 					select: {
 						name: true,
-						designs: { select: { base: true, accent: true, layers: true } },
+						designs: { select: DESIGN_SELECT },
 					},
 				},
 				event: {
@@ -104,6 +106,7 @@ export async function getPass(
 		svg: await qrSvg(token),
 		pass: renderPass({
 			design,
+			image: passImage(design),
 			values: {
 				...eventPassValues(guest.event),
 				ticket_name: guest.ticketType.name,

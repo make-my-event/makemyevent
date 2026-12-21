@@ -232,7 +232,7 @@
 .content :global(hr) {
 	margin: var(--space-m) 0;
 	border: 0;
-	border-top: 1px dashed var(--border-strong);
+	border-top: 1px dashed var(--perforation);
 }
 
 .content :global(a) {

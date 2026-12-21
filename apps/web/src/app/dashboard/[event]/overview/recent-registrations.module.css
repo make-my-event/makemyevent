@@ -41,17 +41,26 @@
 	align-items: center;
 	min-height: var(--control-compact);
 	padding-inline: var(--space-xs);
-	border: 1px solid var(--border-strong);
+	border: 1px solid var(--perforation);
 	border-radius: var(--radius-compact);
+	background: var(--raise-fill);
 	color: var(--ink);
+	box-shadow: var(--raise);
 	font-size: var(--text-caption);
 	font-weight: 500;
 	text-decoration: none;
-	transition: background-color var(--motion);
+	transition:
+		border-color var(--motion),
+		box-shadow var(--motion);
 }
 
 .viewAll:hover {
-	background: var(--tint);
+	border-color: var(--border-strong);
+}
+
+/* Pressed: pushed in, its shadow and highlight gone. */
+.viewAll:active {
+	box-shadow: none;
 }
 
 .viewAll:focus-visible {
@@ -78,7 +87,7 @@
 	border-block: 1px dashed var(--perforation);
 	background: var(--paper);
 	color: var(--muted);
-	font-family: var(--font-mono);
+	font-family: var(--font-body);
 	font-size: var(--text-micro);
 	font-weight: 400;
 	letter-spacing: 0.06em;
@@ -135,8 +144,10 @@
 	justify-content: center;
 	width: var(--control-compact);
 	height: var(--control-compact);
-	border: 1px solid var(--border-strong);
+	border: 1px solid var(--perforation);
 	border-radius: var(--radius-full);
+	background: var(--raise-fill);
+	box-shadow: var(--raise);
 	font-size: var(--text-caption);
 	font-weight: 700;
 }
@@ -152,7 +163,7 @@
 .email {
 	overflow: hidden;
 	color: var(--muted);
-	font-family: var(--font-mono);
+	font-family: var(--font-body);
 	font-size: var(--text-caption);
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -180,7 +191,7 @@
 
 .when {
 	color: var(--muted);
-	font-family: var(--font-mono);
+	font-family: var(--font-body);
 	font-size: var(--text-caption);
 	white-space: nowrap;
 }
@@ -191,7 +202,7 @@
 	border-top: 1px dashed var(--perforation);
 	background: var(--paper);
 	color: var(--muted);
-	font-family: var(--font-mono);
+	font-family: var(--font-body);
 	font-size: var(--text-caption);
 	line-height: 1.3;
 }
@@ -230,7 +241,7 @@
 	display: none;
 	overflow: hidden;
 	color: var(--muted);
-	font-family: var(--font-mono);
+	font-family: var(--font-body);
 	font-size: var(--text-caption);
 	line-height: 1.3;
 	text-overflow: ellipsis;

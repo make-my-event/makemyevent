@@ -7,6 +7,7 @@ import {
 	type PassDesign,
 	type PassValues,
 	PER_BOOKING_DEFAULT,
+	passImageUrl,
 	renderPass,
 	SAMPLE_CODE,
 	TEAM_MAX_DEFAULT,
@@ -42,6 +43,7 @@ import {
 	saveTicket,
 	setTicketClosed,
 } from "./actions";
+import type { InviteMail } from "@/lib/invite-mail";
 import { type InviteRow, InvitesPanel } from "./invites-panel";
 import styles from "./tickets.module.css";
 
@@ -111,6 +113,8 @@ export type PassDetails = {
 	values: Omit<PassValues, "ticket_name" | "answers">;
 	/** The Tickets section's address; a ticket's editor is under it. */
 	designHref: string;
+	/** Where the media bucket serves files from: an own design's picture. */
+	mediaBase: string;
 };
 
 const count = new Intl.NumberFormat("en-IN");
@@ -200,6 +204,7 @@ export function TicketsView({
 	payments,
 	pass,
 	tickets,
+	inviteMail,
 }: {
 	eventId: string;
 	eventCapacity: number | null;
@@ -212,6 +217,8 @@ export function TicketsView({
 	payments: Payments;
 	pass: PassDetails;
 	tickets: TicketRow[];
+	/** The weekly invite email limit; null when it couldn't be read. */
+	inviteMail: InviteMail | null;
 }) {
 	const router = useRouter();
 	const [selectedId, setSelectedId] = useState(tickets[0]?.id ?? null);
@@ -491,6 +498,7 @@ export function TicketsView({
 							timeZone={timeZone}
 							pass={pass}
 							payments={payments}
+							inviteMail={inviteMail}
 							onDirty={(dirty) => {
 								dirtyRef.current = dirty;
 								if (!dirty) setNotice(null);
@@ -517,6 +525,7 @@ function TicketEditor({
 	timeZone,
 	pass,
 	payments,
+	inviteMail,
 	onDirty,
 	onDeleted,
 }: {
@@ -528,6 +537,7 @@ function TicketEditor({
 	timeZone: string | null;
 	pass: PassDetails;
 	payments: Payments;
+	inviteMail: InviteMail | null;
 	onDirty: (dirty: boolean) => void;
 	onDeleted: () => void;
 }) {
@@ -782,6 +792,7 @@ function TicketEditor({
 									eventId={eventId}
 									ticketId={ticket.id}
 									invites={ticket.invites}
+									inviteMail={inviteMail}
 								/>
 							) : (
 								<p className={styles.hint}>
@@ -1320,6 +1331,7 @@ function TicketPass({
 		fonts: PAGE_PASS_FONTS,
 		uid,
 		title: `The ${name} pass, with a sample guest and code`,
+		image: passImageUrl(design, pass.mediaBase),
 	});
 	return (
 		<section className={styles.passBlock} aria-label="Ticket design">

@@ -259,6 +259,12 @@ function failure(
 			message: "That ticket code is taken. Choose another.",
 			problems: { code: "Taken. Choose another." },
 		};
+	if (/refund: refunded place/.test(text))
+		return {
+			ok: false,
+			message:
+				"Their place was refunded, so it can't be given back. They can book again.",
+		};
 	if (/payment not recorded/.test(text))
 		return {
 			ok: false,
@@ -790,4 +796,111 @@ export async function offerPlace(
 	// The offer is emailed with any others due.
 	after(() => runWaitlist(eventId));
 	return { ok: true, id: registrationId };
+}
+
+export type BulkPlaceResult =
+	| {
+			ok: true;
+			/** Places changed. */
+			done: number;
+			/** Paid guests left as they are: refunds go through Finance. */
+			paid: number;
+			/** Already as asked, so nothing to do. */
+			already: number;
+			/** Not done, and why, by name. */
+			failed: { name: string; reason: string }[];
+			/** Done, but their email didn't go. */
+			unemailed: number;
+	  }
+	| { ok: false; message: string };
+
+/** The most guests one bulk place change takes: a page of the list. */
+const BULK_PLACES = 50;
+
+/**
+ * Cancels (or gives) places for the selected guests, one by one through
+ * setCancelled, so each is checked, audited and emailed exactly as a single
+ * change is. A paid place is never cancelled in bulk: cancelling keeps the
+ * money, so those guests are left for a refund on Finance, which cancels
+ * their place with it. Giving a place never goes past a ticket's limit in
+ * bulk; the guest panel's "anyway" is for that.
+ */
+async function changePlaces(
+	eventId: string,
+	registrationIds: string[],
+	cancelled: boolean,
+	notice: { email: boolean; message: string },
+): Promise<BulkPlaceResult> {
+	const user = await actingUser();
+	const ids = [...new Set(registrationIds)];
+	if (
+		!recordId.safeParse(eventId).success ||
+		ids.length === 0 ||
+		ids.length > BULK_PLACES ||
+		!ids.every((id) => recordId.safeParse(id).success)
+	)
+		return {
+			ok: false,
+			message: `Choose 1 to ${BULK_PLACES} guests at a time.`,
+		};
+	const guests = await asUser(user, (tx) =>
+		tx.registration.findMany({
+			where: { id: { in: ids }, eventId },
+			select: { id: true, attendeeName: true, status: true, source: true },
+		}),
+	);
+	let done = 0;
+	let paid = 0;
+	let already = 0;
+	let unemailed = 0;
+	const failed: { name: string; reason: string }[] = [];
+	for (const guest of guests) {
+		const want = cancelled ? "cancelled" : "confirmed";
+		if (guest.status === want) {
+			already++;
+			continue;
+		}
+		if (cancelled && guest.source === "paid") {
+			paid++;
+			continue;
+		}
+		const result = await setCancelled(
+			eventId,
+			guest.id,
+			cancelled,
+			false,
+			notice,
+		);
+		if (result.ok) {
+			done++;
+			if (result.emailNote) unemailed++;
+		} else
+			failed.push({
+				name: guest.attendeeName,
+				reason: result.confirm
+					? "no place free on their ticket"
+					: result.message.replace(/\.$/, ""),
+			});
+	}
+	return { ok: true, done, paid, already, failed, unemailed };
+}
+
+/** Cancels the selected guests' places; paid places are left for Finance. */
+export async function cancelPlaces(
+	eventId: string,
+	registrationIds: string[],
+	notice: { email: boolean; message: string },
+): Promise<BulkPlaceResult> {
+	return changePlaces(eventId, registrationIds, true, notice);
+}
+
+/** Gives places to selected guests on the waiting list or cancelled. */
+export async function givePlaces(
+	eventId: string,
+	registrationIds: string[],
+): Promise<BulkPlaceResult> {
+	return changePlaces(eventId, registrationIds, false, {
+		email: false,
+		message: "",
+	});
 }

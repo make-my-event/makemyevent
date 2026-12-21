@@ -9,6 +9,7 @@ import {
 	visibleFields,
 } from "@makemyevent/core";
 import { useId, useMemo, useState } from "react";
+import { TickIcon } from "@/components/icons";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { AlertIcon } from "./kind-icon";
 import styles from "./form-builder.module.css";
@@ -155,6 +156,7 @@ export function PreviewField({
 	answer,
 	otherText,
 	problem,
+	fixed = false,
 	onAnswer,
 	onOther,
 }: {
@@ -162,6 +164,8 @@ export function PreviewField({
 	answer: Answer;
 	otherText: string;
 	problem: string | null;
+	/** It had a problem, now put right: shown as a quiet tick. */
+	fixed?: boolean;
 	onAnswer: (value: Answer) => void;
 	onOther: (text: string) => void;
 }) {
@@ -187,6 +191,13 @@ export function PreviewField({
 		<p className={styles.fieldError} id={`${id}error`}>
 			<AlertIcon />
 			{problem}
+		</p>
+	) : fixed ? (
+		// Decoration: the problem's own line going away is the real signal,
+		// and announcing every fix would crowd a screen reader.
+		<p className={styles.fieldFixed} aria-hidden="true">
+			<TickIcon />
+			Looks good
 		</p>
 	) : null;
 	const describedBy =

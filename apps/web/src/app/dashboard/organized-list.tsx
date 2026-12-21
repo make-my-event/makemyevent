@@ -80,7 +80,11 @@ export function OrganizedList({
 	return (
 		<div className={styles.list}>
 			<div className={styles.filters}>
-				<StatusTabsScroller className={styles.tabs} current={phase ?? "all"}>
+				<StatusTabsScroller
+					className={styles.tabs}
+					markerClassName={styles.tabMarker}
+					current={phase ?? "all"}
+				>
 					{tabs.map((tab) => {
 						const current = tab.value === phase;
 						return (

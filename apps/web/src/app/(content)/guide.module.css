@@ -66,13 +66,21 @@
 }
 
 .secondary {
-	border-color: var(--border-strong);
-	background: transparent;
+	/* Raised, as the shared secondary button: buttons stand up from the card
+	   (design-spec.md, Depth for controls), they are not empty outlines. */
+	border-color: var(--perforation);
+	background: var(--raise-fill);
+	box-shadow: var(--raise);
 	color: var(--ink);
 }
 
+/* Pressed: pushed in, its shadow and highlight gone. */
+.secondary:active:not(:disabled) {
+	box-shadow: none;
+}
+
 .secondary:hover {
-	border-color: var(--ink);
+	border-color: var(--border-active);
 }
 
 /* The one paragraph that answers the page's question. */

@@ -19,8 +19,16 @@ export type OrderSums = {
 	guestPaid: bigint;
 	/** Gateway and platform fees, whoever paid them. */
 	fees: bigint;
-	/** What the organizer is owed. */
+	/** What the organizer was owed when the orders were paid. */
 	share: bigint;
+	/**
+	 * The part of the share left after refunds that Cashfree has paid out to
+	 * us (settled orders): available. The rest is still processing.
+	 */
+	settledShare: bigint;
+	/** Refunds: what went back to guests, and what of it the organizer paid. */
+	refunded?: bigint;
+	refundCost?: bigint;
 };
 
 export type FinanceTotals = {
@@ -29,11 +37,21 @@ export type FinanceTotals = {
 	sales: bigint;
 	/** Fees taken out of the organizer's sales, where they absorb them. */
 	absorbedFees: bigint;
+	/** Back to guests on paid orders, and what of that came from earnings. */
+	refunds: { amount: bigint; cost: bigint };
+	/** Sales less absorbed fees and the refunds' cost. */
 	earnings: bigint;
 	paidOut: bigint;
-	/** Earnings not yet paid out. */
+	/** Earnings not yet paid out: processing plus available. */
 	balance: bigint;
-	/** Orders paid with no place: their count, and what goes back to guests. */
+	/** Earnings Cashfree hasn't paid out to us yet. */
+	processing: bigint;
+	/** Settled earnings not yet paid out: all a withdrawal can take. */
+	available: bigint;
+	/**
+	 * Orders paid with no place not yet wholly refunded: their count, and
+	 * what is still to go back to guests.
+	 */
 	toRefund: { orders: number; amount: bigint };
 };
 
@@ -45,24 +63,44 @@ export function financeTotals(
 ): FinanceTotals {
 	let places = 0;
 	let sales = 0n;
-	let earnings = 0n;
+	let share = 0n;
+	let refunded = 0n;
+	let cost = 0n;
+	let settledShare = 0n;
 	let refund = 0n;
 	for (const g of groups) {
 		if (g.status === "paid_no_place") {
-			refund += g.guestPaid;
+			refund += g.guestPaid - (g.refunded ?? 0n);
 			continue;
 		}
 		places += g.places;
 		sales += g.sales;
-		earnings += g.share;
+		share += g.share;
+		refunded += g.refunded ?? 0n;
+		cost += g.refundCost ?? 0n;
+		settledShare += g.settledShare;
 	}
+	const earnings = share - cost;
+	// A refund of an order Cashfree hasn't settled comes out of processing
+	// first: what is settled never counts for more than all there is.
+	const settled = settledShare < earnings ? settledShare : earnings;
+	// Payouts made before settlements were tracked can exceed what has
+	// settled: processing is never more than what is still owed.
+	const balance = earnings - paidOut;
+	const unsettled = earnings - settled;
+	const processing =
+		balance <= 0n ? 0n : unsettled < balance ? unsettled : balance;
+	const available = balance - processing;
 	return {
 		places,
 		sales,
-		absorbedFees: sales - earnings,
+		absorbedFees: sales - share,
+		refunds: { amount: refunded, cost },
 		earnings,
 		paidOut,
-		balance: earnings - paidOut,
+		balance,
+		processing,
+		available: available > 0n ? available : 0n,
 		toRefund: { orders: noPlaceOrders, amount: refund },
 	};
 }
@@ -98,6 +136,8 @@ export type OrgEventMoney = {
 	status: string;
 	sales: bigint;
 	share: bigint;
+	/** The part of the share Cashfree has paid out to us: available. */
+	settled: bigint;
 	paidOut: bigint;
 	/** The amount of the request waiting, 0 for none. */
 	requested: bigint;
@@ -106,19 +146,27 @@ export type OrgEventMoney = {
 
 /**
  * Where an event's money stands, as its row says it:
- *   ready      open, with a balance and no request waiting
- *   requested  a request is waiting to be sent
- *   waiting    a balance, but withdrawing hasn't opened yet
+ *   ready       open, with money available and no request waiting
+ *   requested   a request is waiting to be sent
+ *   waiting     a balance, but withdrawing hasn't opened yet
+ *   processing  open, but Cashfree hasn't paid the balance out to us yet
  *   held       a balance on a cancelled event, kept while guests are refunded
  *   paid       nothing left: everything earned is paid out
  */
-export type OrgEventState = "ready" | "requested" | "waiting" | "held" | "paid";
+export type OrgEventState =
+	| "ready"
+	| "requested"
+	| "waiting"
+	| "processing"
+	| "held"
+	| "paid";
 
 export function orgEventState(row: OrgEventMoney, now: Date): OrgEventState {
 	if (row.requested > 0n) return "requested";
 	if (row.share - row.paidOut <= 0n) return "paid";
 	if (row.status === "cancelled") return "held";
 	if (!row.opensAt || row.opensAt > now) return "waiting";
+	if (row.settled - row.paidOut <= 0n) return "processing";
 	return "ready";
 }
 
@@ -126,8 +174,9 @@ const STATE_ORDER: Record<OrgEventState, number> = {
 	ready: 0,
 	requested: 1,
 	waiting: 2,
-	held: 3,
-	paid: 4,
+	processing: 3,
+	held: 4,
+	paid: 5,
 };
 
 /**
@@ -157,6 +206,11 @@ export type OrgFinanceTotals = {
 	paidOut: bigint;
 	/** Withdrawable now, with one press, and from how many events. */
 	ready: { amount: bigint; events: number };
+	/**
+	 * Open to withdraw, but Cashfree hasn't paid it out to us yet: it
+	 * becomes ready as it settles.
+	 */
+	processing: bigint;
 	/** Requests waiting to be sent. */
 	requested: bigint;
 	/** Not open yet: how much, and when the next one opens. */
@@ -174,6 +228,7 @@ export function orgFinanceTotals(
 		fees: 0n,
 		paidOut: 0n,
 		ready: { amount: 0n, events: 0 },
+		processing: 0n,
 		requested: 0n,
 		waiting: { amount: 0n, next: null },
 		held: 0n,
@@ -185,8 +240,12 @@ export function orgFinanceTotals(
 		const balance = row.share - row.paidOut;
 		switch (orgEventState(row, now)) {
 			case "ready":
-				totals.ready.amount += balance;
+				totals.ready.amount += row.settled - row.paidOut;
 				totals.ready.events += 1;
+				totals.processing += row.share - row.settled;
+				break;
+			case "processing":
+				totals.processing += balance;
 				break;
 			case "requested":
 				totals.requested += row.requested;

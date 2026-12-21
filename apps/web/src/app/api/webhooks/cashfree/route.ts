@@ -9,10 +9,12 @@ import {
 } from "@/lib/cashfree-webhook";
 import { asPayments } from "@/lib/db";
 import { limited, tooMany } from "@/lib/rate-limit";
+import { checkRefund, sendRefundNotices } from "@/lib/refunds";
 import { settleOrder } from "@/lib/settle-order";
 
 /**
- * Cashfree's payment webhooks (success, failed, user dropped).
+ * Cashfree's payment webhooks (success, failed, user dropped) and refund
+ * webhooks (a refund of ours succeeded or was cancelled).
  *
  * Cashfree's guidance: answer 200 straight after checking the signature,
  * then do the work. So, in order:
@@ -22,7 +24,8 @@ import { settleOrder } from "@/lib/settle-order";
  *   3. it is recorded once in payment_events (a retry is a duplicate);
  *   4. 200 is answered;
  *   5. after the answer, the order is settled from Cashfree's own record
- *      (lib/settle-order.ts), which also emails the pass.
+ *      (lib/settle-order.ts), which also emails the pass; for a refund,
+ *      that refund is read back from Cashfree and settled (lib/refunds.ts).
  *
  * The webhook is a reason to look, not the answer: what was paid comes from
  * Cashfree's API. If step 5 fails, the order page and the scheduled sync
@@ -136,7 +139,24 @@ export async function POST(request: Request) {
 	}
 
 	// Settled after the answer. A retry of the same webhook settles again,
-	// which is harmless: the order is settled once.
+	// which is harmless: an order, or a refund, is settled once.
+	if (read.kind === "refund") {
+		after(async () => {
+			const state = await checkRefund(read.refundId, read.attempt, order).catch(
+				() => "retry",
+			);
+			if (state === "pending" || state === "succeeded")
+				await sendRefundNotices().catch(() => 0);
+			log("info", "cashfree.webhook_handled", {
+				request: id,
+				order,
+				refund: read.refundId,
+				type: read.type,
+				state,
+			});
+		});
+		return answer(200, id);
+	}
 	after(async () => {
 		const state = await settleOrder(order, "webhook").catch(() => "retry");
 		log("info", "cashfree.webhook_handled", {

@@ -75,17 +75,26 @@
 
 /* A quiet compact button, as the Overview's "View all". */
 .headerAction {
+	/* Raised, as the shared secondary button: buttons stand up from the card
+	   (design-spec.md, Depth for controls), they are not empty outlines. */
 	display: inline-flex;
 	align-items: center;
 	min-height: var(--control-compact);
 	padding-inline: var(--space-xs);
-	border: 1px solid var(--border-strong);
+	border: 1px solid var(--perforation);
 	border-radius: var(--radius-compact);
+	background: var(--raise-fill);
+	box-shadow: var(--raise);
 	color: var(--ink);
 	font-size: var(--text-caption);
 	font-weight: 500;
 	text-decoration: none;
 	transition: background-color var(--motion);
+}
+
+/* Pressed: pushed in, its shadow and highlight gone. */
+.headerAction:active:not(:disabled) {
+	box-shadow: none;
 }
 
 .headerAction:hover {
@@ -475,4 +484,128 @@
 	outline: 2px solid var(--stamp);
 	outline-offset: 2px;
 	border-radius: var(--radius-compact);
+}
+
+/* ---- Refunds ------------------------------------------------------------ */
+
+/* Refund / Retry refund, under a transaction's status. */
+.rowAction {
+	/* Raised, as the shared secondary button: buttons stand up from the card
+	   (design-spec.md, Depth for controls), they are not empty outlines. */
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--control-compact);
+	margin-block-start: var(--space-2xs);
+	padding-inline: var(--space-xs);
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-compact);
+	background: var(--raise-fill);
+	box-shadow: var(--raise);
+	color: var(--ink);
+	font: inherit;
+	font-size: var(--text-caption);
+	font-weight: 500;
+	cursor: pointer;
+	transition: background-color var(--motion);
+}
+
+/* Pressed: pushed in, its shadow and highlight gone. */
+.rowAction:active:not(:disabled) {
+	box-shadow: none;
+}
+
+.rowAction:hover:not(:disabled) {
+	background: var(--tint);
+}
+
+.rowAction:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+.rowAction:disabled {
+	cursor: default;
+	opacity: 0.6;
+}
+
+.retryForm {
+	display: grid;
+	justify-items: start;
+	gap: var(--space-2xs);
+}
+
+.refundPlaces {
+	display: grid;
+	gap: var(--space-2xs);
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.refundPlace {
+	display: flex;
+	align-items: center;
+	gap: var(--space-xs);
+	min-height: var(--control);
+	padding-inline: var(--space-s);
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-m);
+	background: var(--surface);
+	cursor: pointer;
+}
+
+.refundPlace:has(input:checked:not(:disabled)) {
+	border-color: var(--stamp);
+	background: var(--stamp-tint);
+}
+
+.refundPlace:has(input:disabled) {
+	cursor: default;
+}
+
+.refundPlace:has(input:focus-visible) {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+.refundPlace input {
+	margin: 0;
+	accent-color: var(--stamp);
+}
+
+.refundPlaceText {
+	min-width: 0;
+	font-size: var(--text-small);
+}
+
+.refundSums {
+	display: grid;
+	gap: var(--space-2xs);
+	margin: 0;
+	padding: var(--space-s);
+	border: 1px dashed var(--perforation);
+	border-radius: var(--radius-m);
+	font-size: var(--text-small);
+}
+
+.refundSums div {
+	display: flex;
+	justify-content: space-between;
+	gap: var(--space-s);
+}
+
+.refundSums dt {
+	color: var(--muted);
+}
+
+.refundSums dd {
+	margin: 0;
+	font-weight: 500;
+}
+
+.refundWarn {
+	margin: 0;
+	color: var(--muted);
+	font-size: var(--text-caption);
 }
