@@ -15,6 +15,7 @@ import {
 	useTransition,
 } from "react";
 import { PlusIcon, SearchIcon, TrashIcon } from "@/components/icons";
+import { PickMenu } from "@/components/ui/pick-menu";
 import dialog from "../../create-event.module.css";
 import { Popup } from "../../popup";
 import {
@@ -278,7 +279,8 @@ function MemberRow({
 	);
 }
 
-/** The row's role menu: a change is saved at once. */
+/** The row's role menu: a change is saved at once, so a PickMenu (a select
+    would save on a stray arrow key). */
 function RoleMenu({
 	memberId,
 	setRole,
@@ -299,14 +301,21 @@ function RoleMenu({
 
 	return (
 		<>
-			<select
+			<PickMenu
 				className={styles.select}
-				aria-label={`Role of ${name}`}
+				srLabel={`Role of ${name}:`}
 				value={value}
-				disabled={pending}
-				aria-busy={pending || undefined}
-				onChange={(event) => {
-					const next = event.target.value as MemberRole;
+				busy={pending}
+				groups={[
+					{
+						options: MEMBER_ROLES.map((option) => ({
+							value: option,
+							label: ROLE_LABELS[option],
+						})),
+					},
+				]}
+				onPick={(picked) => {
+					const next = picked as MemberRole;
 					const before = value;
 					setValue(next);
 					setError(null);
@@ -319,12 +328,8 @@ function RoleMenu({
 					});
 				}}
 			>
-				{MEMBER_ROLES.map((option) => (
-					<option key={option} value={option}>
-						{ROLE_LABELS[option]}
-					</option>
-				))}
-			</select>
+				{ROLE_LABELS[value]}
+			</PickMenu>
 			{error ? (
 				<span className={styles.srOnly} role="alert">
 					{error}
