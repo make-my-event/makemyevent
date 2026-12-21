@@ -185,9 +185,17 @@
 }
 
 .btnSecondary {
-	background: transparent;
+	/* Raised, as the shared secondary button: buttons stand up from the card
+	   (design-spec.md, Depth for controls), they are not empty outlines. */
+	background: var(--raise-fill);
+	box-shadow: var(--raise);
 	color: var(--ink);
-	border-color: var(--border-strong);
+	border-color: var(--perforation);
+}
+
+/* Pressed: pushed in, its shadow and highlight gone. */
+.btnSecondary:active:not(:disabled) {
+	box-shadow: none;
 }
 
 .btnSecondary:hover {

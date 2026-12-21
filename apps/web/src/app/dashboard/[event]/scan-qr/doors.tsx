@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { PickMenu } from "@/components/ui/pick-menu";
 import { useEffect, useId, useState, useTransition } from "react";
 import { CloseIcon, PlusIcon, TrashIcon } from "@/components/icons";
 import { ownClose, useModalDialog } from "@/components/ui/use-modal-dialog";
@@ -287,34 +288,36 @@ export function DoorsPanel({
 							<ul className={styles.doorList}>
 								{setup.volunteers.map((v) => (
 									<li key={v.memberId} className={styles.doorRow}>
-										<label
-											className={styles.assignName}
-											htmlFor={`${id}v${v.memberId}`}
-										>
+										<span className={styles.assignName} aria-hidden="true">
 											{v.name}
-										</label>
-										<select
-											id={`${id}v${v.memberId}`}
+										</span>
+										{/* Saved on pick, so a PickMenu: a select would
+										    save on a stray arrow key. */}
+										<PickMenu
 											className={styles.assignSelect}
+											srLabel={`Door for ${v.name}:`}
 											value={v.doorId ?? ""}
-											disabled={pending}
-											onChange={(e) =>
+											busy={pending}
+											groups={[
+												{
+													options: [
+														{ value: "", label: "Any door" },
+														...doors.list.map((d) => ({
+															value: d.id,
+															label: d.name,
+														})),
+													],
+												},
+											]}
+											onPick={(picked) =>
 												act(() =>
-													assignDoor(
-														eventId,
-														v.memberId,
-														e.target.value || null,
-													),
+													assignDoor(eventId, v.memberId, picked || null),
 												)
 											}
 										>
-											<option value="">Any door</option>
-											{doors.list.map((d) => (
-												<option key={d.id} value={d.id}>
-													{d.name}
-												</option>
-											))}
-										</select>
+											{doors.list.find((d) => d.id === v.doorId)?.name ??
+												"Any door"}
+										</PickMenu>
 									</li>
 								))}
 							</ul>

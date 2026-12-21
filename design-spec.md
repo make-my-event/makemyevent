@@ -71,7 +71,7 @@ All of it is mixed from the colours above, so it follows the theme:
 
 ### Depth for controls
 
-Buttons stand up from the card, fields sink into it, so neither reads as an empty outline. Mixed from the colours above, like the backdrop.
+Buttons stand up from the card; fields are set apart by their fill and a single edge, with no inner shadow (the owner removed it on 2026-12-21: inside an outline it drew a bevelled double line). Mixed from the colours above, like the backdrop.
 
 | Token | Light | Dark | Used for |
 |---|---|---|---|
@@ -79,11 +79,12 @@ Buttons stand up from the card, fields sink into it, so neither reads as an empt
 | `raise-fill` | `surface` | 10% `ink` over `surface` | The face of a secondary button and an avatar |
 | `raise-light` | 90% `surface` over transparent | 16% `ink` over transparent | The highlight on a raised control's top edge |
 | `raise-shade` | 14% `ink` over transparent | 45% black | The small shadow under a raised control |
-| `sunk-fill` | `paper` | `paper` | Inside a text field: darker than the card it sits in |
-| `sunk-shade` | 8% `ink` over transparent | 50% black | The inner shadow along a field's top edge |
+| `sunk-fill` | `paper` | `tint` | Inside a text field. Light: darker than the card. Dark: one step lighter, a soft filled shape with no outline (see `field-edge`) |
+| `field-edge` | `border-strong` | transparent | A text field's resting outline. Dark has none: the owner chose a filled field with no outline (2026-12-21), after comparing it with the 3.3:1 and 2.1:1 outlines on the Event Page |
 
 - **Pressed sinks:** a pressed raised control loses its shadow and highlight, as if pushed in.
-- **Borders stay:** a field keeps its `border-strong` outline (3:1), so it is found by its edge, not its shading alone.
+- **Field edges:** in light a field keeps its `border-strong` outline (3:1), so it is found by its edge. In dark it has none at rest: the `tint` fill, the label above it and the placeholder inside mark it. The edge comes back as `border-active` on hover, as the `stamp` focus ring, and as `alert` on an error.
+- **Known gap:** the dark fill is only 1.14:1 against the card, below the 3:1 that WCAG 1.4.11 asks of a field shown by its fill alone ([W3C, Text input using background color](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)). This is a decision, not an oversight; revisit it if the accessibility review flags it.
 
 - **Dark is quieter.** On a dark screen a bright pattern and bright outlines tire the eyes, so the dark glow, dots and card edges are fainter than the light ones: a texture, not a pattern.
 

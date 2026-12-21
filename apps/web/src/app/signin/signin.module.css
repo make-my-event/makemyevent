@@ -253,14 +253,16 @@
 }
 
 .input {
+	/* As the shared field: sunk-fill and field-edge (design-spec.md, Field
+	   edges): outlined in light, a soft filled shape in dark. */
 	height: var(--control);
 	width: 100%;
 	padding: 0 var(--space-s);
 	/* Input size keeps iOS from zooming the page on focus. */
 	font-size: var(--text-input);
 	color: var(--ink);
-	background: transparent;
-	border: 1px solid var(--border-strong);
+	background: var(--sunk-fill);
+	border: 1px solid var(--field-edge);
 	border-radius: var(--radius-s);
 	transition: border-color var(--motion);
 }
@@ -311,9 +313,17 @@
 }
 
 .btnSecondary {
-	background: transparent;
+	/* Raised, as the shared secondary button: buttons stand up from the card
+	   (design-spec.md, Depth for controls), they are not empty outlines. */
+	background: var(--raise-fill);
+	box-shadow: var(--raise);
 	color: var(--ink);
-	border-color: var(--border-strong);
+	border-color: var(--perforation);
+}
+
+/* Pressed: pushed in, its shadow and highlight gone. */
+.btnSecondary:active:not(:disabled) {
+	box-shadow: none;
 }
 
 .btnSecondary:hover:not(:disabled) {

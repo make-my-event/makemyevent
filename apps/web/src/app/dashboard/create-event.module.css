@@ -121,12 +121,14 @@
 
 /* Input size: 16px on touch keeps iOS from zooming the page on focus. */
 .input {
+	/* As the shared field: sunk-fill and field-edge (design-spec.md, Field
+	   edges): outlined in light, a soft filled shape in dark. */
 	width: 100%;
 	height: var(--field-height);
 	padding-inline: var(--space-s);
-	border: 1px solid var(--border-strong);
+	border: 1px solid var(--field-edge);
 	border-radius: var(--radius-m);
-	background: var(--surface);
+	background: var(--sunk-fill);
 	color: var(--ink);
 	font-size: var(--text-input);
 	transition: border-color var(--motion);
@@ -167,6 +169,8 @@
 }
 
 .pickerButton {
+	/* As the shared field: sunk-fill and field-edge (design-spec.md, Field
+	   edges): outlined in light, a soft filled shape in dark. */
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
@@ -174,9 +178,9 @@
 	width: 100%;
 	min-height: var(--field-height);
 	padding: var(--space-2xs) var(--space-s) var(--space-2xs) var(--space-xs);
-	border: 1px solid var(--border-strong);
+	border: 1px solid var(--field-edge);
 	border-radius: var(--radius-m);
-	background: var(--surface);
+	background: var(--sunk-fill);
 	color: var(--ink);
 	font-size: var(--text-small);
 	text-align: start;

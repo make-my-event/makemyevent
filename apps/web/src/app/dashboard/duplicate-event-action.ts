@@ -1,6 +1,7 @@
 "use server";
 
 import {
+	defaultPassDesign,
 	EVENT_TITLE_MAX,
 	type MemberRole,
 	numberedSlug,
@@ -146,6 +147,7 @@ export async function duplicateEvent(
 		};
 
 	await copyMedia(user, eventId, made.id, source);
+	await copyPassArt(user, eventId, made.id);
 	const unsent = await inviteTeam(user, made.id, made.slug, title);
 
 	revalidatePath("/dashboard", "layout");
@@ -266,6 +268,44 @@ async function copyMedia(
 			select: { id: true },
 		});
 	});
+}
+
+/**
+ * Copies the original's own pass artwork to the names the copy's designs
+ * already give it (events/<copy id>/pass-...). A design whose picture fails
+ * to copy goes back to the default artwork, its layers kept, rather than
+ * pointing at nothing; the host can upload it again.
+ */
+async function copyPassArt(user: CurrentUser, fromId: string, toId: string) {
+	const fromFolder = `events/${fromId}/`;
+	const toFolder = `events/${toId}/`;
+	const rows = await asUser(user, (tx) =>
+		tx.ticketDesign.findMany({
+			where: { eventId: toId, imagePath: { not: null } },
+			select: { imagePath: true },
+		}),
+	);
+	const paths = [
+		...new Set(rows.map((r) => r.imagePath).filter((p): p is string => !!p)),
+	];
+	if (paths.length === 0) return;
+	const results = await Promise.allSettled(
+		paths.map((path) => copyImage(path.replace(toFolder, fromFolder), path)),
+	);
+	const lost = paths.filter((_, i) => results[i]?.status !== "fulfilled");
+	if (lost.length === 0) return;
+	const fallback = defaultPassDesign();
+	await asUser(user, (tx) =>
+		tx.ticketDesign.updateMany({
+			where: { eventId: toId, imagePath: { in: lost } },
+			data: {
+				base: fallback.base,
+				accent: fallback.accent,
+				imagePath: null,
+				imageTone: null,
+			},
+		}),
+	);
 }
 
 /** Emails the copy's team their invitations; who didn't get one, and why. */

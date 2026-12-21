@@ -215,7 +215,8 @@
 	height: calc(var(--control) * 1.5);
 	padding: 0;
 	overflow: hidden;
-	border: 1px solid var(--border-strong);
+	/* The quiet line, as the poster box beside it. */
+	border: 1px solid var(--perforation);
 	border-radius: var(--radius-full);
 	background: var(--surface);
 	/* A ring of surface keeps it apart from a busy poster behind it. */
@@ -256,6 +257,8 @@
 }
 
 .logoRemove {
+	/* Raised, as the shared secondary button: buttons stand up from the card
+	   (design-spec.md, Depth for controls), they are not empty outlines. */
 	position: absolute;
 	inset-block-start: calc(-1 * var(--space-2xs));
 	inset-inline-end: calc(-1 * var(--space-2xs));
@@ -265,11 +268,17 @@
 	width: var(--space-m);
 	height: var(--space-m);
 	padding: 0;
-	border: 1px solid var(--border-strong);
+	border: 1px solid var(--perforation);
 	border-radius: var(--radius-full);
-	background: var(--surface);
+	background: var(--raise-fill);
+	box-shadow: var(--raise);
 	color: var(--ink);
 	cursor: pointer;
+}
+
+/* Pressed: pushed in, its shadow and highlight gone. */
+.logoRemove:active:not(:disabled) {
+	box-shadow: none;
 }
 
 .logoRemove svg {
@@ -292,12 +301,14 @@
 }
 
 .toolButton {
+	/* Raised, as the shared secondary button: buttons stand up from the card
+	   (design-spec.md, Depth for controls), they are not empty outlines. */
 	min-height: var(--control-compact);
 	padding-inline: var(--space-s);
-	border: 1px solid var(--border-strong);
+	border: 1px solid var(--perforation);
 	border-radius: var(--radius-compact);
-	background: var(--surface);
-	box-shadow: var(--shadow-overlay);
+	background: var(--raise-fill);
+	box-shadow: var(--raise), var(--shadow-overlay);
 	color: var(--ink);
 	font: inherit;
 	font-size: var(--text-caption);
@@ -307,6 +318,11 @@
 		background-color var(--motion),
 		border-color var(--motion),
 		color var(--motion);
+}
+
+/* Pressed: pushed in, its shadow and highlight gone. */
+.toolButton:active:not(:disabled) {
+	box-shadow: var(--shadow-overlay);
 }
 
 .toolButton:hover {
@@ -344,11 +360,13 @@
 }
 
 .altInput {
+	/* As the shared field: sunk-fill and field-edge (design-spec.md, Field
+	   edges): outlined in light, a soft filled shape in dark. */
 	width: 100%;
 	padding: var(--space-xs);
-	border: 1px solid var(--border-strong);
+	border: 1px solid var(--field-edge);
 	border-radius: var(--radius-compact);
-	background: var(--surface);
+	background: var(--sunk-fill);
 	color: var(--ink);
 	font: inherit;
 	font-size: var(--text-small);
@@ -548,13 +566,15 @@
 }
 
 .capacity {
+	/* As the shared field: sunk-fill and field-edge (design-spec.md, Field
+	   edges): outlined in light, a soft filled shape in dark. */
 	flex: none;
 	width: calc(var(--control) * 2.75);
 	min-height: var(--control);
 	padding-inline: var(--space-s);
-	border: 1px solid var(--border-strong);
+	border: 1px solid var(--field-edge);
 	border-radius: var(--radius-compact);
-	background: var(--surface);
+	background: var(--sunk-fill);
 	color: var(--ink);
 	font-family: var(--font-mono);
 	font-size: var(--text-body);

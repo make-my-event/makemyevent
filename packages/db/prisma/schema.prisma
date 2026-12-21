@@ -525,10 +525,11 @@ model TicketType {
   @@map("ticket_types")
 }
 
-// How a ticket's pass looks: one of the designs in packages/core, its
-// accent, and the layers on it (the entry code and the text), as the
-// editor saves them, whole. No row is the default design. Read by the team,
-// changed by those who manage the event (ticket_designs migration).
+// How a ticket's pass looks: one of the designs in packages/core or the
+// organizer's own picture, its accent, and the layers on it (the entry code
+// and the text), as the editor saves them, whole. No row is the default
+// design. Read by the team, changed by those who manage the event
+// (ticket_designs migration).
 model TicketDesign {
   ticketTypeId String   @id @map("ticket_type_id") @db.Uuid
   eventId      String   @map("event_id") @db.Uuid
@@ -538,6 +539,11 @@ model TicketDesign {
   accent       String?
   // PassDesign["layers"]: checked by passDesign before every write.
   layers       Json
+  // Own artwork (base "own"): the uploaded picture, in this event's folder
+  // of the media bucket, and whether it is light or dark. Both null for a
+  // drawn design (own_pass_designs migration).
+  imagePath    String?  @map("image_path")
+  imageTone    String?  @map("image_tone")
   // Set by the database on every write, never sent.
   updatedAt    DateTime @default(now()) @map("updated_at") @db.Timestamptz
   updatedById  String?  @map("updated_by_id") @db.Uuid
