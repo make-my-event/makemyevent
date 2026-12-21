@@ -31,7 +31,6 @@
 	border-radius: var(--radius-compact);
 	background: var(--sunk-fill);
 	color: var(--muted);
-	box-shadow: var(--sunk);
 }
 
 .field:focus-within {

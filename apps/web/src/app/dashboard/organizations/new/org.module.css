@@ -131,12 +131,14 @@
 
 /* The address: a fixed "makemyevent.org/" before what is typed, in one box. */
 .address {
+	/* As the shared field: sunk-fill and field-edge (design-spec.md, Field
+	   edges): outlined in light, a soft filled shape in dark. */
 	display: flex;
 	align-items: stretch;
 	min-height: var(--control);
-	border: 1px solid var(--border-strong);
+	border: 1px solid var(--field-edge);
 	border-radius: var(--radius-compact);
-	background: var(--surface);
+	background: var(--sunk-fill);
 	transition: border-color var(--motion);
 }
 

@@ -149,9 +149,17 @@
 }
 
 .btnSecondary {
-	background: transparent;
+	/* Raised, as the shared secondary button: buttons stand up from the card
+	   (design-spec.md, Depth for controls), they are not empty outlines. */
+	background: var(--raise-fill);
+	box-shadow: var(--raise);
 	color: var(--ink);
-	border-color: var(--border-strong);
+	border-color: var(--perforation);
+}
+
+/* Pressed: pushed in, its shadow and highlight gone. */
+.btnSecondary:active:not(:disabled) {
+	box-shadow: none;
 }
 
 .btnSecondary:hover {
@@ -558,14 +566,17 @@
 }
 
 .deckButton {
+	/* Raised, as the shared secondary button: buttons stand up from the card
+	   (design-spec.md, Depth for controls), they are not empty outlines. */
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
 	gap: var(--space-2xs);
 	min-height: var(--control);
 	padding-inline: var(--space-s);
-	background: none;
-	border: 1px solid var(--border-strong);
+	background: var(--raise-fill);
+	box-shadow: var(--raise);
+	border: 1px solid var(--perforation);
 	border-radius: var(--radius-m);
 	font-size: var(--text-small);
 	font-weight: 500;
@@ -575,6 +586,11 @@
 	transition:
 		border-color var(--motion),
 		color var(--motion);
+}
+
+/* Pressed: pushed in, its shadow and highlight gone. */
+.deckButton:active:not(:disabled) {
+	box-shadow: none;
 }
 
 .deckButton:hover:not(:disabled) {

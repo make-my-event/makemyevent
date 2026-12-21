@@ -253,21 +253,22 @@
 /* ---- Switch ---------------------------------------------------------------- */
 
 /* The track says on or off by its fill and the thumb's side, so colour is
-   never the only signal. stamp on, border-strong off (3:1). */
+   never the only signal. Solid, with no outlines (as iOS, Geist and Radix
+   draw it): off is a perforation track with a muted thumb, which carries
+   the 3:1 against the card on its own; on is stamp with a light thumb.
+   Outlined, the off switch read as an empty wireframe on a dark screen. */
 .switch {
 	position: relative;
 	flex: none;
 	width: calc(var(--control-compact) * 1.5);
 	height: calc(var(--control-compact) * 0.875);
 	padding: 0;
-	border: 1px solid var(--border-strong);
+	border: 0;
 	border-radius: var(--radius-full);
-	background: var(--tint);
+	background: var(--perforation);
 	cursor: pointer;
 	touch-action: manipulation;
-	transition:
-		background-color var(--motion),
-		border-color var(--motion);
+	transition: background-color var(--motion);
 }
 
 .switch:focus-visible {
@@ -284,23 +285,23 @@
 	position: absolute;
 	inset-block-start: 50%;
 	inset-inline-start: 3px;
-	width: calc(var(--control-compact) * 0.875 - 8px);
-	height: calc(var(--control-compact) * 0.875 - 8px);
-	border: 1px solid var(--border-strong);
+	width: calc(var(--control-compact) * 0.875 - 6px);
+	height: calc(var(--control-compact) * 0.875 - 6px);
 	border-radius: var(--radius-full);
-	background: var(--surface);
+	background: var(--muted);
 	translate: 0 -50%;
-	transition: inset-inline-start var(--motion);
+	transition:
+		inset-inline-start var(--motion),
+		background-color var(--motion);
 }
 
 .switch[aria-checked="true"] {
-	border-color: var(--stamp);
 	background: var(--stamp);
 }
 
 .switch[aria-checked="true"] .switchThumb {
-	inset-inline-start: calc(100% - (var(--control-compact) * 0.875 - 8px) - 3px);
-	border-color: var(--stamp);
+	inset-inline-start: calc(100% - (var(--control-compact) * 0.875 - 6px) - 3px);
+	background: var(--surface);
 }
 
 /* In the dark theme surface is near-black, which on green reads as "off";
@@ -318,11 +319,10 @@
 	min-width: 0;
 	min-height: var(--control);
 	padding-inline: var(--space-s);
-	border: 1px solid var(--border-strong);
+	border: 1px solid var(--field-edge);
 	border-radius: var(--radius-compact);
 	background: var(--sunk-fill);
 	color: var(--ink);
-	box-shadow: var(--sunk);
 	font: inherit;
 	font-size: var(--text-input);
 	font-variant-numeric: tabular-nums;
