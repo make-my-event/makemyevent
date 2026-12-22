@@ -18,6 +18,7 @@ import {
 	visibleFields,
 } from "./form.ts";
 import { EMAIL } from "./links.ts";
+import { cleanName } from "./person-name.ts";
 import { phoneDigits } from "./phone.ts";
 
 /** Guests per page: a screenful and a half, on one index scan. */
@@ -232,9 +233,6 @@ export function normalizeTicketCode(
 
 // ---- A guest's answers, as stored -----------------------------------------------
 
-/** The most a name can be, as registrations stores it. */
-export const GUEST_NAME_MAX = 120;
-
 export type StoredAnswer = {
 	fieldId: string;
 	value: string | string[] | boolean;
@@ -265,12 +263,16 @@ function asAnswer(value: unknown): Answer {
  *
  * `input` is { answers: { [fieldId]: Answer }, other: { [fieldId]: text } },
  * as sent; anything else in it is ignored.
+ *
+ * `keepName` is the guest's stored name when the team edits them: left as it
+ * is, it passes even if it is from before the name rules (person-name.ts).
  */
 export function readSubmission(
 	fields: readonly FormField[],
 	input: unknown,
 	ticketId: string | null,
 	today: string,
+	keepName: string | null = null,
 ): Submission {
 	const raw = plain(input) ? input : {};
 	const sentAnswers = plain(raw.answers) ? raw.answers : {};
@@ -291,15 +293,14 @@ export function readSubmission(
 	const emailField = fields.find((field) => field.core === "email");
 	const name =
 		nameField && typeof answers[nameField.id] === "string"
-			? (answers[nameField.id] as string).trim()
+			? cleanName(answers[nameField.id] as string)
 			: "";
 	const email =
 		emailField && typeof answers[emailField.id] === "string"
 			? (answers[emailField.id] as string).trim().toLowerCase()
 			: "";
-	if (nameField && name.length > GUEST_NAME_MAX)
-		problems[nameField.id] =
-			`Keep the name under ${GUEST_NAME_MAX} characters.`;
+	if (nameField && keepName !== null && name === cleanName(keepName))
+		delete problems[nameField.id];
 	if (!nameField || !emailField)
 		return {
 			ok: false,

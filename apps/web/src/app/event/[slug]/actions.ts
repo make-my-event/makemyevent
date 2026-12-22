@@ -3,6 +3,7 @@
 import {
 	type FormField,
 	readForm,
+	nameProblem,
 	readSubmission,
 	recordId,
 	utcToZoned,
@@ -295,6 +296,15 @@ export async function register(
 		return {
 			status: "idle",
 			error: refusal("registration: team needed") ?? TRY_AGAIN,
+			at,
+		};
+	// Each member's name by the same rules as the leader's (person-name.ts);
+	// the database still checks the rest.
+	const badMember = team?.members.find((m) => nameProblem(m.name) !== null);
+	if (badMember)
+		return {
+			status: "idle",
+			error: `${nameProblem(badMember.name)} (${badMember.email || "a team member"})`,
 			at,
 		};
 	const quantity = team ? team.members.length + 1 : parsed.quantity;

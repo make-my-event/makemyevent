@@ -15,6 +15,7 @@
  */
 
 import { EMAIL, onHost, webUrl } from "./links.ts";
+import { nameProblem } from "./person-name.ts";
 import { phoneDigits } from "./phone.ts";
 
 // ---- Kinds ---------------------------------------------------------------
@@ -1280,6 +1281,9 @@ export function answerProblem(
 				field.kind === "short_text"
 					? FORM_LIMITS.shortText
 					: FORM_LIMITS.longText;
+			// The guest's name is printed on passes and certificates: its own
+			// rules, 50 characters among them, before the general text limits.
+			if (field.core === "name") return nameProblem(value);
 			const max = Math.min(s.maxLength ?? cap, cap);
 			if (s.minLength && value.length < s.minLength)
 				return `Write at least ${s.minLength} characters.`;

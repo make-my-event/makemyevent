@@ -5,8 +5,9 @@
  * beside its box before anything is sent.
  */
 
+import { nameProblem } from "./person-name.ts";
+
 export const TEAM_NAME_MAX = 60;
-const NAME_MAX = 120;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export type TeamMember = { name: string; email: string };
@@ -33,10 +34,10 @@ export function teamProblems(
 	const seen = new Set([leaderEmail.trim().toLowerCase()]);
 	team.members.forEach((member, i) => {
 		const memberName = member.name.trim();
+		const nameIssue = memberName === "" ? null : nameProblem(memberName);
 		if (memberName === "")
 			problems.set(`member-${i}-name`, "Enter their name.");
-		else if (memberName.length > NAME_MAX)
-			problems.set(`member-${i}-name`, "That name is too long.");
+		else if (nameIssue) problems.set(`member-${i}-name`, nameIssue);
 		const email = member.email.trim().toLowerCase();
 		if (email === "") problems.set(`member-${i}-email`, "Enter their email.");
 		else if (!EMAIL.test(email) || email.length > 254)
