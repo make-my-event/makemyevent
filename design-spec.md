@@ -52,6 +52,15 @@ The designs an organizer picks for a ticket's pass: Classic (the pass colours ab
 - **Text on a pass** is one of three colours its design names: ink, soft (secondary) or the accent. The editor warns below 4.5:1 against the design's ground, or 3:1 for large text (26 px and up).
 - **The entry code** is always dark modules on a light tile, as everywhere else: `ink` on `surface`.
 
+### Certificate colours
+
+A certificate is the organizer's own picture with each guest's details printed on it (`packages/core/src/certificate-design.ts`). The picture is artwork, like the logo files. The colour of the text printed on it is part of that artwork too: any colour the organizer picks, written as `#rrggbb`, so it can match their design. Nothing in the interface samples either.
+
+- **A certificate is the same in both themes.** It is printed and shared, so it never follows the viewer's light or dark mode.
+- **A new text layer** starts in `ink`'s light value, `#1B1A18`.
+- **The verify code** is always dark modules on a light tile: `ink` on `surface`, as the entry code.
+- **Faces** printed on a certificate: Playfair Display (the guest's name, by default), Great Vibes, IBM Plex Serif, IBM Plex Sans (small print, by default) and Bricolage Grotesque. All under the SIL Open Font License. The interface itself keeps the faces in Typography.
+
 ### Dashboard backdrop and cards
 
 Behind every dashboard screen (`/dashboard` and below), the public event page (`/event/{slug}`), the events directory (`/events`) and an organization's page (`/{handle}`): a dot grid with a soft green glow at the top corners, fading out toward the bottom of the window. It fills the space between cards so each card reads as its own block. It is only ever behind the page, never inside a card. The other public pages (home, legal, sign-in) don't use it.
