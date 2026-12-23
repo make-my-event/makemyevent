@@ -396,3 +396,23 @@ export function DownloadIcon({ className }: IconProps) {
 		</Icon>
 	);
 }
+
+/** A rosette with two ribbons: a certificate or award. */
+export function AwardIcon({ className }: IconProps) {
+	return (
+		<Icon className={className}>
+			<circle cx="8" cy="6" r="4.25" />
+			<path d="M5.5 9.5 4.5 14.5l3.5-2 3.5 2-1-5" />
+		</Icon>
+	);
+}
+
+/** A speech bubble: what people said. */
+export function ChatIcon({ className }: IconProps) {
+	return (
+		<Icon className={className}>
+			<path d="M2.5 4A1.5 1.5 0 0 1 4 2.5h8A1.5 1.5 0 0 1 13.5 4v5.5A1.5 1.5 0 0 1 12 11H7l-3 2.5V11A1.5 1.5 0 0 1 2.5 9.5Z" />
+			<path d="M5.5 6h5M5.5 8h3" />
+		</Icon>
+	);
+}

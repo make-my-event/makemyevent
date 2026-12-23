@@ -131,3 +131,75 @@ test("a body signed with our own secret round-trips", () => {
 		{ ok: true },
 	);
 });
+
+test("a certificate email's delivery, bounce and spam report are read by its issue", () => {
+	const ISSUE = "eeeeeeee-0000-4000-8000-000000000001";
+	const tags = { kind: "certificate", issue: ISSUE };
+	assert.deepEqual(readReport(body("email.delivered", { tags })), {
+		kind: "certificate",
+		issueId: ISSUE,
+		state: "delivered",
+	});
+	assert.deepEqual(
+		readReport(
+			body("email.bounced", {
+				tags,
+				bounce: { type: "Permanent", subType: "Suppressed" },
+			}),
+		),
+		{ kind: "certificate", issueId: ISSUE, state: "bounced" },
+	);
+	assert.deepEqual(readReport(body("email.complained", { tags })), {
+		kind: "certificate",
+		issueId: ISSUE,
+		state: "complained",
+	});
+	assert.equal(
+		readReport(body("email.bounced", { tags, bounce: { type: "Transient" } }))
+			.kind,
+		"other",
+	);
+	assert.equal(
+		readReport(
+			body("email.delivered", { tags: { kind: "certificate", issue: "x" } }),
+		).kind,
+		"other",
+	);
+	assert.equal(readReport(body("email.delivered")).kind, "other");
+});
+
+test("a thank-you or sorry email's delivery, bounce and spam report are read by its send", () => {
+	const send = "0f8fad5b-d9cb-469f-a165-70867728950e";
+	const body = (type: string, extra = {}) =>
+		JSON.stringify({
+			type,
+			data: { tags: { kind: "post_event", send }, ...extra },
+		});
+	assert.deepEqual(readReport(body("email.delivered")), {
+		kind: "post_event",
+		sendId: send,
+		state: "delivered",
+	});
+	assert.deepEqual(
+		readReport(body("email.bounced", { bounce: { type: "Permanent" } })),
+		{ kind: "post_event", sendId: send, state: "bounced" },
+	);
+	assert.deepEqual(readReport(body("email.complained")), {
+		kind: "post_event",
+		sendId: send,
+		state: "complained",
+	});
+	assert.equal(
+		readReport(body("email.bounced", { bounce: { type: "Transient" } })).kind,
+		"other",
+	);
+	assert.equal(
+		readReport(
+			JSON.stringify({
+				type: "email.delivered",
+				data: { tags: { kind: "post_event", send: "nope" } },
+			}),
+		).kind,
+		"other",
+	);
+});

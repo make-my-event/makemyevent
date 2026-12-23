@@ -1,0 +1,784 @@
+/* The certificate design editor, as the pass design editor: the
+   certificate on a cutting mat, its layers and settings beside it. Tokens
+   from globals.css, colours from design-spec.md; the organizer's design and
+   the colours printed on it are artwork, never sampled here. */
+
+.srOnly {
+	composes: srOnly from "../../../../../../../components/ui/ui.module.css";
+}
+
+.input {
+	composes: input from "../../../../../../../components/ui/ui.module.css";
+}
+
+.select {
+	composes: select from "../../../../../../../components/ui/ui.module.css";
+}
+
+.secondary {
+	composes: secondary from "../../../../../../../components/ui/ui.module.css";
+}
+
+.page {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-m);
+	/* Room under the editor for the save bar held at the foot. */
+	padding-bottom: calc(var(--control) + 2 * var(--space-s));
+}
+
+.head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: var(--space-s);
+}
+
+.titleBlock {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2xs);
+	min-width: 0;
+}
+
+.back {
+	align-self: flex-start;
+	color: var(--muted);
+	font-size: var(--text-small);
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.back:hover {
+	color: var(--ink);
+}
+
+.title {
+	margin: 0;
+	font-family: var(--font-display);
+	font-size: var(--text-h3);
+	font-weight: 700;
+	line-height: 1.25;
+	overflow-wrap: anywhere;
+}
+
+.columns {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--space-m);
+	align-items: start;
+}
+
+@media (min-width: 1024px) {
+	.columns {
+		grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
+	}
+
+	.side {
+		position: sticky;
+		top: calc(var(--header-height) + var(--space-s));
+	}
+}
+
+.stage,
+.card {
+	border: 1px solid var(--card-edge);
+	border-radius: var(--radius-l);
+	background: var(--surface);
+	box-shadow: var(--shadow-card);
+}
+
+.stage {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-s);
+	min-width: 0;
+	padding: var(--space-s);
+}
+
+.note {
+	grid-column: 1 / -1;
+}
+
+.hint,
+.note {
+	margin: 0;
+	color: var(--muted);
+	font-size: var(--text-caption);
+	line-height: 1.4;
+}
+
+/* The cutting mat: a grid in the perforation colour, so the certificate
+   reads as a thing on a desk, being laid out. */
+.mat {
+	padding: var(--space-l) var(--space-m);
+	border-radius: var(--radius-m);
+	background-color: var(--tint);
+	background-image:
+		linear-gradient(var(--perforation) 1px, transparent 1px),
+		linear-gradient(90deg, var(--perforation) 1px, transparent 1px);
+	background-size: var(--space-m) var(--space-m);
+	background-position: -1px -1px;
+}
+
+.sheet {
+	display: block;
+	width: 100%;
+	height: auto;
+	box-shadow: var(--shadow-overlay);
+	touch-action: none;
+	user-select: none;
+}
+
+/* Where everything placed may go: a dashed line, in the stamp. */
+.safe {
+	fill: none;
+	stroke: var(--stamp);
+	stroke-width: 1.5;
+	stroke-dasharray: 6 6;
+	opacity: 0.8;
+	pointer-events: none;
+}
+
+/* Each layer's hit area: clear until hovered, focused or chosen. */
+.handle {
+	fill: transparent;
+	stroke: transparent;
+	stroke-width: 2;
+	cursor: grab;
+}
+
+.handle:hover {
+	stroke: var(--border-strong);
+	stroke-dasharray: 4 3;
+}
+
+.handle[data-selected] {
+	stroke: var(--stamp);
+	stroke-dasharray: none;
+}
+
+.handle:active {
+	cursor: grabbing;
+}
+
+.handle:focus {
+	outline: none;
+}
+
+.handle:focus-visible {
+	stroke: var(--stamp);
+	stroke-width: 3;
+}
+
+.segmentSet {
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.label {
+	display: block;
+	margin-bottom: var(--space-2xs);
+	padding: 0;
+	font-size: var(--text-small);
+	font-weight: 500;
+}
+
+.segmentOption:has(:focus-visible) {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+/* ---- Beside the certificate ---------------------------------------------------- */
+
+.side {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-s);
+	min-width: 0;
+}
+
+.card {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-s);
+	padding: var(--space-s);
+}
+
+.cardHead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-xs);
+}
+
+.cardTitle {
+	margin: 0;
+	font-family: var(--font-display);
+	font-size: var(--text-card-title);
+	font-weight: 700;
+	line-height: 1.25;
+	overflow-wrap: anywhere;
+}
+
+/* "Add text": the secondary button at the card head's size (PickMenu). */
+.add {
+	min-height: var(--control-compact);
+	font-size: var(--text-small);
+}
+
+.layers {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.layerRow {
+	display: flex;
+	align-items: center;
+	gap: var(--space-xs);
+	border-top: 1px solid var(--perforation);
+}
+
+.layerButton {
+	flex: 1;
+	min-width: 0;
+	min-height: var(--control-compact);
+	padding: var(--space-xs);
+	overflow: hidden;
+	border: 0;
+	border-radius: var(--radius-compact);
+	background: none;
+	color: var(--ink);
+	font: inherit;
+	font-size: var(--text-small);
+	text-align: start;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.layerButton:hover {
+	background: var(--tint);
+}
+
+.layerButton[aria-current="true"] {
+	background: var(--stamp-tint);
+	font-weight: 500;
+}
+
+.locked {
+	padding-inline: var(--space-xs);
+	color: var(--muted);
+	font-size: var(--text-caption);
+	white-space: nowrap;
+}
+
+.remove {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: var(--control-compact);
+	height: var(--control-compact);
+	border: 0;
+	border-radius: var(--radius-compact);
+	background: none;
+	color: var(--muted);
+	cursor: pointer;
+}
+
+.remove:hover {
+	background: color-mix(in srgb, var(--alert) 10%, var(--surface));
+	color: var(--alert);
+}
+
+.remove svg {
+	width: var(--space-s);
+	height: var(--space-s);
+}
+
+.layerButton:focus-visible,
+.remove:focus-visible,
+.back:focus-visible,
+.linkButton:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+.grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: var(--space-s) var(--space-xs);
+}
+
+.wide {
+	grid-column: 1 / -1;
+}
+
+.input.number {
+	font-family: var(--font-mono);
+	font-variant-numeric: tabular-nums;
+	text-align: end;
+}
+
+/* A row of choices on a tint track, the chosen one raised. */
+.segment {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px;
+	padding: 2px;
+	border-radius: var(--radius-segment);
+	background: var(--tint);
+}
+
+.segmentOption {
+	display: inline-flex;
+	flex: 1;
+	align-items: center;
+	justify-content: center;
+	gap: var(--space-2xs);
+	min-height: var(--control-compact);
+	padding-inline: var(--space-xs);
+	border-radius: var(--radius-compact);
+	color: var(--muted);
+	font-size: var(--text-small);
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.segmentOption:has(:checked) {
+	background: var(--surface);
+	color: var(--ink);
+	font-weight: 500;
+	box-shadow: 0 0 0 1px var(--perforation);
+}
+
+.warn,
+.error {
+	grid-column: 1 / -1;
+	margin: 0;
+	color: var(--alert);
+	font-size: var(--text-small);
+	line-height: 1.4;
+}
+
+.foot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-s);
+}
+
+.linkButton {
+	min-height: var(--control-compact);
+	padding: 0 var(--space-xs);
+	border: 0;
+	border-radius: var(--radius-compact);
+	background: none;
+	color: var(--muted);
+	font: inherit;
+	font-size: var(--text-small);
+	text-decoration: underline;
+	text-underline-offset: 2px;
+	cursor: pointer;
+}
+
+.linkButton:hover {
+	color: var(--ink);
+}
+
+.saveBar {
+	margin: 0;
+}
+
+/* ---- Loading ------------------------------------------------------------ */
+
+.bone {
+	composes: bone from "../../../../../../../components/ui/ui.module.css";
+}
+
+.boneStage {
+	aspect-ratio: 1600 / 1131;
+	border-radius: var(--radius-l);
+}
+
+.boneSide {
+	height: calc(var(--control) * 9);
+	border-radius: var(--radius-l);
+}
+
+@media (max-width: 639px) {
+	.stage {
+		padding: var(--space-xs);
+	}
+
+	.mat {
+		padding: var(--space-s) var(--space-xs);
+	}
+}
+
+/* ---- Certificate only ------------------------------------------------- */
+
+/* The sheet and what floats over it share one box, in the sheet's shape. */
+.board {
+	position: relative;
+}
+
+/* The dashed line shows while something is being dragged or resized. */
+.safe[data-hidden] {
+	opacity: 0;
+}
+
+/* Snapping to the middle: a hairline in the stamp, only while it holds. */
+.guide {
+	stroke: var(--stamp);
+	stroke-width: 2;
+	pointer-events: none;
+}
+
+/* The chosen layer's grip: drag to widen (text, pictures) or grow (code). */
+.grip {
+	fill: var(--surface);
+	stroke: var(--stamp);
+	stroke-width: 3;
+	cursor: ew-resize;
+	touch-action: none;
+}
+
+.grip[data-kind="qr"] {
+	cursor: nwse-resize;
+}
+
+/* Duplicate and Remove, just above the chosen layer (below it at the top). */
+.floatBar {
+	position: absolute;
+	z-index: 2;
+	display: flex;
+	gap: 2px;
+	padding: 3px;
+	border: 1px solid var(--card-edge);
+	border-radius: var(--radius-compact);
+	background: var(--surface);
+	box-shadow: var(--shadow-overlay);
+	transform: translateY(calc(-100% - var(--space-xs)));
+}
+
+.floatBar[data-below] {
+	transform: translateY(var(--space-xs));
+}
+
+.floatButton {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2xs);
+	min-height: 28px;
+	padding: 0 var(--space-xs);
+	border: 0;
+	border-radius: var(--radius-s);
+	background: none;
+	color: var(--ink);
+	font: inherit;
+	font-size: var(--text-caption);
+	font-weight: 500;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.floatButton:hover {
+	background: var(--tint);
+}
+
+.floatButton[data-danger]:hover {
+	background: color-mix(in srgb, var(--alert) 10%, var(--surface));
+	color: var(--alert);
+}
+
+.floatButton svg {
+	width: 14px;
+	height: 14px;
+}
+
+.floatButton:focus-visible,
+.undo:focus-visible,
+.dropZone:focus-visible,
+.addCode:focus-visible,
+.colourDot:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+/* "Removed …  Undo": in the stage, under the mat, for a few seconds. */
+.undoLine {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-xs);
+	margin: 0;
+	font-size: var(--text-small);
+}
+
+.undoLine:empty {
+	display: none;
+}
+
+.undo {
+	min-height: var(--control-compact);
+	padding: 0 var(--space-xs);
+	border: 0;
+	border-radius: var(--radius-compact);
+	background: none;
+	color: var(--ink);
+	font: inherit;
+	font-size: var(--text-small);
+	font-weight: 500;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+	cursor: pointer;
+}
+
+.undo:hover {
+	background: var(--tint);
+}
+
+/* Nothing uploaded yet: the mat holds one large target. */
+.dropZone {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: var(--space-xs);
+	width: 100%;
+	aspect-ratio: 1600 / 1131;
+	padding: var(--space-m);
+	border: 1px dashed var(--border-strong);
+	border-radius: var(--radius-m);
+	background: var(--surface);
+	color: var(--muted);
+	font: inherit;
+	text-align: center;
+	cursor: pointer;
+	transition: border-color var(--motion);
+}
+
+.dropZone:hover:not(:disabled),
+.dropZone[data-over] {
+	border-color: var(--border-active);
+}
+
+.dropZone:disabled {
+	cursor: progress;
+}
+
+.dropZone svg {
+	width: var(--space-m);
+	height: var(--space-m);
+}
+
+.dropTitle {
+	color: var(--ink);
+	font-size: var(--text-large);
+	font-weight: 700;
+}
+
+.dropBody {
+	max-width: 46ch;
+	font-size: var(--text-small);
+	line-height: 1.45;
+}
+
+.below {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-s);
+}
+
+.showWith {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-xs) var(--space-s);
+	font-size: var(--text-small);
+}
+
+.showWith .select {
+	width: auto;
+	max-width: 18rem;
+	min-height: var(--control-compact);
+}
+
+.check {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-xs);
+	cursor: pointer;
+}
+
+.check input {
+	width: 16px;
+	height: 16px;
+	margin: 0;
+	accent-color: var(--stamp);
+}
+
+.designRow {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-s);
+}
+
+.designThumb {
+	width: 7.5rem;
+	height: auto;
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-s);
+}
+
+.designName {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-width: 0;
+	font-size: var(--text-small);
+}
+
+.designName span:last-child {
+	color: var(--muted);
+	font-family: var(--font-mono);
+	font-size: var(--text-caption);
+}
+
+.addRow {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2xs);
+}
+
+/* What kind each layer is, in a small tile before its name. */
+.kind {
+	flex: none;
+	display: inline-grid;
+	place-items: center;
+	width: 1.75rem;
+	height: 1.375rem;
+	margin-inline-end: var(--space-xs);
+	border-radius: var(--radius-badge);
+	background: var(--tint);
+	color: var(--muted);
+	font-family: var(--font-mono);
+	font-size: 10px;
+	font-weight: 500;
+	vertical-align: middle;
+}
+
+.layerButton[aria-current="true"] .kind {
+	background: var(--surface);
+}
+
+.addCode {
+	align-self: flex-start;
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2xs);
+	min-height: var(--control-compact);
+	padding: 0 var(--space-xs);
+	border: 0;
+	border-radius: var(--radius-compact);
+	background: none;
+	color: var(--ink);
+	font: inherit;
+	font-size: var(--text-small);
+	font-weight: 500;
+	cursor: pointer;
+}
+
+.addCode:hover {
+	background: var(--tint);
+}
+
+.addCode svg {
+	width: var(--space-s);
+	height: var(--space-s);
+}
+
+.colours {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-xs);
+}
+
+.colourDot {
+	width: 26px;
+	height: 26px;
+	padding: 0;
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-full);
+	cursor: pointer;
+}
+
+.colourDot[aria-pressed="true"] {
+	box-shadow:
+		0 0 0 2px var(--surface),
+		0 0 0 4px var(--stamp);
+}
+
+.picker {
+	width: 36px;
+	height: 30px;
+	padding: 2px;
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-compact);
+	background: var(--surface);
+	cursor: pointer;
+}
+
+.hex {
+	width: 6.5rem;
+	min-height: 30px;
+	font-family: var(--font-mono);
+	font-size: var(--text-small);
+}
+
+.fit {
+	grid-column: 1 / -1;
+	margin: 0;
+	color: var(--muted);
+	font-size: var(--text-caption);
+	line-height: 1.4;
+}
+
+.fit[data-over] {
+	color: var(--alert);
+}
+
+.status {
+	margin: 0;
+	color: var(--muted);
+	font-size: var(--text-small);
+}
+
+/* No design yet: nothing beside it, so the upload takes the whole width. */
+.columns[data-single] {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.columns[data-single] .dropZone {
+	aspect-ratio: auto;
+	min-height: 22rem;
+}
+
+/* "Layers" keeps its word whole; the add buttons wrap under it if narrow. */
+.cardHead {
+	flex-wrap: wrap;
+}
+
+.cardHead > .cardTitle {
+	flex: none;
+	overflow-wrap: normal;
+}

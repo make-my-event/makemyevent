@@ -81,6 +81,9 @@ export type PublicEvent = {
 	posterAlt: string | null;
 	logoPath: string | null;
 	links: { kind: LinkKind; url: string }[];
+	/** Post Event → Photos and recap; the page shows them once it ends. */
+	recapVideoUrl: string | null;
+	recapAlbumUrl: string | null;
 	tickets: PublicTicket[];
 	hosts: PublicHost[];
 	/** The hosting organization's page address, when an organization hosts it. */
@@ -130,6 +133,8 @@ async function read(
 			posterAlt: true,
 			logoPath: true,
 			ticketsFirst: true,
+			recapVideoUrl: true,
+			recapAlbumUrl: true,
 			organization: { select: { handle: true } },
 		},
 	});
@@ -204,6 +209,8 @@ async function read(
 		capacity: event.capacity === null ? null : Number(event.capacity),
 		currency: event.currency,
 		posterPath: event.posterPath,
+		recapVideoUrl: event.recapVideoUrl,
+		recapAlbumUrl: event.recapAlbumUrl,
 		posterAlt: event.posterAlt,
 		logoPath: event.logoPath,
 		links: links.flatMap((link) =>

@@ -1,0 +1,179 @@
+/* Post Event's overview: a card for each thing after an event. Tokens from
+   globals.css, colours from design-spec.md. */
+
+.soonTag {
+	composes: soonTag from "../../../../components/ui/ui.module.css";
+}
+
+.cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+	gap: var(--space-s);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.cards > li {
+	display: flex;
+}
+
+.card {
+	display: flex;
+	flex: 1;
+	align-items: flex-start;
+	gap: var(--space-s);
+	min-height: 6rem;
+	padding: var(--space-m);
+	border: 1px solid var(--card-edge);
+	border-radius: var(--radius-l);
+	background: var(--surface);
+	box-shadow: var(--shadow-card);
+	color: var(--ink);
+}
+
+.cardLink {
+	text-decoration: none;
+	touch-action: manipulation;
+	transition: border-color var(--motion);
+}
+
+.cardLink:hover {
+	border-color: var(--stamp);
+}
+
+.cardLink:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+.card[data-later] {
+	box-shadow: none;
+	background: transparent;
+	border-style: dashed;
+}
+
+.icon {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: var(--control);
+	height: var(--control);
+	border-radius: var(--radius-compact);
+	background: var(--stamp-tint);
+	color: var(--stamp);
+}
+
+.card[data-later] .icon {
+	background: var(--tint);
+	color: var(--muted);
+}
+
+.icon svg {
+	width: 16px;
+	height: 16px;
+}
+
+.text {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: var(--space-2xs);
+	min-width: 0;
+}
+
+.titleRow {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-xs);
+}
+
+.title {
+	margin: 0;
+	font-size: var(--text-body);
+	font-weight: 600;
+	line-height: 1.3;
+}
+
+.body {
+	color: var(--muted);
+	font-size: var(--text-small);
+	line-height: 1.4;
+}
+
+.badge {
+	padding: 1px var(--space-xs);
+	border: 1px solid var(--stamp);
+	border-radius: var(--radius-badge);
+	color: var(--stamp);
+	font-size: var(--text-caption);
+	white-space: nowrap;
+}
+
+.go {
+	flex: none;
+	align-self: center;
+	width: 16px;
+	height: 16px;
+	color: var(--muted);
+}
+
+.cardLink:hover .go {
+	color: var(--stamp);
+}
+
+/* While it loads: the cards' frames, the same size. */
+.bone {
+	composes: bone from "../../../../components/ui/ui.module.css";
+	display: block;
+}
+
+.boneTitle {
+	width: 40%;
+	height: calc(var(--text-body) * 1.3);
+}
+
+.boneBody {
+	width: 75%;
+	height: calc(var(--text-small) * 1.4);
+}
+
+/* ---- Back to Post Event's overview, on each of its pages ---------------- */
+
+.crumbs {
+	margin-block-end: var(--space-s);
+}
+
+.crumb {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2xs);
+	min-height: var(--control-compact);
+	color: var(--muted);
+	font-size: var(--text-small);
+	text-decoration: none;
+	touch-action: manipulation;
+	transition: color var(--motion);
+}
+
+.crumb:hover {
+	color: var(--ink);
+}
+
+.crumb:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+	border-radius: var(--radius-s);
+}
+
+.crumbIcon {
+	width: 14px;
+	height: 14px;
+	scale: -1 1;
+}
+
+.boneCrumb {
+	width: 6rem;
+	height: var(--control-compact);
+}

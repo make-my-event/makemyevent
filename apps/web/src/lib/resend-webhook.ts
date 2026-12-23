@@ -86,6 +86,18 @@ const webhook = z.object({
 
 export type MailReport =
 	| { kind: "bad" }
+	/** A certificate email's fate, for the organizer's report. */
+	| {
+			kind: "certificate";
+			issueId: string;
+			state: "delivered" | "bounced" | "complained";
+	  }
+	/** A thank-you or sorry email's fate, for the organizer's report. */
+	| {
+			kind: "post_event";
+			sendId: string;
+			state: "delivered" | "bounced" | "complained";
+	  }
 	/** A type we don't act on, or an email that isn't one of our invites. */
 	| { kind: "other"; type: string }
 	| {
@@ -113,6 +125,24 @@ export function readReport(rawBody: string): MailReport {
 		return { kind: "bad" };
 	}
 	const { type, data } = parsed;
+	const tags = data?.tags ?? {};
+	if (tags.kind === "certificate" || tags.kind === "post_event") {
+		const ref = tags.kind === "certificate" ? tags.issue : tags.send;
+		if (!uuid.safeParse(ref).success) return { kind: "other", type };
+		// Any bounce: a suppressed address wasn't reached either.
+		const state =
+			type === "email.delivered"
+				? "delivered"
+				: type === "email.complained"
+					? "complained"
+					: type === "email.bounced" && data?.bounce?.type === "Permanent"
+						? "bounced"
+						: null;
+		if (!state) return { kind: "other", type };
+		return tags.kind === "certificate"
+			? { kind: "certificate", issueId: ref as string, state }
+			: { kind: "post_event", sendId: ref as string, state };
+	}
 	let report: "bounce" | "complaint";
 	if (type === "email.complained") report = "complaint";
 	else if (
@@ -123,7 +153,6 @@ export function readReport(rawBody: string): MailReport {
 		report = "bounce";
 	else return { kind: "other", type };
 
-	const tags = data?.tags ?? {};
 	if (tags.kind !== "invite" || !uuid.safeParse(tags.event).success)
 		return { kind: "other", type };
 	const org = tags.org && uuid.safeParse(tags.org).success ? tags.org : null;

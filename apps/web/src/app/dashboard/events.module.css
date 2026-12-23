@@ -719,3 +719,40 @@
 	font-size: var(--text-small);
 	line-height: 1.5;
 }
+
+/* A certificate the event sent: its own link, above the card-wide one. */
+.certificates {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	min-width: 0;
+	gap: var(--space-2xs);
+	overflow: hidden;
+}
+
+.certificate {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+	height: var(--manage-height);
+	padding-inline: var(--space-xs);
+	border: 1px solid var(--stamp);
+	border-radius: var(--manage-radius);
+	color: var(--stamp);
+	font-family: var(--font-mono);
+	font-size: var(--text-caption);
+	text-decoration: none;
+	white-space: nowrap;
+	touch-action: manipulation;
+	transition: background-color var(--motion);
+}
+
+.certificate:hover {
+	background: var(--stamp-tint);
+}
+
+.certificate:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}

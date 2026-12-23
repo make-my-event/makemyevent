@@ -1,0 +1,358 @@
+/* A guest's certificate page: the certificate large, who issued it and the
+   ways to keep it beside. Tokens from globals.css, colours from
+   design-spec.md; the certificate is the organizer's artwork, the same in
+   both themes. */
+
+.srOnly {
+	composes: srOnly from "../../../components/ui/ui.module.css";
+}
+
+.primary {
+	composes: primary from "../../../components/ui/ui.module.css";
+}
+
+.secondary {
+	composes: secondary from "../../../components/ui/ui.module.css";
+}
+
+.input {
+	composes: input from "../../../components/ui/ui.module.css";
+}
+
+.page {
+	width: 100%;
+	max-width: var(--dashboard-width);
+	margin: 0 auto;
+	padding: var(--space-l) var(--space-s) var(--space-2xl);
+}
+
+.layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--space-m);
+	align-items: start;
+}
+
+@media (min-width: 1024px) {
+	.page {
+		padding-inline: var(--space-l);
+	}
+
+	.layout {
+		grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
+		gap: var(--space-l);
+	}
+
+	.testNote {
+		grid-column: 1 / -1;
+	}
+}
+
+.testNote {
+	margin: 0;
+	padding: var(--space-xs) var(--space-s);
+	border: 1px dashed var(--border-strong);
+	border-radius: var(--radius-m);
+	font-size: var(--text-small);
+	line-height: 1.4;
+}
+
+/* The certificate on a tint, like a print laid on a table. */
+.stage {
+	padding: var(--space-m);
+	border-radius: var(--radius-l);
+	background: var(--tint);
+}
+
+.sheet {
+	line-height: 0;
+}
+
+.sheet svg {
+	display: block;
+	width: 100%;
+	height: auto;
+	border-radius: var(--radius-s);
+	box-shadow: var(--shadow-overlay);
+}
+
+/* Until its faces load, the words would be set in a stand-in face of a
+   different width; the sheet is there at its size, the words follow. */
+.sheet[data-loading] svg text {
+	opacity: 0;
+}
+
+/* No longer valid: kept for the record, quieter. */
+.sheet[data-revoked] svg {
+	opacity: 0.6;
+	filter: grayscale(1);
+}
+
+.side {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-s);
+	min-width: 0;
+	padding: var(--space-m);
+	border: 1px solid var(--card-edge);
+	border-radius: var(--radius-l);
+	background: var(--surface);
+	box-shadow: var(--shadow-card);
+}
+
+.kicker {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2xs);
+	margin: 0;
+	color: var(--stamp);
+	font-size: var(--text-small);
+	font-weight: 600;
+	line-height: 1.3;
+}
+
+.kicker svg {
+	width: var(--space-s);
+	height: var(--space-s);
+}
+
+.kicker[data-revoked] {
+	color: var(--alert);
+}
+
+.title {
+	margin: 0;
+	font-family: var(--font-display);
+	font-size: var(--text-large);
+	font-weight: 700;
+	line-height: 1.2;
+	overflow-wrap: anywhere;
+}
+
+.lead {
+	margin: 0;
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+}
+
+.lead a {
+	color: inherit;
+	text-decoration-color: var(--border-strong);
+	text-underline-offset: 0.2em;
+}
+
+.lead a:hover {
+	text-decoration-color: currentColor;
+}
+
+.notice {
+	margin: 0;
+	padding: var(--space-s);
+	border-left: 3px solid var(--alert);
+	border-radius: var(--radius-s);
+	background: var(--tint);
+	font-weight: 500;
+	line-height: 1.4;
+}
+
+.facts {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-xs);
+	margin: 0;
+	padding-top: var(--space-s);
+	border-top: 1px dashed var(--perforation);
+}
+
+.facts > div {
+	display: grid;
+	grid-template-columns: 6.5rem minmax(0, 1fr);
+	align-items: center;
+	gap: var(--space-xs);
+}
+
+.facts dt {
+	color: var(--muted);
+	font-size: var(--text-small);
+}
+
+.facts dd {
+	margin: 0;
+	font-size: var(--text-small);
+	overflow-wrap: anywhere;
+}
+
+.idRow {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2xs);
+}
+
+.id {
+	font-family: var(--font-mono);
+	font-variant-numeric: tabular-nums;
+	letter-spacing: 0.02em;
+}
+
+.iconButton {
+	display: inline-grid;
+	flex: none;
+	width: var(--control-compact);
+	height: var(--control-compact);
+	place-items: center;
+	padding: 0;
+	border: 0;
+	border-radius: var(--radius-compact);
+	background: transparent;
+	color: var(--muted);
+	cursor: pointer;
+	touch-action: manipulation;
+}
+
+.iconButton:hover {
+	background: var(--tint);
+	color: var(--ink);
+}
+
+.iconButton:focus-visible,
+.actions a:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+.iconButton svg {
+	width: var(--space-s);
+	height: var(--space-s);
+}
+
+.actions {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--space-xs);
+	padding-top: var(--space-s);
+	border-top: 1px dashed var(--perforation);
+}
+
+.actions > * {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--space-xs);
+	text-decoration: none;
+}
+
+.actions svg {
+	width: var(--space-s);
+	height: var(--space-s);
+	flex: none;
+}
+
+.error {
+	margin: 0;
+	color: var(--alert);
+	font-size: var(--text-small);
+	line-height: 1.4;
+}
+
+.foot {
+	margin: 0;
+	color: var(--muted);
+	font-size: var(--text-caption);
+	line-height: 1.4;
+}
+
+/* Name wrong? Ask for a fix: quiet until opened, below the ways to keep it. */
+.nameFix {
+	display: grid;
+	gap: var(--space-xs);
+	justify-items: start;
+}
+
+.textButton {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--ink);
+	font: inherit;
+	font-size: var(--text-small);
+	text-decoration: underline;
+	text-decoration-color: var(--perforation);
+	text-underline-offset: 3px;
+	cursor: pointer;
+	touch-action: manipulation;
+}
+
+.textButton:hover {
+	text-decoration-color: currentColor;
+}
+
+.textButton:focus-visible,
+.namePanel a:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+	border-radius: var(--radius-s);
+}
+
+.namePanel {
+	display: grid;
+	gap: var(--space-s);
+	width: 100%;
+}
+
+.namePanel[hidden] {
+	display: none;
+}
+
+.nameForm {
+	display: grid;
+	gap: var(--space-s);
+	justify-items: start;
+}
+
+.nameRow {
+	display: grid;
+	gap: var(--space-2xs);
+	width: 100%;
+	font-size: var(--text-small);
+	font-weight: 500;
+}
+
+.optional {
+	color: var(--muted);
+	font-weight: 400;
+}
+
+.nameHelp,
+.nameStatus,
+.nameDone {
+	margin: 0;
+	font-size: var(--text-small);
+	line-height: 1.4;
+}
+
+.nameHelp {
+	color: var(--muted);
+}
+
+.nameHelp a {
+	color: var(--ink);
+	text-underline-offset: 3px;
+}
+
+.nameDone {
+	color: var(--stamp);
+}
+
+@media (max-width: 639px) {
+	.page {
+		padding-top: var(--space-s);
+	}
+
+	.stage {
+		padding: var(--space-xs);
+	}
+
+	.side {
+		padding: var(--space-s);
+	}
+}

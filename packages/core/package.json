@@ -13,6 +13,7 @@
 	},
 	"exports": {
 		".": "./src/index.ts",
-		"./fees": "./src/fees.ts"
+		"./fees": "./src/fees.ts",
+		"./post-event-email": "./src/post-event-email.ts"
 	}
 }

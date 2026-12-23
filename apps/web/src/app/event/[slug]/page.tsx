@@ -201,6 +201,18 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 		: await placesTaken(event.id);
 
 	const state = eventState(event, now);
+	// The organizer's recap links, shown once the event is over.
+	const recap =
+		state.kind === "ended"
+			? [
+					event.recapVideoUrl
+						? { label: "Watch the recap", href: event.recapVideoUrl }
+						: null,
+					event.recapAlbumUrl
+						? { label: "See the photos", href: event.recapAlbumUrl }
+						: null,
+				].filter((link) => link !== null)
+			: [];
 	const payments = paymentsOn();
 	// A share link or access code: which invite-only ticket it opens.
 	const invite =
@@ -434,6 +446,32 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 										))}
 									</ul>
 								</div>
+							) : null}
+
+							{/* Post Event → Photos and recap: once it has ended. */}
+							{recap.length > 0 ? (
+								<section className={styles.recap} aria-labelledby="recap-label">
+									<h2 className={styles.label} id="recap-label">
+										Photos and recap
+									</h2>
+									<div className={styles.recapLinks}>
+										{recap.map((link) => (
+											<a
+												key={link.label}
+												className={styles.secondary}
+												href={link.href}
+												target="_blank"
+												rel="noopener noreferrer nofollow"
+											>
+												{link.label} <span aria-hidden="true">↗</span>
+												<span className={styles.srOnly}>
+													{" "}
+													(opens in a new tab)
+												</span>
+											</a>
+										))}
+									</div>
+								</section>
 							) : null}
 						</div>
 					</article>

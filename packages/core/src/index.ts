@@ -12,6 +12,8 @@ export * from "./guests";
 export * from "./imports";
 export * from "./pass-designs";
 export * from "./pass-design";
+export * from "./certificate-design";
+export * from "./post-event-email";
 export * from "./scan";
 export * from "./contact";
 export * from "./fees";

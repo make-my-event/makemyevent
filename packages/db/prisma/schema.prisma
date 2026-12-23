@@ -49,37 +49,45 @@ model User {
   // (20261219110000_retention); cleared by signing in again.
   inactivityWarnedAt DateTime? @map("inactivity_warned_at") @db.Timestamptz
 
-  hostedEvents       Event[]
-  registrations      Registration[]
-  memberships        EventMember[]        @relation("member")
-  invitations        EventMember[]        @relation("inviter")
-  orgMemberships     OrganizationMember[] @relation("orgMember")
-  orgInvitations     OrganizationMember[] @relation("orgInviter")
-  invitedGuests      Registration[]       @relation("invitedGuests")
-  checkIns           CheckIn[]            @relation("checkIns")
-  checkOuts          CheckIn[]            @relation("checkOuts")
-  blocked            BlockedContact[]     @relation("blockedContacts")
-  auditActions       AuditLog[]           @relation("auditActions")
-  recoveryCodes      RecoveryCode[]
-  twoStepTries       TwoStepTries?
-  ticketDesigns      TicketDesign[]       @relation("ticketDesigns")
-  orders             Order[]
-  refundsRequested   Refund[]             @relation("refundsRequested")
-  payoutDetails      PayoutDetails?       @relation("payoutDetailsOwner")
-  payoutEdits        PayoutDetails[]      @relation("payoutDetailsEditor")
-  mailServerEdits    OrgMailServer[]      @relation("mailServerEditor")
-  mailTrustGiven     OrgMailTrust[]       @relation("mailTrustVerifier")
-  inviteMailSends    InviteMailSend[]
-  mailReports        MailReport[]
-  invitePauses       InviteMailPause[]    @relation("invitePauseHost")
-  invitePausesEnded  InviteMailPause[]    @relation("invitePauseResumer")
-  billingDetails     BillingDetails?      @relation("billingDetailsOwner")
-  billingEdits       BillingDetails[]     @relation("billingDetailsEditor")
-  withdrawalsAsked   Withdrawal[]         @relation("withdrawalRequester")
-  withdrawalsDecided Withdrawal[]         @relation("withdrawalDecider")
-  withdrawalBatches  WithdrawalBatch[]
-  platformAdmin      PlatformAdmin?
-  organizations      Organization[]
+  hostedEvents            Event[]
+  registrations           Registration[]
+  memberships             EventMember[]        @relation("member")
+  invitations             EventMember[]        @relation("inviter")
+  orgMemberships          OrganizationMember[] @relation("orgMember")
+  orgInvitations          OrganizationMember[] @relation("orgInviter")
+  invitedGuests           Registration[]       @relation("invitedGuests")
+  checkIns                CheckIn[]            @relation("checkIns")
+  checkOuts               CheckIn[]            @relation("checkOuts")
+  blocked                 BlockedContact[]     @relation("blockedContacts")
+  auditActions            AuditLog[]           @relation("auditActions")
+  recoveryCodes           RecoveryCode[]
+  twoStepTries            TwoStepTries?
+  ticketDesigns           TicketDesign[]       @relation("ticketDesigns")
+  certificatesMade        Certificate[]        @relation("certificatesMade")
+  certificateEdits        Certificate[]        @relation("certificateEdits")
+  certificatesIssued      CertificateIssue[]   @relation("certificatesIssued")
+  certificatesRevoked     CertificateIssue[]   @relation("certificatesRevoked")
+  certificateNamesAsked   CertificateNameFix[] @relation("certificateNamesAsked")
+  certificateNamesDecided CertificateNameFix[] @relation("certificateNamesDecided")
+  postEventEmailsMade     PostEventEmail[]     @relation("postEventEmailsMade")
+  postEventEmailEdits     PostEventEmail[]     @relation("postEventEmailEdits")
+  orders                  Order[]
+  refundsRequested        Refund[]             @relation("refundsRequested")
+  payoutDetails           PayoutDetails?       @relation("payoutDetailsOwner")
+  payoutEdits             PayoutDetails[]      @relation("payoutDetailsEditor")
+  mailServerEdits         OrgMailServer[]      @relation("mailServerEditor")
+  mailTrustGiven          OrgMailTrust[]       @relation("mailTrustVerifier")
+  inviteMailSends         InviteMailSend[]
+  mailReports             MailReport[]
+  invitePauses            InviteMailPause[]    @relation("invitePauseHost")
+  invitePausesEnded       InviteMailPause[]    @relation("invitePauseResumer")
+  billingDetails          BillingDetails?      @relation("billingDetailsOwner")
+  billingEdits            BillingDetails[]     @relation("billingDetailsEditor")
+  withdrawalsAsked        Withdrawal[]         @relation("withdrawalRequester")
+  withdrawalsDecided      Withdrawal[]         @relation("withdrawalDecider")
+  withdrawalBatches       WithdrawalBatch[]
+  platformAdmin           PlatformAdmin?
+  organizations           Organization[]
 
   @@map("users")
 }
@@ -370,9 +378,15 @@ model Event {
   ticketsFirst     Boolean       @default(false) @map("tickets_first")
   checkoutEnabled  Boolean       @default(false) @map("checkout_enabled")
 
+  // Post Event → Photos and recap: https links, shown once the event ends.
+  recapVideoUrl  String?            @map("recap_video_url")
+  recapAlbumUrl  String?            @map("recap_album_url")
   links          EventLink[]
   days           EventDay[]
   ticketTypes    TicketType[]
+  certificates   Certificate[]
+  postEmails     PostEventEmail[]
+  emailOptouts   EventEmailOptout[]
   registrations  Registration[]
   transfers      TicketTransfer[]
   members        EventMember[]
@@ -556,6 +570,56 @@ model TicketDesign {
   @@map("ticket_designs")
 }
 
+// A certificate an event sends its guests after it ends: the organizer's
+// own design (a picture), what is printed on it, and who gets it. An event
+// can have several (Participation, Podium, Volunteer…).
+//
+// Rules Prisma cannot express live in the certificates migration: the
+// layers' and rules' outline (app.cert_layers_ok, app.cert_rules_ok), a
+// name unique within the event whatever its case, pictures only from this
+// event's own folder, who stamped it, and row-level security.
+model Certificate {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventId     String    @map("event_id") @db.Uuid
+  // Shown to guests in the email's subject; 1 to 60 characters.
+  name        String
+  // The uploaded design, in this event's folder of the media bucket, and its
+  // size in pixels, which sets the sheet's shape. All three or none.
+  imagePath   String?   @map("image_path")
+  imageWidth  Int?      @map("image_width")
+  imageHeight Int?      @map("image_height")
+  // CertificateDesign["layers"]: checked by certificateDesign before every
+  // write.
+  layers      Json      @default("[]")
+  // Confirmed guests who match all or any of `rules` (CertificateRules).
+  match       String    @default("all")
+  rules       Json      @default("[]")
+  // Set by the database, never sent.
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdById String?   @map("created_by_id") @db.Uuid
+  updatedAt   DateTime  @default(now()) @map("updated_at") @db.Timestamptz
+  updatedById String?   @map("updated_by_id") @db.Uuid
+  // When it is sent: "after_end" (two hours after the event ends) or "at"
+  // send_at; null until the organizer chooses. follow_up keeps issuing to
+  // guests who match later, for 30 days after first_sent_at (the job's).
+  sendMode    String?   @map("send_mode")
+  sendAt      DateTime? @map("send_at") @db.Timestamptz
+  followUp    Boolean   @default(false) @map("follow_up")
+  firstSentAt DateTime? @map("first_sent_at") @db.Timestamptz
+
+  event     Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  issues    CertificateIssue[]
+  createdBy User?              @relation("certificatesMade", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  updatedBy User?              @relation("certificateEdits", fields: [updatedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  // For the issued certificates to name, with their event.
+  @@unique([id, eventId])
+  @@index([eventId])
+  @@index([createdById])
+  @@index([updatedById])
+  @@map("certificates")
+}
+
 // Which days a ticket admits: a 1-day carnival pass has one row, the 2-day
 // pass two. The shared event_id makes a ticket unable to name another
 // event's day.
@@ -667,6 +731,9 @@ model Registration {
   invite          TicketInvite?        @relation(fields: [inviteId], references: [id], onDelete: SetNull, onUpdate: NoAction)
   answers         RegistrationAnswer[]
   checkIns        CheckIn[]
+  certificates    CertificateIssue[]
+  postEmailSends  PostEventEmailSend[]
+  feedback        EventFeedback[]
   // The paid order that gave this place, if any.
   order           Order?
   // Payments for a place offered from the waiting list.
@@ -1245,4 +1312,166 @@ model TicketTransfer {
 
   @@index([eventId])
   @@map("ticket_transfers")
+}
+
+// One guest's certificate, as it was issued (20261226090000_certificate_
+// issues): its ID, the name and design printed, and what became of its email.
+model CertificateIssue {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  certificateId  String    @map("certificate_id") @db.Uuid
+  eventId        String    @map("event_id") @db.Uuid
+  // Empty for a test, which goes to the organizer.
+  registrationId String?   @map("registration_id") @db.Uuid
+  isTest         Boolean   @default(false) @map("is_test")
+  // "MME-C-XXXX-XXXX", Crockford base 32.
+  code           String    @unique
+  name           String
+  email          String
+  design         Json
+  printed        Json
+  // Set by the database, never sent.
+  issuedAt       DateTime  @default(now()) @map("issued_at") @db.Timestamptz
+  issuedById     String?   @map("issued_by_id") @db.Uuid
+  emailedAt      DateTime? @map("emailed_at") @db.Timestamptz
+  emailAttempts  Int       @default(0) @map("email_attempts") @db.SmallInt
+  // sent, delivered, bounced, complained or failed.
+  emailState     String?   @map("email_state")
+  viewedAt       DateTime? @map("viewed_at") @db.Timestamptz
+  revokedAt      DateTime? @map("revoked_at") @db.Timestamptz
+  revokedById    String?   @map("revoked_by_id") @db.Uuid
+
+  certificate  Certificate          @relation(fields: [certificateId, eventId], references: [id, eventId], onDelete: Cascade, onUpdate: NoAction)
+  registration Registration?        @relation(fields: [registrationId, eventId], references: [id, eventId], onDelete: Cascade, onUpdate: NoAction)
+  issuedBy     User?                @relation("certificatesIssued", fields: [issuedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  revokedBy    User?                @relation("certificatesRevoked", fields: [revokedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  nameFixes    CertificateNameFix[]
+
+  @@index([certificateId, issuedAt])
+  @@index([eventId])
+  @@index([registrationId])
+  @@index([issuedById])
+  @@index([revokedById])
+  @@map("certificate_issues")
+}
+
+// A guest's request to correct the name on their certificate, or an
+// organizer's own correction (20261227090000_certificate_name_fixes). Only
+// the database functions there write it; organizers read it.
+model CertificateNameFix {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  issueId       String    @map("issue_id") @db.Uuid
+  eventId       String    @map("event_id") @db.Uuid
+  certificateId String    @map("certificate_id") @db.Uuid
+  oldName       String    @map("old_name")
+  newName       String    @map("new_name")
+  reason        String?
+  note          String?
+  state         String
+  askedById     String?   @map("asked_by_id") @db.Uuid
+  askedAt       DateTime  @default(dbgenerated("clock_timestamp()")) @map("asked_at") @db.Timestamptz
+  decidedById   String?   @map("decided_by_id") @db.Uuid
+  decidedAt     DateTime? @map("decided_at") @db.Timestamptz
+
+  issue     CertificateIssue @relation(fields: [issueId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  askedBy   User?            @relation("certificateNamesAsked", fields: [askedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  decidedBy User?            @relation("certificateNamesDecided", fields: [decidedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@index([issueId, askedAt(sort: Desc)], map: "certificate_name_fixes_issue")
+  @@index([askedById], map: "certificate_name_fixes_asked_by")
+  @@index([decidedById], map: "certificate_name_fixes_decided_by")
+  @@map("certificate_name_fixes")
+}
+
+/// An email sent after the event ends: a thank-you to checked-in guests, or
+/// a sorry-we-missed-you to confirmed guests who weren't (one of each per
+/// event). Off while send_at is null; never sent before the event is over
+/// (lib/after-event.ts, checked by the app and the job). Rules in
+/// 20261228090000_post_event_emails.
+model PostEventEmail {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventId     String    @map("event_id") @db.Uuid
+  // "thank_you" or "missed" (core POST_EMAIL_KINDS).
+  kind        String
+  // Fill-ins allowed, as in the content (core postEmailSubject).
+  subject     String
+  // core PostEmailContent: heading, paragraphs of runs, button, sign-off.
+  // Never HTML.
+  content     Json
+  sendAt      DateTime? @map("send_at") @db.Timestamptz
+  // The job's: guests checked in later get it for 30 days after.
+  firstSentAt DateTime? @map("first_sent_at") @db.Timestamptz
+  // The thank-you's "Ask for a rating" switch (event_feedback).
+  askRating   Boolean   @default(false) @map("ask_rating")
+  // Set by the database, never sent.
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  createdById String?   @map("created_by_id") @db.Uuid
+  updatedAt   DateTime  @default(now()) @map("updated_at") @db.Timestamptz
+  updatedById String?   @map("updated_by_id") @db.Uuid
+
+  event     Event                @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  sends     PostEventEmailSend[]
+  createdBy User?                @relation("postEventEmailsMade", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  updatedBy User?                @relation("postEventEmailEdits", fields: [updatedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@unique([eventId, kind])
+  @@unique([id, eventId])
+  @@index([createdById])
+  @@index([updatedById])
+  @@map("post_event_emails")
+}
+
+/// One guest's copy of a post-event email: written only by the job, once per
+/// guest per email. email_state comes from Resend's webhook.
+model PostEventEmailSend {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  emailId        String    @map("email_id") @db.Uuid
+  eventId        String    @map("event_id") @db.Uuid
+  registrationId String    @map("registration_id") @db.Uuid
+  address        String
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  sentAt         DateTime? @map("sent_at") @db.Timestamptz
+  attempts       Int       @default(0) @db.SmallInt
+  // sent, delivered, bounced or complained.
+  emailState     String?   @map("email_state")
+  // This guest's email asked for a rating (set by the job).
+  withRating     Boolean   @default(false) @map("with_rating")
+
+  email        PostEventEmail @relation(fields: [emailId, eventId], references: [id, eventId], onDelete: Cascade, onUpdate: NoAction)
+  registration Registration   @relation(fields: [registrationId, eventId], references: [id, eventId], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([emailId, registrationId], map: "post_event_email_sends_once")
+  @@index([registrationId, eventId], map: "post_event_email_sends_registration_idx")
+  @@map("post_event_email_sends")
+}
+
+/// A checked-in guest's rating (1–5) and optional comment, asked in the
+/// thank-you email. Written only by app.save_event_feedback after the app
+/// checks the guest's signed link; organizers read it only through
+/// app.event_feedback_totals and app.event_feedback_comments.
+model EventFeedback {
+  registrationId String   @id @map("registration_id") @db.Uuid
+  eventId        String   @map("event_id") @db.Uuid
+  rating         Int      @db.SmallInt
+  comment        String?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime @default(now()) @map("updated_at") @db.Timestamptz
+
+  registration Registration @relation(fields: [registrationId, eventId], references: [id, eventId], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([eventId, rating])
+  @@map("event_feedback")
+}
+
+/// An address that unsubscribed from an event's optional emails (written
+/// only by app.event_email_optout, after the app checks the signed link).
+model EventEmailOptout {
+  eventId   String   @map("event_id") @db.Uuid
+  // Lower case.
+  address   String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@id([eventId, address])
+  @@map("event_email_optouts")
 }
