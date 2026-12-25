@@ -302,13 +302,63 @@
 	padding: var(--space-s) var(--space-m) var(--space-m);
 }
 
-/* On a phone the header is narrow: the words stay, the link goes. */
-@media (max-width: 639px) {
+/* The status's dot, shown only where the button is words (phones). */
+.buttonDot {
+	display: none;
+}
+
+/* On a phone the header is narrow: the link and the "Live" word go, and
+   the status button becomes words under the event's name, "● Published ▾",
+   as MakeMyPass shows it. It still opens the same menu. A draft keeps its green
+   Publish button, at the compact size: it is the one thing to do next. */
+@media (max-width: 767px) {
 	.control > a {
 		display: none;
 	}
 
 	.live {
 		display: none;
+	}
+
+	.menuWrap > button {
+		min-height: var(--control-compact);
+		font-size: var(--text-small);
+	}
+
+	.menuWrap > button.secondary {
+		padding-inline: 0;
+		border: 0;
+		background: none;
+		box-shadow: none;
+		color: var(--stamp);
+		font-weight: 500;
+	}
+
+	.menuWrap > button.secondary .buttonDot {
+		display: inline-block;
+		width: var(--space-xs);
+		height: var(--space-xs);
+		border-radius: var(--radius-full);
+		background: var(--stamp);
+	}
+
+	.buttonDot[data-status="completed"] {
+		background: var(--border-strong);
+	}
+
+	.menuWrap > button.secondary:has([data-status="completed"]) {
+		color: var(--muted);
+	}
+
+	/* The menu hangs from the whole header (event-header.module.css), the
+	   header's width, so it stays on screen wherever the button sits. */
+	.menuWrap {
+		position: static;
+	}
+
+	.menu {
+		inset-inline: 0;
+		width: auto;
+		max-width: none;
 	}
 }

@@ -450,9 +450,7 @@ export default async function FinancePage({ params, searchParams }: Props) {
 						</h3>
 					</header>
 					<p className={styles.cardLead}>
-						Guests your team added and marked as paid to you directly. This
-						money never went through MakeMyEvent, so it is not part of your
-						earnings or withdrawals.
+						Paid to you directly, so not in your earnings or withdrawals.
 					</p>
 					<RecordedTable rows={recorded} />
 				</section>
@@ -838,6 +836,9 @@ function TransactionTable({
 								</td>
 								<td className={styles.ticket} title={o.ticketType.name}>
 									{o.ticketType.name}
+									{o.couponCode ? (
+										<span className={styles.caption}>Code {o.couponCode}</span>
+									) : null}
 								</td>
 								<td className={`${styles.end} ${styles.num}`}>
 									{count.format(o.quantity)}
@@ -869,7 +870,7 @@ function TransactionTable({
 												: styles.status
 										}
 									>
-										{refund?.label ?? "Paid"}
+										{refund?.label ?? (o.totalMinor === 0n ? "Free" : "Paid")}
 									</span>
 									{o.refundedMinor > 0n ? (
 										<span className={styles.caption}>
@@ -903,6 +904,7 @@ function TransactionTable({
 										/>
 									) : !noPlace &&
 										refundable &&
+										o.totalMinor > 0n &&
 										o.refundedPlaces < o.quantity ? (
 										<RefundButton
 											label={o.purchaserName}

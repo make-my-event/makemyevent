@@ -38,13 +38,13 @@ export default async function AccountPayoutsPage() {
 				saved={savedView(saved)}
 				action={savePayoutDetails.bind(null, scope)}
 				told="you"
-				lead="Withdrawals from events you host yourself go here, unless an event's Finance page sets its own. Organizations have their own, on the organization's Finance page."
+				lead="For events you host yourself. Organizations set their own."
 			/>
 			<BillingDetails
 				saved={billingView(billing)}
 				action={saveBillingDetails.bind(null, scope)}
 				told="you"
-				lead="Who MakeMyEvent's fee invoices for events you host yourself are made out to, and the PAN withdrawals are recorded against."
+				lead="Fee invoices for events you host yourself."
 			/>
 		</main>
 	);

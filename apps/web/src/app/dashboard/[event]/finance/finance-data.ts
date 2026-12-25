@@ -65,6 +65,8 @@ export const TRANSACTION_SELECT = {
 	purchaserEmail: true,
 	quantity: true,
 	priceMinor: true,
+	listPriceMinor: true,
+	couponCode: true,
 	totalMinor: true,
 	gatewayFeeMinor: true,
 	platformFeeMinor: true,

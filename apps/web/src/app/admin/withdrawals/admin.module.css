@@ -36,6 +36,8 @@
 }
 
 .textButton {
+	composes: touch from "../../../components/ui/ui.module.css";
+	position: relative;
 	min-height: var(--control-compact);
 	padding: 0;
 	border: 0;
@@ -194,6 +196,8 @@
 }
 
 .copy {
+	composes: touch from "../../../components/ui/ui.module.css";
+	position: relative;
 	/* Raised, as the shared secondary button: buttons stand up from the card
 	   (design-spec.md, Depth for controls), they are not empty outlines. */
 	min-height: var(--control-compact);

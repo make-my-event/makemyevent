@@ -128,6 +128,43 @@ export function asMailReports<T>(
 }
 
 /**
+ * Runs `work` as the certificates role: for the job that issues and emails
+ * certificates when their time comes (20261226090000_certificate_issues),
+ * once QStash's signature has been checked. It reads what deciding and
+ * printing need, and writes issued certificates; nothing else.
+ */
+export function asCertificates<T>(
+	db: PrismaClient,
+	work: (tx: Tx) => Promise<T>,
+	limits: Limits = USUAL_LIMITS,
+): Promise<T> {
+	return db.$transaction(async (tx) => {
+		await tx.$executeRawUnsafe("SET LOCAL ROLE app_certificates");
+		await tx.$queryRaw`SELECT set_config('app.user_id', '', true)`;
+		return work(tx);
+	}, limits);
+}
+
+/**
+ * Runs `work` as the event mail role: for the job that sends an event's
+ * thank-you and sorry emails when their time comes
+ * (20261228090000_post_event_emails), once QStash's signature has been
+ * checked. It reads who was there and the words, and writes who got it;
+ * nothing else.
+ */
+export function asEventMail<T>(
+	db: PrismaClient,
+	work: (tx: Tx) => Promise<T>,
+	limits: Limits = USUAL_LIMITS,
+): Promise<T> {
+	return db.$transaction(async (tx) => {
+		await tx.$executeRawUnsafe("SET LOCAL ROLE app_event_mail");
+		await tx.$queryRaw`SELECT set_config('app.user_id', '', true)`;
+		return work(tx);
+	}, limits);
+}
+
+/**
  * Runs `work` as the retention role: for the nightly job that erases what
  * is kept too long (20261219110000_retention), once QStash's signature has
  * been checked. It can only call that migration's functions.

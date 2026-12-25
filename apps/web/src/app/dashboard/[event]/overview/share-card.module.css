@@ -78,6 +78,8 @@
 }
 
 .button {
+	composes: touch touchText from "../../../../components/ui/ui.module.css";
+	position: relative;
 	display: inline-flex;
 	flex: none;
 	align-items: center;

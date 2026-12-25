@@ -4,6 +4,7 @@ import {
 	type Answer,
 	answerText,
 	type FieldSettings,
+	formatRupees,
 	guestPaymentText,
 	isFieldKind,
 	recordId,
@@ -140,6 +141,23 @@ export async function getGuest(
 				archivedAt: true,
 			},
 		});
+		// The online payment that gave this place: its own order, the booking's
+		// (a group pays once, on its first place), or a waiting-list offer's.
+		const paid = await tx.order.findFirst({
+			where: {
+				eventId,
+				status: "paid",
+				OR: [
+					{ registrationId: guest.id },
+					{ offerRegistrationId: guest.id },
+					...(guest.bookingId
+						? [{ registration: { bookingId: guest.bookingId } }]
+						: []),
+				],
+			},
+			orderBy: { paidAt: "desc" },
+			select: { totalMinor: true, quantity: true, couponCode: true },
+		});
 		const answers = new Map(guest.answers.map((a) => [a.fieldId, a]));
 		const together = guest.bookingId
 			? await tx.registration.count({
@@ -197,12 +215,14 @@ export async function getGuest(
 							? "Refund failed: retry it on Finance"
 							: null;
 			})(),
-			payment: guestPaymentText({
-				source: guest.source,
-				priceMinor: guest.ticketType.priceMinor,
-				paidHow: guest.paidHow,
-				paidAmountMinor: guest.paidAmountMinor,
-			}),
+			payment: paid
+				? onlinePaymentText(paid)
+				: guestPaymentText({
+						source: guest.source,
+						priceMinor: guest.ticketType.priceMinor,
+						paidHow: guest.paidHow,
+						paidAmountMinor: guest.paidAmountMinor,
+					}),
 			checkIns: guest.checkIns.map((c) => ({
 				at: c.checkedInAt.toISOString(),
 				addedAt:
@@ -444,4 +464,24 @@ export async function undoCheckIn(
 		revalidatePath("/dashboard/[event]/guests", "page");
 	}
 	return result;
+}
+
+/**
+ * "Paid ₹415 online · code EARLY20", "Paid ₹830 online for 2 places", or
+ * "Free with code FULL100": as MakeMyPass's guest view shows the amount
+ * paid beside any code used.
+ */
+function onlinePaymentText(order: {
+	totalMinor: bigint;
+	quantity: number;
+	couponCode: string | null;
+}): string {
+	if (order.totalMinor === 0n)
+		return order.couponCode ? `Free with code ${order.couponCode}` : "Free";
+	return [
+		`Paid ${formatRupees(order.totalMinor)} online${order.quantity > 1 ? ` for ${order.quantity} places` : ""}`,
+		order.couponCode ? `code ${order.couponCode}` : null,
+	]
+		.filter(Boolean)
+		.join(" · ");
 }

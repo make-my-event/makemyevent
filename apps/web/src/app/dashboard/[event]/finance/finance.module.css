@@ -75,6 +75,8 @@
 
 /* A quiet compact button, as the Overview's "View all". */
 .headerAction {
+	composes: touch from "../../../../components/ui/ui.module.css";
+	position: relative;
 	/* Raised, as the shared secondary button: buttons stand up from the card
 	   (design-spec.md, Depth for controls), they are not empty outlines. */
 	display: inline-flex;
@@ -490,6 +492,8 @@
 
 /* Refund / Retry refund, under a transaction's status. */
 .rowAction {
+	composes: touch from "../../../../components/ui/ui.module.css";
+	position: relative;
 	/* Raised, as the shared secondary button: buttons stand up from the card
 	   (design-spec.md, Depth for controls), they are not empty outlines. */
 	display: inline-flex;

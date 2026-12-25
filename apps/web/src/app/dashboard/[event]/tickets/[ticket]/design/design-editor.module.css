@@ -265,6 +265,7 @@
 .thumb,
 .swatch,
 .segmentOption {
+	composes: touch from "../../../../../../components/ui/ui.module.css";
 	position: relative;
 }
 
@@ -390,6 +391,8 @@
 }
 
 .swatch {
+	composes: touch from "../../../../../../components/ui/ui.module.css";
+	position: relative;
 	display: inline-flex;
 	align-items: center;
 	gap: var(--space-xs);
@@ -467,6 +470,8 @@
 
 /* "Add text": the secondary button at the card head's size (PickMenu). */
 .add {
+	composes: touch from "../../../../../../components/ui/ui.module.css";
+	position: relative;
 	min-height: var(--control-compact);
 	font-size: var(--text-small);
 }
@@ -521,6 +526,8 @@
 }
 
 .remove {
+	composes: touch from "../../../../../../components/ui/ui.module.css";
+	position: relative;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -616,6 +623,8 @@
 }
 
 .linkButton {
+	composes: touch from "../../../../../../components/ui/ui.module.css";
+	position: relative;
 	min-height: var(--control-compact);
 	padding: 0 var(--space-xs);
 	border: 0;

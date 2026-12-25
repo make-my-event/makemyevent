@@ -119,7 +119,11 @@ export function EventHeaderView({
 						<CalendarIcon className={styles.metaIcon} />
 						{event.startsAt ? (
 							<time dateTime={event.startsAt.toISOString()}>
-								{formatStart(event.startsAt, event.timeZone)}
+								{formatDate(event.startsAt, event.timeZone)}
+								<span className={styles.time}>
+									{" · "}
+									{formatTime(event.startsAt, event.timeZone)}
+								</span>
 							</time>
 						) : (
 							<span className={styles.unset}>Date not set</span>
@@ -146,27 +150,29 @@ export function EventHeaderView({
 					)}
 				</p>
 			</div>
-			{actions}
+			{actions ? <div className={styles.actions}>{actions}</div> : null}
 		</header>
 	);
 }
 
-/** "Sat, Nov 22, 2026 · 6:00 PM", in the event's own zone. */
-function formatStart(startsAt: Date, timeZone: string | null): string {
-	const zone = timeZone ?? "UTC";
-	const date = new Intl.DateTimeFormat("en-US", {
-		timeZone: zone,
+/** "Sat, Nov 22, 2026", in the event's own zone. */
+function formatDate(startsAt: Date, timeZone: string | null): string {
+	return new Intl.DateTimeFormat("en-US", {
+		timeZone: timeZone ?? "UTC",
 		weekday: "short",
 		month: "short",
 		day: "numeric",
 		year: "numeric",
 	}).format(startsAt);
-	const time = new Intl.DateTimeFormat("en-US", {
-		timeZone: zone,
+}
+
+/** "6:00 PM", in the event's own zone. */
+function formatTime(startsAt: Date, timeZone: string | null): string {
+	return new Intl.DateTimeFormat("en-US", {
+		timeZone: timeZone ?? "UTC",
 		hour: "numeric",
 		minute: "2-digit",
 	}).format(startsAt);
-	return `${date} · ${time}`;
 }
 
 /** The header's shape while the event loads: tile, a title line, a meta line. */
@@ -178,7 +184,9 @@ export function EventHeaderSkeleton() {
 			<div className={styles.text}>
 				<span className={`${styles.bone} ${styles.boneTitle}`} />
 				<span className={`${styles.bone} ${styles.boneMeta}`} />
-				<span className={`${styles.bone} ${styles.boneMetaPhone}`} />
+			</div>
+			<div className={styles.actions}>
+				<span className={`${styles.bone} ${styles.boneAction}`} />
 			</div>
 		</div>
 	);

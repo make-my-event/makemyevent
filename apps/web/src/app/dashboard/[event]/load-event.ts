@@ -33,6 +33,9 @@ async function queryEvent(slug: string, user: CurrentUser) {
 				posterPath: true,
 				posterAlt: true,
 				logoPath: true,
+				// Post Event → Photos and recap.
+				recapVideoUrl: true,
+				recapAlbumUrl: true,
 				// What Publish checks first (publish-check.ts).
 				format: true,
 				venueName: true,

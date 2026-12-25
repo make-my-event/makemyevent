@@ -126,6 +126,48 @@ export async function POST(request: Request) {
 		return answer(200, id);
 	}
 
+	if (read.kind === "certificate") {
+		try {
+			await asMailReports(
+				(tx) => tx.$executeRaw`
+					SELECT app.record_certificate_mail(
+						${read.issueId}::uuid, ${read.state})`,
+			);
+		} catch {
+			log("error", "resend.webhook_not_recorded", {
+				request: id,
+				report: `certificate_${read.state}`,
+			});
+			return answer(503, id);
+		}
+		log("info", "resend.webhook_recorded", {
+			request: id,
+			report: `certificate_${read.state}`,
+		});
+		return answer(200, id);
+	}
+
+	if (read.kind === "post_event") {
+		try {
+			await asMailReports(
+				(tx) => tx.$executeRaw`
+					SELECT app.record_post_event_mail(
+						${read.sendId}::uuid, ${read.state})`,
+			);
+		} catch {
+			log("error", "resend.webhook_not_recorded", {
+				request: id,
+				report: `post_event_${read.state}`,
+			});
+			return answer(503, id);
+		}
+		log("info", "resend.webhook_recorded", {
+			request: id,
+			report: `post_event_${read.state}`,
+		});
+		return answer(200, id);
+	}
+
 	let outcome: string;
 	try {
 		const [row] = await asMailReports(

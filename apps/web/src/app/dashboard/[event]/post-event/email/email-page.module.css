@@ -1,0 +1,61 @@
+/* The head of a post-event email page: its name, and whether it is on and
+   who it goes to. */
+
+.head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--space-2xs) var(--space-s);
+	margin-block-end: var(--space-s);
+}
+
+.title {
+	margin: 0;
+	font-family: var(--font-display);
+	font-size: var(--text-h3);
+	font-weight: 700;
+	line-height: 1.25;
+}
+
+.status {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-xs);
+	margin: 0;
+	color: var(--muted);
+	font-size: var(--text-small);
+}
+
+.state {
+	padding: 1px var(--space-xs);
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-badge);
+	color: var(--ink);
+	font-size: var(--text-caption);
+}
+
+.boneHead {
+	composes: bone from "../../../../../components/ui/ui.module.css";
+	display: block;
+	width: 16rem;
+	height: calc(var(--text-h3) * 1.25);
+	margin-block-end: var(--space-s);
+}
+
+/* A word before sending: the sorry email's reminder to check guests in. */
+.note {
+	margin: 0 0 var(--space-s);
+	padding: var(--space-xs) var(--space-s);
+	border-left: 3px solid var(--stamp);
+	border-radius: var(--radius-s);
+	background: var(--tint);
+	font-size: var(--text-small);
+	line-height: 1.4;
+}
+
+.note a {
+	color: var(--stamp);
+	font-weight: 600;
+}

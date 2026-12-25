@@ -4,6 +4,8 @@ import { requireUser } from "@/lib/require-user";
 import { claimTickets } from "../../../claim-invites";
 import styles from "../../../dashboard.module.css";
 import { EmptyState } from "../../../empty-state";
+import { myCertificates } from "../../../my-certificates";
+import { myFeedback } from "../../../my-feedback";
 import events from "../../../events.module.css";
 import { myTickets } from "../../../my-tickets";
 import { TicketCard } from "../../../ticket-card";
@@ -28,9 +30,13 @@ export default async function AttendingPage({ searchParams }: Props) {
 	const user = await requireUser("/dashboard/attending", "self");
 
 	const query = parseQuery((await searchParams).q);
-	const tickets = await asUser(user, async (tx) => {
+	const { tickets, certificates, feedback } = await asUser(user, async (tx) => {
 		await claimTickets(tx, user);
-		return heldTickets(await myTickets(tx));
+		return {
+			tickets: heldTickets(await myTickets(tx)),
+			certificates: await myCertificates(tx),
+			feedback: await myFeedback(tx),
+		};
 	});
 	const now = new Date();
 	const shown = listTickets(tickets, query, now);
@@ -43,7 +49,12 @@ export default async function AttendingPage({ searchParams }: Props) {
 					<ul className={events.grid}>
 						{shown.map((ticket) => (
 							<li key={ticket.id}>
-								<TicketCard ticket={ticket} now={now} />
+								<TicketCard
+									ticket={ticket}
+									now={now}
+									certificates={certificates.get(ticket.id) ?? []}
+									feedback={feedback.get(ticket.id) ?? null}
+								/>
 							</li>
 						))}
 					</ul>

@@ -18,6 +18,38 @@ const NO_LIMIT: Record<string, string> = {
 		"asks in decideBatch()",
 	"app/auth/signout/route.ts POST": "ends the caller's own session",
 	"app/dashboard/[event]/guests/actions.ts getGuest": "a read",
+	"app/dashboard/[event]/post-event/certificates/actions.ts createCertificate":
+		"asks in ready()",
+	"app/dashboard/[event]/post-event/certificates/actions.ts renameCertificate":
+		"asks in ready()",
+	"app/dashboard/[event]/post-event/certificates/actions.ts deleteCertificate":
+		"asks in ready()",
+	"app/dashboard/[event]/post-event/certificates/actions.ts saveCertificateDesign":
+		"asks in ready()",
+	"app/dashboard/[event]/post-event/certificates/actions.ts saveCertificateRules":
+		"asks in ready()",
+	"app/dashboard/[event]/post-event/certificates/actions.ts previewCertificateAudience":
+		"a read",
+	"app/dashboard/[event]/post-event/certificates/actions.ts findCertificateGuests":
+		"a read",
+	"app/dashboard/[event]/post-event/certificates/sending.ts saveCertificateSending":
+		"asks in ready()",
+	"app/dashboard/[event]/post-event/certificates/sending.ts cancelCertificateSending":
+		"asks in ready()",
+	"app/dashboard/[event]/post-event/certificates/sending.ts sendCertificateTest":
+		"asks in ready()",
+	"app/dashboard/[event]/post-event/certificates/sending.ts resendCertificate":
+		"asks in ready()",
+	"app/dashboard/[event]/post-event/certificates/sending.ts revokeCertificate":
+		"asks in ready()",
+	"app/dashboard/[event]/post-event/certificates/sending.ts reissueCertificate":
+		"asks in ready()",
+	"app/dashboard/[event]/post-event/certificates/sending.ts certificateIssues":
+		"a read",
+	"app/dashboard/[event]/post-event/certificates/name-fixes.ts decideCertificateName":
+		"asks in ready()",
+	"app/dashboard/[event]/post-event/certificates/name-fixes.ts changeCertificateName":
+		"asks in ready()",
 	"app/dashboard/[event]/finance/refund-actions.ts refundOptions": "a read",
 	"app/dashboard/[event]/guests/guest-writes.ts guestFormValues": "a read",
 	"app/dashboard/[event]/guests/passes.ts getPass": "a read",

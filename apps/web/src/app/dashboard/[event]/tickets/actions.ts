@@ -1,6 +1,7 @@
 "use server";
 
 import {
+	couponTicketProblem,
 	checkTicket,
 	recordId,
 	type TicketField,
@@ -177,6 +178,36 @@ export async function saveTicket(
 					field: "price",
 					message: "Paid tickets are priced in rupees (INR) for now.",
 				} as const;
+			// A live discount code must not leave this ticket under ₹10.
+			if (v.priceMinor > 0n) {
+				const codes = await tx.coupon.findMany({
+					where: {
+						eventId,
+						active: true,
+						OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }],
+						AND: {
+							OR: [
+								{ allTickets: true },
+								{ tickets: { some: { ticketTypeId: ticketId } } },
+							],
+						},
+					},
+					select: { code: true, kind: true, value: true },
+				});
+				for (const c of codes) {
+					const low = couponTicketProblem(
+						c.kind === "amount" ? "amount" : "percent",
+						c.value,
+						[{ name: v.name, priceMinor: v.priceMinor }],
+					);
+					if (low)
+						return {
+							ok: false,
+							field: "price",
+							message: `At this price, the code ${c.code} would leave it under the ₹10 a paid ticket must cost. Change or turn off ${c.code} first, in Discount codes below.`,
+						} as const;
+				}
+			}
 			const { count } = await tx.ticketType.updateMany({
 				where: { id: ticketId, eventId },
 				data: {

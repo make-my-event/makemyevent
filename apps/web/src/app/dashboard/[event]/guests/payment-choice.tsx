@@ -108,8 +108,8 @@ export function PaymentChoice({
 				) : null}
 			</div>
 			<span className={styles.formHint} id={`${id}hint`}>
-				{formatRupees(BigInt(priceMinor))} ticket. Money paid to you directly
-				isn't through MakeMyEvent: no fee, and not in your payouts.
+				{formatRupees(BigInt(priceMinor))} ticket. Paid to you directly: no fee,
+				not in your payouts.
 			</span>
 			{problem ? <span className={styles.fieldError}>{problem}</span> : null}
 		</div>
