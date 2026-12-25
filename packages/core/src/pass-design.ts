@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
 	accentColour,
+	OWN_DESIGN_ID,
 	PASS_ACCENT_KEYS,
 	PASS_DESIGN_IDS,
 	PASS_HEIGHT,
@@ -10,8 +11,9 @@ import {
 } from "./pass-designs.ts";
 
 /**
- * A ticket's pass design: which artwork, its accent, and the layers on it,
- * the entry code and the text. Checked the same way in the editor and on
+ * A ticket's pass design: which artwork (a drawn one, or the organizer's
+ * own picture), its accent, and the layers on it, the entry code and the
+ * text. Checked the same way in the editor and on
  * the server; the database holds the outline again (ticket_designs).
  *
  * Positions are in the pass's own units, 720 × 280, from the top left.
@@ -148,16 +150,39 @@ function inside(layer: PassLayer): boolean {
 	);
 }
 
+/**
+ * Where an uploaded picture is stored: the event's own folder, under the
+ * name the server gave it (apps/web, api/events/[id]/media). The server
+ * also checks the folder is this event's; so does the database.
+ */
+export const PASS_IMAGE_PATH =
+	/^events\/[0-9a-f-]{36}\/pass-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$/;
+
 export const passDesign = z
 	.object({
-		base: z.enum(PASS_DESIGN_IDS),
+		base: z.enum([OWN_DESIGN_ID, ...PASS_DESIGN_IDS]),
 		accent: z.enum(PASS_ACCENT_KEYS).nullable(),
+		/** Own artwork only: the stored picture. */
+		image: z.string().regex(PASS_IMAGE_PATH).nullable().default(null),
+		/** Own artwork only: whether the picture is light or dark. */
+		tone: z.enum(["light", "dark"]).nullable().default(null),
 		layers: z
 			.array(z.discriminatedUnion("kind", [qrLayer, textLayer]))
 			.min(1)
 			.max(PASS_LAYERS_MAX),
 	})
 	.superRefine((design, ctx) => {
+		const own = design.base === OWN_DESIGN_ID;
+		if (own && (!design.image || !design.tone))
+			ctx.addIssue({
+				code: "custom",
+				message: "Upload your picture, or choose one of the designs.",
+			});
+		if (!own && (design.image || design.tone))
+			ctx.addIssue({
+				code: "custom",
+				message: "Only your own design has a picture.",
+			});
 		const codes = design.layers.filter((l) => l.kind === "qr").length;
 		if (codes !== 1)
 			ctx.addIssue({
@@ -186,6 +211,8 @@ export function defaultPassDesign(base?: PassDesign["base"]): PassDesign {
 	return {
 		base: base ?? "midnight-orbital",
 		accent: base ? null : "green",
+		image: null,
+		tone: null,
 		layers: [
 			{ id: "qr", kind: "qr", x: 584, y: 84, size: 112 },
 			{
@@ -345,13 +372,15 @@ export function contrastRatio(a: string, b: string): number {
 /** True when the layer's colour is hard to read on its design's ground. */
 export function lowContrast(
 	layer: PassTextLayer,
-	design: Pick<PassDesign, "base" | "accent">,
+	design: Pick<PassDesign, "base" | "accent"> & {
+		tone?: PassDesign["tone"];
+	},
 ): boolean {
-	const art = passArtwork(design.base);
+	const art = passArtwork(design.base, design.tone);
 	const colour = layerColour(
 		layer,
 		art,
-		accentColour(design.base, design.accent),
+		accentColour(design.base, design.accent, design.tone),
 	);
 	const large = PASS_TEXT_SIZES[layer.size] >= 26;
 	return contrastRatio(colour, art.ground) < (large ? 3 : 4.5);
@@ -419,16 +448,34 @@ export function textMarkup(
 	return `<text x="${layer.x}" y="${layer.y + Math.round(size * 0.95)}" font-size="${size}" font-weight="${layer.weight === "bold" ? 700 : 400}" fill="${layerColour(layer, art, accent)}" style="font-family:${escapeXml(face)}">${escapeXml(text)}</text>`;
 }
 
-/** The artwork alone: what the design strip shows. */
+/**
+ * The artwork alone: what the design strip shows. For the organizer's own
+ * design, `image` is the picture's address (the caller makes it from the
+ * stored path); it covers the pass, cropped to fill, never stretched.
+ */
 export function artworkMarkup(
-	design: Pick<PassDesign, "base" | "accent">,
+	design: Pick<PassDesign, "base" | "accent"> & {
+		tone?: PassDesign["tone"];
+	},
 	uid: string,
+	image?: string | null,
 ): string {
 	const safe = uid.replace(/[^a-z0-9-]/gi, "").slice(0, 40) || "p";
-	return passArtwork(design.base).draw(
-		accentColour(design.base, design.accent),
+	const ground = passArtwork(design.base, design.tone).draw(
+		accentColour(design.base, design.accent, design.tone),
 		safe,
 	);
+	if (design.base !== OWN_DESIGN_ID || !image) return ground;
+	return `${ground}<image href="${escapeXml(image)}" x="0" y="0" width="${PASS_WIDTH}" height="${PASS_HEIGHT}" preserveAspectRatio="xMidYMid slice"/>`;
+}
+
+/** The address of a design's picture, from where the bucket serves files. */
+export function passImageUrl(
+	design: Pick<PassDesign, "base" | "image">,
+	mediaBase: string,
+): string | null {
+	if (design.base !== OWN_DESIGN_ID || !design.image) return null;
+	return `${mediaBase.replace(/\/$/, "")}/${design.image}`;
 }
 
 /**
@@ -445,10 +492,12 @@ export function renderPass(options: {
 	fonts: PassFonts;
 	uid: string;
 	title?: string;
+	/** The own design's picture: passImageUrl's address. */
+	image?: string | null;
 }): string {
 	const { design, values, code, fonts, uid } = options;
-	const art = passArtwork(design.base);
-	const accent = accentColour(design.base, design.accent);
+	const art = passArtwork(design.base, design.tone);
+	const accent = accentColour(design.base, design.accent, design.tone);
 	const layers = design.layers
 		.map((layer) =>
 			layer.kind === "qr"
@@ -461,7 +510,7 @@ export function renderPass(options: {
 	const label = options.title
 		? `<title>${escapeXml(options.title)}</title>`
 		: "";
-	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PASS_WIDTH} ${PASS_HEIGHT}" width="${PASS_WIDTH}" height="${PASS_HEIGHT}" role="img">${label}${artworkMarkup(design, uid)}${layers}</svg>`;
+	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PASS_WIDTH} ${PASS_HEIGHT}" width="${PASS_WIDTH}" height="${PASS_HEIGHT}" role="img">${label}${artworkMarkup(design, uid, options.image)}${layers}</svg>`;
 }
 
 // ---- Samples -------------------------------------------------------------------

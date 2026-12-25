@@ -130,3 +130,55 @@ test("a ticket starts on Midnight Orbital in the brand green, bright on dark", (
 	// A design named keeps its own accent.
 	assert.equal(defaultPassDesign("swiss-grid").accent, null);
 });
+
+test("own artwork needs its picture and tone; drawn designs have neither", () => {
+	const image = `events/${crypto.randomUUID()}/pass-${crypto.randomUUID()}.webp`;
+	const own = { ...defaultPassDesign(), base: "own", image, tone: "dark" };
+	assert.equal(passDesign.safeParse(own).success, true);
+	assert.equal(passDesign.safeParse({ ...own, image: null }).success, false);
+	assert.equal(passDesign.safeParse({ ...own, tone: null }).success, false);
+	assert.equal(
+		passDesign.safeParse({ ...own, base: "classic" }).success,
+		false,
+	);
+	for (const bad of [
+		"https://evil.example/x.webp",
+		`events/${crypto.randomUUID()}/poster-${crypto.randomUUID()}.webp`,
+		`events/${crypto.randomUUID()}/../pass-${crypto.randomUUID()}.webp`,
+		`events/x/pass-${crypto.randomUUID()}.webp`,
+	])
+		assert.equal(
+			passDesign.safeParse({ ...own, image: bad }).success,
+			false,
+			bad,
+		);
+	// A design saved before own artwork existed still reads.
+	const { image: _i, tone: _t, ...old } = defaultPassDesign();
+	assert.equal(passDesign.safeParse(old).success, true);
+});
+
+test("own artwork draws the picture, escaped, under the layers", () => {
+	const image = `events/${crypto.randomUUID()}/pass-${crypto.randomUUID()}.webp`;
+	const design = passDesign.parse({
+		...defaultPassDesign(),
+		base: "own",
+		image,
+		tone: "dark",
+	});
+	const svg = renderPass({
+		design,
+		values,
+		code: SAMPLE_CODE,
+		fonts,
+		uid: "t",
+		image: 'https://x.test/a"b.webp',
+	});
+	assert.match(svg, /<image href="https:\/\/x\.test\/a&quot;b\.webp"/);
+	assert.ok(svg.indexOf("<image") < svg.indexOf("<text"));
+	// Light text on a dark picture.
+	assert.match(svg, /fill="#ffffff"/);
+	assert.equal(
+		accentColour("own", "green", "dark"),
+		accentColour("midnight-orbital", "green"),
+	);
+});

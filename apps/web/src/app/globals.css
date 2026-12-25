@@ -102,15 +102,15 @@
 		0 10px 24px color-mix(in srgb, var(--ink) 10%, transparent),
 		inset 0 1px 0 var(--card-light);
 	/* Depth (design-spec.md, Depth for controls): buttons stand up from the
-	   card, fields sink into it. */
+	   card; fields are a fill and a single edge, no inner shadow. */
 	--card-light: color-mix(in srgb, var(--surface) 90%, transparent);
 	--raise-fill: var(--surface);
 	--raise-light: color-mix(in srgb, var(--surface) 90%, transparent);
 	--raise-shade: color-mix(in srgb, var(--ink) 14%, transparent);
 	--raise: inset 0 1px 0 var(--raise-light), 0 1px 3px var(--raise-shade);
 	--sunk-fill: var(--paper);
-	--sunk-shade: color-mix(in srgb, var(--ink) 8%, transparent);
-	--sunk: inset 0 1px 2px var(--sunk-shade);
+	/* A text field's resting outline (design-spec.md, Field edges). */
+	--field-edge: var(--border-strong);
 
 	/* The band: the header's translucent surface, and nothing else.
 	   Solid paper is substituted where the blur is unavailable. */
@@ -179,8 +179,12 @@
 	--raise-fill: color-mix(in srgb, var(--ink) 10%, var(--surface));
 	--raise-light: color-mix(in srgb, var(--ink) 16%, transparent);
 	--raise-shade: rgb(0 0 0 / 0.45);
-	--sunk-shade: rgb(0 0 0 / 0.5);
-	--sunk: inset 0 1px 3px var(--sunk-shade);
+	/* Lighter than the card, not darker: in dark a field is a soft filled
+	   shape (design-spec.md, Field edges). */
+	--sunk-fill: var(--tint);
+	/* No resting outline in dark: its edge returns on hover, focus and
+	   error. */
+	--field-edge: transparent;
 	/* Dark paper sits further from anything that can pass behind it, so the
 	   band can give up a little more and still hold its text. */
 	--band: color-mix(in srgb, var(--paper) 88%, transparent);

@@ -8,6 +8,7 @@ import {
 	ImageRejected,
 	processInline,
 	processLogo,
+	processPassArt,
 	processPoster,
 	UPLOAD_MAX_BYTES,
 } from "@/lib/images";
@@ -32,8 +33,12 @@ import { type CurrentUser, getCurrentUser } from "@/lib/supabase/identity";
  */
 
 type Kind = "poster" | "logo";
-/** An image dropped into the About text: stored, not recorded on the event. */
-type UploadKind = Kind | "inline";
+/**
+ * Stored, not recorded on the event: an image dropped into the About text,
+ * or a ticket's own pass artwork. The About text or the design that names
+ * it is saved later, and takes only names in this event's folder.
+ */
+type UploadKind = Kind | "inline" | "pass";
 type Params = { params: Promise<{ id: string }> };
 
 function answer(status: number, message: string) {
@@ -50,7 +55,7 @@ function kindOf(value: unknown): Kind | null {
 }
 
 function uploadKindOf(value: unknown): UploadKind | null {
-	return value === "inline" ? value : kindOf(value);
+	return value === "inline" || value === "pass" ? value : kindOf(value);
 }
 
 /** Signed in, an event id, and the database's word that they may change it. */
@@ -130,6 +135,19 @@ export async function POST(request: Request, { params }: Params) {
 		const path = `events/${eventId}/about-${crypto.randomUUID()}.webp`;
 		try {
 			await putImage(path, await processInline(input));
+		} catch (error) {
+			if (error instanceof ImageRejected) return answer(422, error.message);
+			throw error;
+		}
+		return Response.json({ path, url: imageUrl(path) });
+	}
+
+	// A ticket's own pass artwork: the design editor shows it, and saves it
+	// with the rest of the design (tickets/[ticket]/design/actions.ts).
+	if (kind === "pass") {
+		const path = `events/${eventId}/pass-${crypto.randomUUID()}.webp`;
+		try {
+			await putImage(path, await processPassArt(input));
 		} catch (error) {
 			if (error instanceof ImageRejected) return answer(422, error.message);
 			throw error;

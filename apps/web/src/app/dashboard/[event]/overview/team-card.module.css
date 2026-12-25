@@ -77,11 +77,10 @@
 	width: 100%;
 	min-height: var(--control-compact);
 	padding: 0 calc(var(--space-xs) + 16px + var(--space-xs)) 0 var(--space-xs);
-	border: 1px solid var(--border-strong);
+	border: 1px solid var(--field-edge);
 	border-radius: var(--radius-compact);
 	background: var(--sunk-fill);
 	color: var(--ink);
-	box-shadow: var(--sunk);
 	font: inherit;
 	font-size: var(--text-small);
 }
@@ -249,12 +248,17 @@
 	font-weight: 500;
 }
 
+/* A member's role: a button that opens the list (PickMenu), drawn as the
+   row's other compact controls. */
 .select {
+	/* Raised, as the shared secondary button: buttons stand up from the card
+	   (design-spec.md, Depth for controls), they are not empty outlines. */
 	min-height: var(--control-compact);
 	padding: 0 var(--space-xs);
-	border: 1px solid var(--border-strong);
+	border: 1px solid var(--perforation);
 	border-radius: var(--radius-compact);
-	background: var(--surface);
+	background: var(--raise-fill);
+	box-shadow: var(--raise);
 	color: var(--ink);
 	font: inherit;
 	font-size: var(--text-caption);
@@ -263,6 +267,11 @@
 	transition:
 		background-color var(--motion),
 		border-color var(--motion);
+}
+
+/* Pressed: pushed in, its shadow and highlight gone. */
+.select:active:not(:disabled) {
+	box-shadow: none;
 }
 
 .select:hover {
@@ -274,12 +283,9 @@
 	outline-offset: 2px;
 }
 
-.select:disabled {
-	cursor: progress;
-	opacity: 0.6;
-}
-
 .iconButton {
+	/* Raised, as the shared secondary button: buttons stand up from the card
+	   (design-spec.md, Depth for controls), they are not empty outlines. */
 	display: inline-flex;
 	flex: none;
 	align-items: center;
@@ -287,9 +293,10 @@
 	width: var(--control-compact);
 	height: var(--control-compact);
 	padding: 0;
-	border: 1px solid var(--border-strong);
+	border: 1px solid var(--perforation);
 	border-radius: var(--radius-compact);
-	background: var(--surface);
+	background: var(--raise-fill);
+	box-shadow: var(--raise);
 	color: var(--ink);
 	cursor: pointer;
 	touch-action: manipulation;
@@ -297,6 +304,11 @@
 		background-color var(--motion),
 		border-color var(--motion),
 		color var(--motion);
+}
+
+/* Pressed: pushed in, its shadow and highlight gone. */
+.iconButton:active:not(:disabled) {
+	box-shadow: none;
 }
 
 .iconButton:hover {
