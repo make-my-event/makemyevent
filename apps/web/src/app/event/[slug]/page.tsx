@@ -25,6 +25,7 @@ import { type CardTicket, RegistrationCard } from "./registration-card";
 import { eventState, ticketState } from "./registration-state";
 import { eventJsonLd } from "./structured-data";
 import { eventWhen, shortWhen } from "./when";
+import { openCoupon } from "./open-coupon";
 import { openInvite } from "./open-invite";
 import { formatMoney } from "@/lib/money";
 import { initials, monogram } from "@/lib/initials";
@@ -156,16 +157,20 @@ function paymentsOn(): boolean {
 function payOf(
 	t: PublicEvent["tickets"][number],
 	currency: string | null,
+	/** With a discount code: its price, in paise, as text. */
+	codePrice?: string,
 ): CardTicket["pay"] {
-	if (t.priceMinor === "0" || (currency ?? "INR") !== "INR") return null;
+	const price = codePrice ?? t.priceMinor;
+	if (price === "0" || (currency ?? "INR") !== "INR") return null;
 	const fee = feeFor(
-		BigInt(t.priceMinor),
+		BigInt(price),
 		t.feePaidBy === "organizer" ? "organizer" : "guest",
 	);
 	// One ticket's; a group pays each of them per ticket.
 	return {
 		priceMinor: fee.price.toString(),
 		feeMinor: t.feePaidBy === "organizer" ? null : fee.fee.toString(),
+		listMinor: codePrice === undefined ? null : t.priceMinor,
 	};
 }
 
@@ -190,7 +195,9 @@ function hostLine(names: string[]): string {
 
 export default async function EventPage({ params, searchParams }: PageProps) {
 	const { slug } = await params;
-	const asked = (await searchParams).invite;
+	const query = await searchParams;
+	const asked = query.invite;
+	const codeAsked = query.code;
 	const found = await load(slug);
 	if (!found) notFound();
 	const { event, preview } = found;
@@ -201,11 +208,31 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 		: await placesTaken(event.id);
 
 	const state = eventState(event, now);
+	// The organizer's recap links, shown once the event is over.
+	const recap =
+		state.kind === "ended"
+			? [
+					event.recapVideoUrl
+						? { label: "Watch the recap", href: event.recapVideoUrl }
+						: null,
+					event.recapAlbumUrl
+						? { label: "See the photos", href: event.recapAlbumUrl }
+						: null,
+				].filter((link) => link !== null)
+			: [];
 	const payments = paymentsOn();
 	// A share link or access code: which invite-only ticket it opens.
 	const invite =
 		typeof asked === "string" && asked.trim() && !preview
 			? await openInvite(event.id, asked.trim())
+			: null;
+	// A discount code, typed or from its link: each paid ticket's price with
+	// it. Checked as given, not by the cached "has codes", so a code just
+	// turned on works at once.
+	const codeGiven = typeof codeAsked === "string" && codeAsked.trim() !== "";
+	const coupon =
+		codeGiven && payments && !preview
+			? await openCoupon(event.id, codeAsked)
 			: null;
 	const when = event.startsAt
 		? eventWhen(event.startsAt, event.endsAt, event.timeZone, now)
@@ -214,7 +241,8 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 		// Invite only: shown only to someone whose link or code opens it.
 		const invited = invite?.ticketId === t.id;
 		if (t.inviteOnly && !invited && !preview) return [];
-		const pay = payments ? payOf(t, event.currency) : null;
+		const codePrice = coupon?.prices[t.id];
+		const pay = payments ? payOf(t, event.currency, codePrice) : null;
 		const ticket = ticketState(
 			invited ? { ...t, inviteOnly: false } : t,
 			event,
@@ -236,7 +264,11 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 				// The fee beside the price from the start: never a surprise at Pay.
 				price: pay?.feeMinor
 					? `${formatRupees(BigInt(pay.priceMinor))} + ${formatRupees(BigInt(pay.feeMinor))} fee`
-					: priceText(t.priceMinor, event.currency),
+					: priceText(codePrice ?? t.priceMinor, event.currency),
+				was:
+					codePrice !== undefined
+						? priceText(t.priceMinor, event.currency)
+						: null,
 				state: ticket,
 				pay,
 				team:
@@ -435,6 +467,32 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 									</ul>
 								</div>
 							) : null}
+
+							{/* Post Event → Photos and recap: once it has ended. */}
+							{recap.length > 0 ? (
+								<section className={styles.recap} aria-labelledby="recap-label">
+									<h2 className={styles.label} id="recap-label">
+										Photos and recap
+									</h2>
+									<div className={styles.recapLinks}>
+										{recap.map((link) => (
+											<a
+												key={link.label}
+												className={styles.secondary}
+												href={link.href}
+												target="_blank"
+												rel="noopener noreferrer nofollow"
+											>
+												{link.label} <span aria-hidden="true">↗</span>
+												<span className={styles.srOnly}>
+													{" "}
+													(opens in a new tab)
+												</span>
+											</a>
+										))}
+									</div>
+								</section>
+							) : null}
 						</div>
 					</article>
 
@@ -462,6 +520,9 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 								typeof asked === "string" && asked.trim() !== "" && !invite
 							}
 							codeWelcome={event.tickets.some((t) => t.inviteOnly)}
+							coupon={coupon ? { code: coupon.code } : null}
+							couponAsked={codeGiven && !coupon && !preview}
+							couponsOn={payments && event.hasCoupons && !preview}
 						/>
 					</div>
 

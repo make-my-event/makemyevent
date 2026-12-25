@@ -137,6 +137,41 @@ export const LIMITS = {
 		says: "Too many waiting-list checks from this network.",
 	},
 	/**
+	 * QStash's calls to send certificates, before their signature is
+	 * checked: one per certificate as its time comes, and one every 30
+	 * seconds while a large send continues.
+	 */
+	"certificates.run": {
+		rules: [{ by: "ip", count: 1_200, per: 10 * MINUTE }],
+		withoutRedis: "local",
+		says: "Too many certificate runs from this network.",
+	},
+	/** The thank-you and sorry email job, as certificates.run. */
+	"event-mail.run": {
+		rules: [{ by: "ip", count: 1_200, per: 10 * MINUTE }],
+		withoutRedis: "local",
+		says: "Too many event email runs from this network.",
+	},
+	/**
+	 * A guest unsubscribing from an event's optional emails, from the link
+	 * in one or their mail app's own button. Signed links only, so this only
+	 * keeps a flood of forgeries off the database.
+	 */
+	/**
+	 * A guest saving their rating from the thank-you email's link. One guest
+	 * saves once or twice; this keeps forged links off the database.
+	 */
+	"feedback.save": {
+		rules: [{ by: "ip", count: 60, per: 10 * MINUTE }],
+		withoutRedis: "local",
+		says: "Too many answers from this network. Try again in a few minutes.",
+	},
+	unsubscribe: {
+		rules: [{ by: "ip", count: 120, per: 10 * MINUTE }],
+		withoutRedis: "local",
+		says: "Too many unsubscribes from this network.",
+	},
+	/**
 	 * The nightly retention job, before QStash's signature is checked: one
 	 * call a night, so a handful is plenty and forgeries get nowhere.
 	 */
@@ -358,6 +393,15 @@ export const LIMITS = {
 		withoutRedis: "local",
 		says: "You've imported a lot of files just now.",
 	},
+	/** Post Event → Feedback's CSV download, as the guest list's. */
+	"feedback.export": {
+		rules: [
+			{ by: "user", count: 20, per: HOUR },
+			{ by: "ip", count: 200, per: HOUR },
+		],
+		withoutRedis: "local",
+		says: "Too many downloads. Try again in a few minutes.",
+	},
 	"guest.export": {
 		rules: [
 			{ by: "user", count: 20, per: HOUR },
@@ -436,6 +480,54 @@ export const LIMITS = {
 		withoutRedis: "local",
 		says: "You're changing the blocklist too fast.",
 	},
+	/**
+	 * A test certificate, emailed to the organizer: a handful while they get
+	 * the design right.
+	 */
+	"certificates.test": {
+		rules: [
+			{ by: "user", count: 20, per: HOUR },
+			{ by: "site", count: 1_000, per: DAY },
+		],
+		withoutRedis: "refuse",
+		says: "Too many test certificates. Try again in a while.",
+	},
+	/** Certificates emailed again or reissued, by hand, one at a time. */
+	"certificates.resend": {
+		rules: [
+			{ by: "user", count: 300, per: HOUR },
+			{ by: "site", count: 5_000, per: DAY },
+		],
+		withoutRedis: "refuse",
+		says: "Too many certificates emailed again right now.",
+	},
+	/** A thank-you or sorry email, sent to the organizer alone. */
+	"event-mail.test": {
+		rules: [
+			{ by: "user", count: 20, per: HOUR },
+			{ by: "site", count: 1_000, per: DAY },
+		],
+		withoutRedis: "refuse",
+		says: "Too many test emails. Try again in a while.",
+	},
+	/** Turning an email on, scheduling it, Send now, or turning it off. */
+	"event-mail.send": {
+		rules: [
+			{ by: "user", count: 60, per: HOUR },
+			{ by: "site", count: 5_000, per: DAY },
+		],
+		withoutRedis: "refuse",
+		says: "Too many changes to when emails go. Try again in a while.",
+	},
+	/** A guest asking for the name on their certificate to be corrected. */
+	"certificates.name_ask": {
+		rules: [
+			{ by: "user", count: 10, per: HOUR },
+			{ by: "site", count: 2_000, per: DAY },
+		],
+		withoutRedis: "refuse",
+		says: "Too many name fixes asked for. Try again in a while.",
+	},
 	/** Counted in emails. One import of 2,000 fits; the site's is the bill's ceiling. */
 	"passes.send": {
 		rules: [
@@ -445,6 +537,16 @@ export const LIMITS = {
 		],
 		withoutRedis: "refuse",
 		says: "Too many passes are being emailed right now.",
+	},
+	/**
+	 * Opening a certificate from its link, and the page noting the guest saw
+	 * it. Shared around after an event, so the allowance is wide; it stops
+	 * one network trying link after link.
+	 */
+	"certificate.view": {
+		rules: [{ by: "ip", count: 300, per: 10 * MINUTE }],
+		withoutRedis: "local",
+		says: "Too many certificates opened from this network.",
 	},
 	/**
 	 * Opening a ticket from its emailed link. A venue's Wi-Fi is one network

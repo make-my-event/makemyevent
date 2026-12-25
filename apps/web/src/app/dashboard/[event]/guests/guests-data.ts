@@ -33,6 +33,8 @@ export type GuestRow = {
 	transferredFrom: string | null;
 	/** Waitlisted and offered a place that's still held for them. */
 	offered: boolean;
+	/** Paid online with a discount code: the code. */
+	coupon: string | null;
 	/** Answers by field id, as words, for the optional columns. */
 	answers: Record<string, string>;
 };
@@ -168,6 +170,42 @@ export async function guestPage(
 					})
 				).map((g) => [g.bookingId, g._count._all] as const),
 	);
+	// The codes used on this page's online payments: the place's own order,
+	// a waiting-list offer's, or its booking's (a group pays on its first).
+	const ids = page.map((row) => row.id);
+	const coded =
+		page.length === 0
+			? []
+			: await tx.order.findMany({
+					where: {
+						eventId,
+						status: "paid",
+						couponCode: { not: null },
+						OR: [
+							{ registrationId: { in: ids } },
+							{ offerRegistrationId: { in: ids } },
+							...(bookingIds.length
+								? [{ registration: { bookingId: { in: bookingIds } } }]
+								: []),
+						],
+					},
+					select: {
+						couponCode: true,
+						registrationId: true,
+						offerRegistrationId: true,
+						registration: { select: { bookingId: true } },
+					},
+				});
+	const codeOf = new Map<string, string>();
+	for (const order of coded) {
+		const code = order.couponCode ?? "";
+		for (const key of [
+			order.registrationId,
+			order.offerRegistrationId,
+			order.registration?.bookingId,
+		])
+			if (key) codeOf.set(key, code);
+	}
 	return {
 		rows: page.map((row) => ({
 			id: row.id,
@@ -189,6 +227,10 @@ export async function guestPage(
 				row.offerLapsedAt === null &&
 				row.offerExpiresAt !== null &&
 				row.offerExpiresAt.getTime() > Date.now(),
+			coupon:
+				codeOf.get(row.id) ??
+				(row.bookingId ? codeOf.get(row.bookingId) : undefined) ??
+				null,
 			answers: Object.fromEntries(
 				row.answers.flatMap((answer) => {
 					const field = byId.get(answer.fieldId);

@@ -264,11 +264,7 @@ export function ZonePicker({
 				</div>
 			</div>
 			<p className={styles.hint} id={`${id}hint`} aria-live="polite">
-				{error ? (
-					<span className={styles.error}>{error}</span>
-				) : (
-					status || "Times below are in this zone"
-				)}
+				{error ? <span className={styles.error}>{error}</span> : status}
 			</p>
 			{!value && own ? (
 				<button

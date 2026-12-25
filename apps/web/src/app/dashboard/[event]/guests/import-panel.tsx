@@ -323,8 +323,7 @@ export function ImportPanel({
 								}}
 							/>
 							<span className={styles.formHint}>
-								Share it as "Anyone with the link can view". The tab in the link
-								is the one read.
+								Share it as "Anyone with the link can view".
 							</span>
 						</label>
 					)}

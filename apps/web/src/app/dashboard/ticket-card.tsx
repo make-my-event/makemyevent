@@ -1,8 +1,16 @@
 import Link from "next/link";
-import { CalendarIcon, QrIcon, RightIcon } from "@/components/icons";
+import {
+	AwardIcon,
+	CalendarIcon,
+	ChatIcon,
+	QrIcon,
+	RightIcon,
+} from "@/components/icons";
 import { cardWhen } from "@/lib/event-text";
 import { imageUrl } from "@/lib/storage";
 import styles from "./events.module.css";
+import type { MyCertificate } from "./my-certificates";
+import type { MyFeedback } from "./my-feedback";
 import type { MyTicket } from "./my-tickets";
 import { initialsOf } from "./organized-events";
 import { ticketState } from "./ticket-state";
@@ -10,9 +18,21 @@ import { ticketState } from "./ticket-state";
 /**
  * One ticket on the Attending list: the Organized card's frame, so the two
  * lists read as one, with the ticket and its code where the host's numbers
- * are. The whole card opens the pass.
+ * are. The whole card opens the pass; a certificate the event sent them
+ * opens from its own link in the footer, above that.
  */
-export function TicketCard({ ticket, now }: { ticket: MyTicket; now: Date }) {
+export function TicketCard({
+	ticket,
+	now,
+	certificates = [],
+	feedback = null,
+}: {
+	ticket: MyTicket;
+	now: Date;
+	certificates?: MyCertificate[];
+	/** Their thank-you asked for a rating, still open. */
+	feedback?: MyFeedback | null;
+}) {
 	const state = ticketState(ticket, now);
 	const startsAt = ticket.startsAt?.toISOString() ?? null;
 	const place =
@@ -87,6 +107,37 @@ export function TicketCard({ ticket, now }: { ticket: MyTicket; now: Date }) {
 							<span className={styles.srOnly}> for {ticket.eventTitle}</span>
 							<RightIcon className={styles.manageIcon} />
 						</Link>
+						{feedback ? (
+							<a
+								className={styles.certificate}
+								href={feedback.href}
+								title={`Rate ${ticket.eventTitle}`}
+							>
+								<ChatIcon className={styles.manageIcon} />
+								{feedback.rated ? "Your rating" : "Rate this event"}
+								<span className={styles.srOnly}>, {ticket.eventTitle}</span>
+							</a>
+						) : null}
+						{certificates.length > 0 ? (
+							<span className={styles.certificates}>
+								{certificates.map((c) => (
+									<a
+										key={c.href}
+										className={styles.certificate}
+										href={c.href}
+										title={`${c.name} certificate, ${ticket.eventTitle}`}
+									>
+										<AwardIcon className={styles.manageIcon} />
+										{certificates.length === 1 ? "Certificate" : c.name}
+										<span className={styles.srOnly}>
+											{certificates.length === 1
+												? `: ${c.name}, ${ticket.eventTitle}`
+												: ` certificate, ${ticket.eventTitle}`}
+										</span>
+									</a>
+								))}
+							</span>
+						) : null}
 					</div>
 				</div>
 			</div>

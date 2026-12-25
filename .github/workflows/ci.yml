@@ -159,6 +159,18 @@ jobs:
       - name: A pass design holds its shape, and only the event's managers change it
         run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/ticket-designs.sql
 
+      - name: A certificate holds its shape, and only the event's managers see or change it
+        run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/certificates.sql
+
+      - name: A post-event email holds its shape, and only the event's managers see or change it
+        run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/post-event-emails.sql
+
+      - name: Feedback is saved only through its open link, and only the event's managers read it
+        run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/event-feedback.sql
+
+      - name: Recap links are https only, and only the event's managers change them
+        run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/event-recap-links.sql
+
       - name: A guest's ticket page reads one ticket, and only what it shows
         run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/ticket-view.sql
 

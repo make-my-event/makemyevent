@@ -62,11 +62,8 @@ export default async function EmailSettingsPage({ params }: Props) {
 				/>
 			</div>
 			<p className={styles.lead}>
-				Passes, cancellations, waiting-list offers and ticket invites from{" "}
-				{org.name}'s events can go out through your own mail server, from your
-				address. Sign-in and account emails always come from MakeMyEvent. If
-				your server fails, the email is sent from MakeMyEvent instead, so guests
-				still get it.
+				Send {org.name}'s event emails from your own address. If your server
+				fails, MakeMyEvent sends them instead.
 			</p>
 			{saved ? (
 				<dl className={styles.details}>

@@ -1,6 +1,8 @@
 import { type MemberRole, managesTeam } from "@makemyevent/core";
 import type { Metadata } from "next";
+import { eventOver } from "@/lib/after-event";
 import { asUser } from "@/lib/db";
+import { audienceCount } from "@/lib/post-event-audience";
 import { env } from "@/lib/env";
 import styles from "../event-shell.module.css";
 import { choiceSplit } from "../choice-split";
@@ -17,6 +19,7 @@ import {
 import { ShareCard } from "./share-card";
 import { eventOrgTeam, type OrgTeamRow } from "./org-team";
 import { TeamCard, type TeamMember } from "./team-card";
+import { ThankYouNudge } from "./thank-you-nudge";
 
 export const metadata: Metadata = {
 	title: "Overview",
@@ -38,9 +41,12 @@ export default async function EventOverviewPage({ params }: Props) {
 	//
 	// The team in the same transaction: the owner (the host's own row, which
 	// row-level security lets a teammate read) and every member, oldest first.
-	const { recent, team, split, inside, orgTeam, orgAccess } = await asUser(
-		event.viewer,
-		async (tx) => {
+	const over = eventOver(event);
+	// Only those who manage the event reach Post Event.
+	const nudgeable =
+		event.role !== "volunteer" && over !== null && over <= new Date();
+	const { recent, team, split, inside, orgTeam, orgAccess, toThank } =
+		await asUser(event.viewer, async (tx) => {
 			const recent = await tx.registration.findMany({
 				where: { eventId: event.id, status: "confirmed" },
 				orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -92,9 +98,19 @@ export default async function EventOverviewPage({ params }: Props) {
 						`
 					)[0]?.role ?? null)
 				: null;
-			return { recent, team, split, inside, orgTeam, orgAccess };
-		},
-	);
+			// Whom the thank-you email would go to, while it is still off and
+			// has never gone; 0 hides the reminder.
+			let toThank = 0;
+			if (nudgeable) {
+				const mail = await tx.postEventEmail.findUnique({
+					where: { eventId_kind: { eventId: event.id, kind: "thank_you" } },
+					select: { sendAt: true, firstSentAt: true },
+				});
+				if (!mail?.sendAt && !mail?.firstSentAt)
+					toThank = await audienceCount(tx, event.id, "thank_you");
+			}
+			return { recent, team, split, inside, orgTeam, orgAccess, toThank };
+		});
 	const own: TeamMember[] = [
 		{
 			id: null,
@@ -146,6 +162,9 @@ export default async function EventOverviewPage({ params }: Props) {
 	return (
 		<main>
 			<h2 className={styles.srOnly}>Overview</h2>
+			{toThank > 0 ? (
+				<ThankYouNudge slug={event.slug} guests={toThank} />
+			) : null}
 			<GlanceCard
 				glance={glance}
 				timeZone={event.timeZone}

@@ -37,6 +37,8 @@
 }
 
 .viewAll {
+	composes: touch touchText from "../../../../components/ui/ui.module.css";
+	position: relative;
 	display: inline-flex;
 	align-items: center;
 	min-height: var(--control-compact);

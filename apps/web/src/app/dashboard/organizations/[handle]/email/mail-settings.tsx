@@ -233,8 +233,7 @@ function MailForm({
 							</button>
 						</div>
 						<p className={styles.help} id={`${id}password-help`}>
-							For Gmail or Outlook, an app password made in your account's
-							security settings, not your usual one.
+							For Gmail or Outlook, an app password, not your usual one.
 						</p>
 						{error("password") ? (
 							<p className={styles.fieldError} id={`${id}password-error`}>

@@ -339,6 +339,8 @@ a.cardItem:hover .cardGo {
 }
 
 .check {
+	composes: touch from "../../../../components/ui/ui.module.css";
+	position: relative;
 	display: inline-flex;
 	align-items: center;
 	gap: var(--space-xs);
@@ -364,6 +366,8 @@ a.cardItem:hover .cardGo {
 }
 
 .chip {
+	composes: touch from "../../../../components/ui/ui.module.css";
+	position: relative;
 	display: inline-flex;
 	align-items: center;
 	gap: var(--space-2xs);
@@ -423,6 +427,8 @@ a.cardItem:hover .cardGo {
 }
 
 .messageClose {
+	composes: touch from "../../../../components/ui/ui.module.css";
+	position: relative;
 	display: grid;
 	width: var(--control-compact);
 	height: var(--control-compact);
@@ -647,6 +653,8 @@ a.cardItem:hover .cardGo {
 }
 
 .iconButton {
+	composes: touch from "../../../../components/ui/ui.module.css";
+	position: relative;
 	display: inline-grid;
 	width: var(--control-compact);
 	height: var(--control-compact);
@@ -1384,6 +1392,7 @@ a.cardItem:hover .cardGo {
 }
 
 .segment {
+	composes: touch from "../../../../components/ui/ui.module.css";
 	position: relative;
 	display: grid;
 	min-height: var(--control-compact);
@@ -1628,6 +1637,7 @@ a.cardItem:hover .cardGo {
 
 .headAction {
 	composes: secondary;
+	position: relative;
 	min-height: var(--control-compact);
 	padding-block: 0;
 	padding-inline: var(--space-s);
@@ -1655,4 +1665,10 @@ a.cardItem:hover .cardGo {
 	composes: input from "../../../../components/ui/ui.module.css";
 	min-height: calc(var(--control) * 2);
 	resize: vertical;
+}
+
+/* Its touch area (ui.module.css): a rule of its own, as one rule can't
+   compose from this sheet and another. */
+.headAction {
+	composes: touch from "../../../../components/ui/ui.module.css";
 }

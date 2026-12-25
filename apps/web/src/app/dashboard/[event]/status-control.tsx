@@ -209,6 +209,11 @@ export function StatusControl({
 						onClick={() => menu.setOpen((open) => !open)}
 					>
 						<span className={styles.srOnly}>Status: </span>
+						<span
+							className={styles.buttonDot}
+							data-status={status}
+							aria-hidden="true"
+						/>
 						{status === "draft" ? "Publish" : LABELS[status]}
 						<ChevronDownIcon className={styles.chevron} />
 					</button>

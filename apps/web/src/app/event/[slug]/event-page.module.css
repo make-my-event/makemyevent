@@ -279,11 +279,11 @@
 	font-weight: 700;
 }
 
-/* H3 sizes: the title sits in a strip beside the poster. */
+/* H2 on phones and tablets (22px, 24px); 24px beside a wide poster. */
 .title {
 	margin: 0;
 	font-family: var(--font-display);
-	font-size: 20px;
+	font-size: var(--text-h2);
 	font-weight: 700;
 	line-height: 1.25;
 	overflow-wrap: anywhere;
@@ -456,6 +456,19 @@ a.cell:focus-visible {
 .iconButton:focus-visible {
 	outline: 2px solid var(--stamp);
 	outline-offset: 2px;
+}
+
+/* Phone: cards keep 16px inside, so text has the width; when and where
+   stack, so the date and time each stay on one line. */
+@media (max-width: 639px) {
+	.card,
+	.ticketBody {
+		padding: var(--space-s);
+	}
+
+	.cells {
+		grid-template-columns: minmax(0, 1fr);
+	}
 }
 
 /* Phone, with a poster: when, where and the links run across the card
@@ -682,4 +695,25 @@ a.cell:focus-visible {
 .footLinks a:focus-visible {
 	outline: 2px solid var(--stamp);
 	outline-offset: 2px;
+}
+
+/* ---- Photos and recap (after the event) --------------------------------- */
+
+.recap {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-xs);
+	margin-top: var(--space-s);
+	padding-top: var(--space-s);
+	border-top: 1px dashed var(--perforation);
+}
+
+.recapLinks {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-xs);
+}
+
+.recap .label {
+	margin: 0;
 }

@@ -1,6 +1,11 @@
 import "server-only";
 import { asVisitor } from "./db";
-import { type Email, type SendResult, sendEmail } from "./email";
+import {
+	type Email,
+	type SendResult,
+	sendEmail,
+	unsubscribeHeaders,
+} from "./email";
 import { fromName, mailKey, openLogin, sendThrough } from "./mail-server";
 import { claimOnce, forget, keep, recall } from "./shared-cache";
 
@@ -120,6 +125,9 @@ export async function sendEventEmail(
 		text: email.text,
 		...(email.replyTo ? { replyTo: email.replyTo } : {}),
 		...(email.attachments ? { attachments: email.attachments } : {}),
+		...(email.unsubscribeUrl
+			? { headers: unsubscribeHeaders(email.unsubscribeUrl) }
+			: {}),
 	});
 	if (sent.ok) return sent;
 	await forget(claim);

@@ -1,5 +1,7 @@
 import "server-only";
 import {
+	asCertificates as runAsCertificates,
+	asEventMail as runAsEventMail,
 	asMailReports as runAsMailReports,
 	asPayments as runAsPayments,
 	asRetention as runAsRetention,
@@ -103,4 +105,27 @@ export function asMailReports<T>(
 	limits?: Limits,
 ): Promise<T> {
 	return runAsMailReports(database(), work, limits);
+}
+
+/**
+ * Runs `work` as the certificates role, for the certificate sending job
+ * alone (app/api/certificates/run), after QStash's signature has been
+ * checked.
+ */
+export function asCertificates<T>(
+	work: (tx: Tx) => Promise<T>,
+	limits?: Limits,
+): Promise<T> {
+	return runAsCertificates(database(), work, limits);
+}
+
+/**
+ * Runs `work` as the event mail role, for the thank-you and sorry email job
+ * alone (app/api/event-mail/run), after QStash's signature has been checked.
+ */
+export function asEventMail<T>(
+	work: (tx: Tx) => Promise<T>,
+	limits?: Limits,
+): Promise<T> {
+	return runAsEventMail(database(), work, limits);
 }

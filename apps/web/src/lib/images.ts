@@ -133,3 +133,75 @@ export async function processPassArt(input: Buffer): Promise<Buffer> {
 		throw new ImageRejected("That image could not be processed. Try another.");
 	}
 }
+
+/** A certificate's design: up to A4 at 300 dpi on its longer side. */
+export const CERT_DESIGN_MAX = 3508;
+/** A signature, logo or seal placed on a certificate. */
+export const CERT_PICTURE_MAX = 1200;
+
+export type Sized = { body: Buffer; width: number; height: number };
+
+/**
+ * An organizer's own certificate design, kept in its own shape (never
+ * cropped: the guest's details are placed on it after), no larger than
+ * A4 at 300 dpi on its longer side and never enlarged. Its size is handed
+ * back, as it sets the certificate's sheet.
+ */
+export async function processCertificateDesign(input: Buffer): Promise<Sized> {
+	const image = await decode(input);
+	let out: { data: Buffer; info: { width: number; height: number } };
+	try {
+		out = await image
+			.resize(CERT_DESIGN_MAX, CERT_DESIGN_MAX, {
+				fit: "inside",
+				withoutEnlargement: true,
+			})
+			.flatten({ background: "#ffffff" })
+			.webp({ quality: 88 })
+			.toBuffer({ resolveWithObject: true });
+	} catch {
+		throw new ImageRejected("That image could not be processed. Try another.");
+	}
+	const { width, height } = out.info;
+	if (Math.min(width, height) < 300)
+		throw new ImageRejected(
+			"That design is too small. Export it at 2480 px or wider.",
+		);
+	if (height > 4 * width || width > 4 * height)
+		throw new ImageRejected(
+			"Use a design no more than 4 times as long as it is wide.",
+		);
+	return { body: out.data, width, height };
+}
+
+/**
+ * A signature, logo or seal for a certificate: its own shape, its
+ * transparency kept, no larger than 1200 px on its longer side. Says whether
+ * every pixel is solid, which would show as a box on the design.
+ */
+export async function processCertificatePicture(
+	input: Buffer,
+): Promise<Sized & { opaque: boolean }> {
+	const image = await decode(input);
+	try {
+		const resized = image.resize(CERT_PICTURE_MAX, CERT_PICTURE_MAX, {
+			fit: "inside",
+			withoutEnlargement: true,
+		});
+		const [{ isOpaque }, out] = await Promise.all([
+			resized.clone().stats(),
+			resized
+				.clone()
+				.webp({ quality: 90, alphaQuality: 100 })
+				.toBuffer({ resolveWithObject: true }),
+		]);
+		return {
+			body: out.data,
+			width: out.info.width,
+			height: out.info.height,
+			opaque: isOpaque,
+		};
+	} catch {
+		throw new ImageRejected("That image could not be processed. Try another.");
+	}
+}

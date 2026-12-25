@@ -1,0 +1,57 @@
+/* The one-line reminder at the top of Overview once the event is over and
+   its thank-you email is still off. The same frame as Share. */
+
+.nudge {
+	display: flex;
+	align-items: center;
+	gap: var(--space-xs);
+	margin-bottom: var(--space-xs);
+	padding: var(--space-s);
+	border: 1px solid var(--card-edge);
+	border-radius: var(--radius-l);
+	background: var(--surface);
+	box-shadow: var(--shadow-card);
+	color: var(--ink);
+	text-decoration: none;
+	touch-action: manipulation;
+	transition: border-color var(--motion);
+}
+
+.nudge:hover {
+	border-color: var(--stamp);
+}
+
+.nudge:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+.icon {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: var(--control-compact);
+	height: var(--control-compact);
+	border-radius: var(--radius-compact);
+	background: var(--stamp-tint);
+	color: var(--stamp);
+}
+
+.icon svg {
+	width: 16px;
+	height: 16px;
+}
+
+.text {
+	flex: 1;
+	min-width: 0;
+	font-size: var(--text-small);
+	line-height: 1.4;
+}
+
+.go {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	color: var(--muted);
+}

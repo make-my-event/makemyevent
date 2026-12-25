@@ -22,6 +22,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+	type ReactNode,
 	useEffect,
 	useId,
 	useMemo,
@@ -205,6 +206,7 @@ export function TicketsView({
 	pass,
 	tickets,
 	inviteMail,
+	coupons,
 }: {
 	eventId: string;
 	eventCapacity: number | null;
@@ -219,6 +221,8 @@ export function TicketsView({
 	tickets: TicketRow[];
 	/** The weekly invite email limit; null when it couldn't be read. */
 	inviteMail: InviteMail | null;
+	/** The discount codes card, under the tickets. */
+	coupons?: ReactNode;
 }) {
 	const router = useRouter();
 	const [selectedId, setSelectedId] = useState(tickets[0]?.id ?? null);
@@ -512,6 +516,7 @@ export function TicketsView({
 					) : null}
 				</section>
 			</div>
+			{coupons}
 		</div>
 	);
 }
