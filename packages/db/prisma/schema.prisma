@@ -1350,10 +1350,10 @@ model CertificateIssue {
   revokedAt      DateTime? @map("revoked_at") @db.Timestamptz
   revokedById    String?   @map("revoked_by_id") @db.Uuid
 
-  certificate  Certificate          @relation(fields: [certificateId, eventId], references: [id, eventId], onDelete: Cascade, onUpdate: NoAction)
-  registration Registration?        @relation(fields: [registrationId, eventId], references: [id, eventId], onDelete: Cascade, onUpdate: NoAction)
-  issuedBy     User?                @relation("certificatesIssued", fields: [issuedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
-  revokedBy    User?                @relation("certificatesRevoked", fields: [revokedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  certificate  Certificate          @relation(fields: [certificateId, eventId], references: [id, eventId], onDelete: Cascade, onUpdate: NoAction, map: "certificate_issues_certificate_fkey")
+  registration Registration?        @relation(fields: [registrationId, eventId], references: [id, eventId], onDelete: Cascade, onUpdate: NoAction, map: "certificate_issues_registration_fkey")
+  issuedBy     User?                @relation("certificatesIssued", fields: [issuedById], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "certificate_issues_issued_by_fkey")
+  revokedBy    User?                @relation("certificatesRevoked", fields: [revokedById], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "certificate_issues_revoked_by_fkey")
   nameFixes    CertificateNameFix[]
 
   @@index([certificateId, issuedAt])
@@ -1446,8 +1446,8 @@ model PostEventEmailSend {
   // This guest's email asked for a rating (set by the job).
   withRating     Boolean   @default(false) @map("with_rating")
 
-  email        PostEventEmail @relation(fields: [emailId, eventId], references: [id, eventId], onDelete: Cascade, onUpdate: NoAction)
-  registration Registration   @relation(fields: [registrationId, eventId], references: [id, eventId], onDelete: Cascade, onUpdate: NoAction)
+  email        PostEventEmail @relation(fields: [emailId, eventId], references: [id, eventId], onDelete: Cascade, onUpdate: NoAction, map: "post_event_email_sends_email_fkey")
+  registration Registration   @relation(fields: [registrationId, eventId], references: [id, eventId], onDelete: Cascade, onUpdate: NoAction, map: "post_event_email_sends_registration_fkey")
 
   @@unique([emailId, registrationId], map: "post_event_email_sends_once")
   @@index([registrationId, eventId], map: "post_event_email_sends_registration_idx")
@@ -1466,9 +1466,9 @@ model EventFeedback {
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime @default(now()) @map("updated_at") @db.Timestamptz
 
-  registration Registration @relation(fields: [registrationId, eventId], references: [id, eventId], onDelete: Cascade, onUpdate: NoAction)
+  registration Registration @relation(fields: [registrationId, eventId], references: [id, eventId], onDelete: Cascade, onUpdate: NoAction, map: "event_feedback_registration_fkey")
 
-  @@index([eventId, rating])
+  @@index([eventId, rating], map: "event_feedback_event_idx")
   @@map("event_feedback")
 }
 
@@ -1480,7 +1480,7 @@ model EventEmailOptout {
   address   String
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
 
-  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "event_email_optouts_event_fkey")
 
   @@id([eventId, address])
   @@map("event_email_optouts")
