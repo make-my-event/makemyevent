@@ -517,7 +517,13 @@ export function GuestsList({
 						)}
 					</div>
 				) : (
-					<div className={styles.tableWrap} aria-busy={navigating || undefined}>
+					<section
+						className={styles.tableWrap}
+						aria-label="Guests table"
+						aria-busy={navigating || undefined}
+						// biome-ignore lint/a11y/noNoninteractiveTabindex: a region that scrolls sideways must take focus so a keyboard can scroll it (WCAG 2.1.1)
+						tabIndex={0}
+					>
 						<table className={styles.table}>
 							<thead>
 								<tr>
@@ -537,7 +543,9 @@ export function GuestsList({
 											/>
 										</th>
 									) : null}
-									<th scope="col">Guest</th>
+									<th scope="col" className={styles.guestTh}>
+										Guest
+									</th>
 									{showTicket ? <th scope="col">Ticket</th> : null}
 									<th scope="col">Status</th>
 									{visibleColumns.map((column) => (
@@ -707,7 +715,7 @@ export function GuestsList({
 								})}
 							</tbody>
 						</table>
-					</div>
+					</section>
 				)}
 
 				{selecting && selected.size > 0 ? (

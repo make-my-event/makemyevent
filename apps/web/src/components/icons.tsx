@@ -426,3 +426,14 @@ export function ChatIcon({ className }: IconProps) {
 		</Icon>
 	);
 }
+
+/** Three dots in a row: more actions. */
+export function MoreIcon({ className }: IconProps) {
+	return (
+		<Icon className={className}>
+			<circle cx="3.5" cy="8" r="0.75" />
+			<circle cx="8" cy="8" r="0.75" />
+			<circle cx="12.5" cy="8" r="0.75" />
+		</Icon>
+	);
+}

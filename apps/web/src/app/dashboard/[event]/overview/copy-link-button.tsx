@@ -21,7 +21,9 @@ export function CopyLinkButton({ url }: { url: string }) {
 				aria-label="Copy link"
 			>
 				{copied ? <TickIcon className={styles.done} /> : <CopyIcon />}
-				<span aria-hidden="true">{copied ? "Copied" : "Copy"}</span>
+				<span className={styles.word} aria-hidden="true">
+					{copied ? "Copied" : "Copy"}
+				</span>
 			</button>
 			<span className={styles.srOnly} aria-live="polite">
 				{copied ? "Link copied" : ""}

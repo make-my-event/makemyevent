@@ -212,18 +212,19 @@
 	height: var(--control-compact);
 }
 
-/* Phones: the link on its own row, the buttons under it at the right. */
+/* Phones: one row, the link and three square icon buttons beside it (their
+   names stay for screen readers), as MakeMyPass keeps its share line. */
 @media (max-width: 767px) {
-	.card {
-		flex-wrap: wrap;
+	.word {
+		display: none;
 	}
 
-	.field,
-	.boneField {
-		flex-basis: 100%;
+	.button {
+		width: var(--control-compact);
+		padding-inline: 0;
 	}
 
-	.buttons {
-		margin-inline-start: auto;
+	.boneButton {
+		width: var(--control-compact);
 	}
 }

@@ -174,6 +174,29 @@ a.cardItem:hover .cardGo {
 	justify-self: end;
 }
 
+/* One card per row (phones and tablets): the count and the arrow sit side by
+   side on one line, so the text gets the width. */
+@media (max-width: 899px) {
+	.cardItem {
+		grid-template-columns: auto minmax(0, 1fr) auto auto;
+		grid-template-rows: auto;
+	}
+
+	.cardIcon {
+		grid-row: 1;
+	}
+
+	.cardGo {
+		grid-row: 1;
+		grid-column: 4;
+	}
+
+	.cardItem .soonTag {
+		grid-row: 1;
+		grid-column: 3 / span 2;
+	}
+}
+
 /* ---- The list -------------------------------------------------------------- */
 
 .list {
@@ -447,6 +470,11 @@ a.cardItem:hover .cardGo {
 	overflow-x: auto;
 	border-top: 1px solid var(--perforation);
 	transition: opacity var(--motion);
+}
+
+.tableWrap:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: -2px;
 }
 
 /* The list and its empty state fade into each other's place rather than
@@ -731,68 +759,91 @@ a.cardItem:hover .cardGo {
 	color: var(--muted);
 }
 
-/* Phones: each guest is a card, its cells labelled. */
+/* Phones: the table stays a table, as on MakeMyPass, and slides sideways
+   inside the card. The guest column is pinned at the left, so a row always
+   says whose it is; one short row per guest. */
 @media (max-width: 767px) {
-	.table thead {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-	}
-
-	.table,
-	.table tbody,
-	.table tr,
+	.table th,
 	.table td {
-		display: block;
+		padding-inline: var(--space-xs);
 	}
 
-	.table tr {
-		position: relative;
-		padding: var(--space-s);
+	.table th:first-child,
+	.table td:first-child {
+		padding-inline-start: var(--space-s);
 	}
 
-	.table tbody tr + tr {
-		border-top: 1px dashed var(--perforation);
+	.guestTd,
+	.guestCell {
+		min-width: 0;
 	}
 
-	.table tbody tr + tr td {
-		border-top: 0;
+	.guestTd {
+		width: 11rem;
+		max-width: 11rem;
 	}
 
-	.table td {
-		padding: var(--space-2xs) 0;
-	}
-
-	.table td[data-label] {
-		display: grid;
-		grid-template-columns: 7rem minmax(0, 1fr);
+	.guestCell {
 		gap: var(--space-xs);
 	}
 
-	.table td[data-label]::before {
-		content: attr(data-label);
-		color: var(--muted);
+	.statuses {
+		flex-wrap: nowrap;
+	}
+
+	.guestCell .avatar {
+		width: var(--control-compact);
+		height: var(--control-compact);
 		font-size: var(--text-caption);
 	}
 
-	.table td.guestTd {
-		min-width: 0;
-		padding-inline-end: calc(var(--control-compact) + var(--space-xs));
+	.name,
+	.email {
+		overflow: hidden;
+		overflow-wrap: normal;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
-	.actionsCell {
-		position: absolute;
-		top: var(--space-s);
-		right: var(--space-s);
-		width: auto;
+	/* Pinned: the guest column, and the tick boxes before it while
+	   selecting. Each has its own background so the columns slide under it. */
+	.pickCell,
+	.guestTh,
+	.guestTd {
+		position: sticky;
+		z-index: 1;
+		left: 0;
 	}
 
 	.pickCell {
-		position: absolute;
-		top: calc(var(--space-s) + var(--control) + var(--space-2xs));
-		left: var(--space-s);
+		width: var(--control);
+		min-width: var(--control);
+		padding-inline: 0;
+		text-align: center;
+	}
+
+	.table:has(.pickCell) :is(.guestTh, .guestTd) {
+		left: var(--control);
+	}
+
+	.guestTh,
+	.guestTd {
+		box-shadow: inset -1px 0 0 var(--perforation);
+	}
+
+	.guestTd,
+	td.pickCell {
+		background: var(--surface);
+	}
+
+	.table tbody tr:hover :is(.guestTd, .pickCell),
+	.table tbody tr[data-open] :is(.guestTd, .pickCell) {
+		background: var(--paper);
+	}
+
+	.table tbody tr[data-selected] :is(.guestTd, .pickCell) {
+		background:
+			linear-gradient(var(--stamp-tint), var(--stamp-tint)), var(--surface);
 	}
 }
 
@@ -1671,4 +1722,24 @@ a.cardItem:hover .cardGo {
    compose from this sheet and another. */
 .headAction {
 	composes: touch from "../../../../components/ui/ui.module.css";
+}
+
+/* A phone-width list: the five tools fit one row. The three named ones share
+   the space as words alone; the two icon buttons keep their square. */
+@container guests (max-width: 479px) {
+	.tools {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		grid-auto-columns: auto;
+		grid-auto-flow: column;
+	}
+
+	.tool:not(.toolIcon) {
+		justify-content: center;
+		padding-inline: var(--space-xs);
+	}
+
+	.tool:not(.toolIcon) > svg {
+		display: none;
+	}
 }

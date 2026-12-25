@@ -68,7 +68,10 @@ async function Head({ handle }: { handle: string }) {
 					<p className={styles.lead}>makemyevent.org/{org.handle}</p>
 				</div>
 			</div>
-			<Link className={styles.secondary} href={`/${org.handle}`}>
+			<Link
+				className={`${styles.secondary} ${styles.viewPage}`}
+				href={`/${org.handle}`}
+			>
 				View page
 			</Link>
 		</div>

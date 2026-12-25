@@ -48,8 +48,7 @@ function plural(n: number, one: string, many: string): string {
 
 /** What the Certificates card says of them now. */
 function certificateLine(c: PostEventCounts): string {
-	if (c.certificates === 0)
-		return "Upload your own design and place each guest's name on it.";
+	if (c.certificates === 0) return "Upload a design with guest names";
 	const parts = [plural(c.certificates, "certificate", "certificates")];
 	if (c.sent > 0) parts.push(`sent to ${plural(c.issued, "guest", "guests")}`);
 	if (c.scheduled > 0) parts.push(`${count.format(c.scheduled)} scheduled`);
@@ -88,16 +87,16 @@ function recapLine(r: PostEventCounts["recap"]): string {
 	if (r.video && r.album) return "Recap video and photo album added.";
 	if (r.video) return "Recap video added.";
 	if (r.album) return "Photo album added.";
-	return "Not added. Links to the recap video and photo album.";
+	return "Links to the recap video and photos";
 }
 
 /**
  * Post Event's cards: one for each thing an event does after it ends. A
  * link to its own page that says where it stands; the emails and Feedback
- * stay closed until the event ends, marked "After the event".
+ * stay closed (dashed) until the event ends, and say so in their line.
  *
  *   ┌ Certificates            [1 name fix] ┐ ┌ Thank-you email   After… ┐
- *   │ 2 certificates, sent to 120 guests ›│ │ Opens when the event ends │
+ *   │ 2 certificates, sent to 120 guests ›│ │ After the event, to …     │
  *   └─────────────────────────────────────┘ └──────────────────────────┘
  */
 export function PostEventHub({
@@ -139,7 +138,7 @@ export function PostEventHub({
 				over={over}
 				href={`${base}/thank-you`}
 				title="Thank-you email"
-				closed="Opens when the event ends. Goes to guests who were checked in."
+				closed="After the event, to checked-in guests"
 				line={emailLine(
 					counts.thankYou,
 					counts.thankYouSent,
@@ -154,14 +153,14 @@ export function PostEventHub({
 				over={over}
 				href={`${base}/feedback`}
 				title="Feedback"
-				closed="Opens when the event ends. Guests rate it 1 to 5 from the thank-you email."
+				closed="After the event, in the thank-you email"
 				line={feedbackLine(counts.feedback)}
 			/>
 			<EmailCard
 				over={over}
 				href={`${base}/sorry`}
 				title="Sorry we missed you"
-				closed="Opens when the event ends. Goes to confirmed guests who weren't checked in."
+				closed="After the event, to guests who missed it"
 				line={emailLine(
 					counts.missed,
 					counts.missedSent,
@@ -223,7 +222,6 @@ function EmailCard({
 					<span className={styles.text}>
 						<span className={styles.titleRow}>
 							<h3 className={styles.title}>{title}</h3>
-							<span className={styles.soonTag}>After the event</span>
 						</span>
 						<span className={styles.body}>{closed}</span>
 					</span>

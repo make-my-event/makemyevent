@@ -1,10 +1,6 @@
 /* Post Event's overview: a card for each thing after an event. Tokens from
    globals.css, colours from design-spec.md. */
 
-.soonTag {
-	composes: soonTag from "../../../../components/ui/ui.module.css";
-}
-
 .cards {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
@@ -178,4 +174,12 @@
 .boneCrumb {
 	width: 6rem;
 	height: var(--control-compact);
+}
+
+/* Phones: 16px inside, and no minimum height, so a card is its two lines. */
+@media (max-width: 639px) {
+	.card {
+		min-height: 0;
+		padding: var(--space-s);
+	}
 }

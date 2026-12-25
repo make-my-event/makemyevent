@@ -1387,3 +1387,43 @@
 		transition: none;
 	}
 }
+
+/* Phones: the header is two lines, title over the count, with Preview beside
+   them; and "Always asked" is its lock alone (the words stay for screen
+   readers), so a question's tags fit one line. */
+@media (max-width: 639px) {
+	.head {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--space-2xs) var(--space-s);
+	}
+
+	.headText {
+		grid-row: 1;
+		grid-column: 1;
+	}
+
+	.count {
+		grid-row: 2;
+		grid-column: 1;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--space-2xs);
+	}
+
+	.previewButton {
+		grid-row: 1 / span 2;
+		grid-column: 2;
+	}
+
+	.tagWords {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+}
