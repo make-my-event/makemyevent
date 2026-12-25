@@ -804,7 +804,7 @@ function ValidationEditor({
 			body = (
 				<ListBox
 					label="Only addresses at"
-					hint="Leave empty for any address. Subdomains count: cet.ac.in also allows cs.cet.ac.in."
+					hint="Leave empty for any address. Subdomains count."
 					placeholder="cet.ac.in, company.com"
 					value={s.domains ?? []}
 					onChange={(domains) => onChange({ domains })}

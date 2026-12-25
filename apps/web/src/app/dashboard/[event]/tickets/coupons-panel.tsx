@@ -168,14 +168,11 @@ export function CouponsPanel({
 	return (
 		<section className={styles.card} aria-labelledby={`${id}h`}>
 			<header className={styles.head}>
-				<div>
+				<div className={styles.titleRow}>
 					<h3 className={styles.title} id={`${id}h`}>
 						Discount codes
 					</h3>
-					<p className={styles.lede}>
-						Take a percentage or an amount off paid tickets. Guests type the
-						code, or open its link.
-					</p>
+					<p className={styles.lede}>Money off paid tickets</p>
 				</div>
 				{editing === null && !noPaid ? (
 					<button
@@ -415,7 +412,7 @@ function CouponEditor({
 				<p className={styles.hint} id={`${id}codeh`}>
 					{codeLocked
 						? "Guests have used it, so its name stays."
-						: "3 to 30 letters, numbers, - or _. Guests can type it in any case."}
+						: "3 to 30 letters, numbers, - or _"}
 				</p>
 			</div>
 

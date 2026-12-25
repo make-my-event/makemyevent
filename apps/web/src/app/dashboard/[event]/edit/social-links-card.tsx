@@ -68,8 +68,8 @@ export function SocialLinksCard({
 	value,
 	onChange,
 	error,
-	lead = "At the foot of your event page, in this order",
-	emptyText = "No links yet. Guests will see them under the event details, in the order you set here.",
+	lead = "Shown under the event details",
+	emptyText = "No links yet.",
 }: {
 	value: LinkRow[];
 	onChange: (links: LinkRow[]) => void;
@@ -250,9 +250,7 @@ export function SocialLinksCard({
 							<span className={base.error}>{pasteNote}</span>
 						) : detected ? (
 							`Adds as ${PLATFORMS[detected].label}`
-						) : (
-							"Its platform is found from the link"
-						)}
+						) : null}
 					</p>
 				</div>
 

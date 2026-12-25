@@ -372,10 +372,7 @@ function Setup({
 					<span className={styles.whenTitle}>
 						Keep sending to guests who qualify later
 					</span>
-					<span className={styles.note}>
-						For 30 days after the first send: a late check-in, say, or a guest
-						you pick by hand.
-					</span>
+					<span className={styles.note}>For 30 days after the first send.</span>
 				</span>
 			</label>
 
@@ -678,9 +675,8 @@ function Report({
 						</span>
 					</h4>
 					<p className={styles.note}>
-						Guests asked for the name on their certificate to change. Approving
-						changes the certificate only, at the same link; the guest list keeps
-						the name they registered with. Either way, the guest is emailed.
+						Approving changes the certificate only. The guest is emailed either
+						way.
 					</p>
 					<ul className={styles.fixList}>
 						{list.fixes.map((fix) => (
@@ -767,8 +763,7 @@ function Report({
 				</dl>
 			) : null}
 			<p className={styles.note}>
-				Viewed counts guests who opened their certificate page. Emails carry no
-				tracking.
+				Viewed: guests who opened their certificate page.
 			</p>
 
 			{message ? (

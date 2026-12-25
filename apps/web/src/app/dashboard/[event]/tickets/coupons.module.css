@@ -33,6 +33,14 @@
 	gap: var(--space-xs) var(--space-s);
 }
 
+/* The name with its short hint beside it. */
+.titleRow {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: var(--space-2xs) var(--space-s);
+}
+
 .title {
 	margin: 0;
 	font-family: var(--font-display);

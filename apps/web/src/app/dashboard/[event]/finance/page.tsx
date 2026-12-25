@@ -450,9 +450,7 @@ export default async function FinancePage({ params, searchParams }: Props) {
 						</h3>
 					</header>
 					<p className={styles.cardLead}>
-						Guests your team added and marked as paid to you directly. This
-						money never went through MakeMyEvent, so it is not part of your
-						earnings or withdrawals.
+						Paid to you directly, so not in your earnings or withdrawals.
 					</p>
 					<RecordedTable rows={recorded} />
 				</section>

@@ -614,7 +614,7 @@ export function CertificateEditor({
 						<p className={styles.hint} id={`${uid}hint`}>
 							{preview
 								? "As the guest gets it, with their own details."
-								: "Drag a layer, or select it and use the arrow keys (Shift moves 10)."}
+								: "Drag a layer, or nudge it with the arrow keys."}
 						</p>
 					) : null}
 					<div className={styles.mat}>
@@ -870,10 +870,7 @@ export function CertificateEditor({
 											: "Replace design"}
 									</button>
 								</div>
-								<p className={styles.note}>
-									A JPG, PNG or WebP under 4 MB. Replacing it keeps everything
-									you placed.
-								</p>
+								<p className={styles.note}>A JPG, PNG or WebP under 4 MB.</p>
 								{lowRes ? (
 									<p className={styles.warn} role="status">
 										This design is {lowRes} px, so it may print blurry. Export
@@ -994,9 +991,7 @@ export function CertificateEditor({
 								</button>
 							)}
 							<p className={styles.note} id={`${uid}pichelp`}>
-								Pictures are for signatures, logos and seals, up to{" "}
-								{CERT_PICTURES_MAX}. A PNG with a transparent background blends
-								in.
+								Signatures, logos or seals, up to {CERT_PICTURES_MAX}.
 							</p>
 						</section>
 
@@ -1119,10 +1114,7 @@ function Inspector({
 						)
 					}
 				/>
-				<p className={styles.note}>
-					Opens this guest's certificate page, which shows it is real. Always
-					dark on a light tile, so phones can scan it.
-				</p>
+				<p className={styles.note}>Opens the page that shows it is real.</p>
 			</div>
 		);
 

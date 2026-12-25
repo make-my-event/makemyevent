@@ -57,8 +57,8 @@ export function RatingSwitch({
 			</div>
 			<p className={styles.note} id={`${id}-note`}>
 				{on
-					? "Guests can rate it 1 to 5 and add a comment. Results show on Post Event → Feedback."
-					: "Off. Turn it on to add a fixed 1 to 5 rating question under your message."}
+					? "Guests rate it 1 to 5 and can comment."
+					: "Adds a 1 to 5 rating under your message."}
 				{sent ? " Emails already sent stay as they went." : ""}
 			</p>
 			{error ? (

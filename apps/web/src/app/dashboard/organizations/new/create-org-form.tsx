@@ -465,8 +465,7 @@ export function CreateOrgForm({
 						</div>
 					</div>
 					<p className={styles.helper} id={`${id}-logo-help`}>
-						JPG, PNG or WebP, under 4 MB. Shown square. Without one, the
-						initials are used.
+						JPG, PNG or WebP, under 4 MB.
 					</p>
 					<FieldError id={`${id}-logo-error`} message={errors.logo} />
 				</div>

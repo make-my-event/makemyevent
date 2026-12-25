@@ -22,18 +22,17 @@ const ROWS: { label: string; description?: string; capacity?: boolean }[] = [
 	},
 	{
 		label: "Capacity",
-		description: "Places in all. Leave empty for no limit.",
+		description: "Leave empty for no limit",
 		capacity: true,
 	},
 	{ label: "Close registration" },
 	{
 		label: "Show tickets first",
-		description: "Guests choose a ticket, then answer the questions.",
+		description: "Guests pick a ticket before the questions",
 	},
 	{
 		label: "Check-out scan",
-		description:
-			"Scan QR scans people out and back in, and counts who's inside.",
+		description: "Scan guests out and back in",
 	},
 ];
 
@@ -94,9 +93,7 @@ export default function EventPageLoading() {
 				<section className={`${pair.panel} ${links.panel}`}>
 					<header className={pair.panelHead}>
 						<h3 className={pair.panelTitle}>Social links</h3>
-						<p className={pair.panelLead}>
-							At the foot of your event page, in this order
-						</p>
+						<p className={pair.panelLead}>Shown under the event details</p>
 					</header>
 					<div className={`${pair.card} ${styles.linksCard}`} />
 				</section>

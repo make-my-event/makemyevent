@@ -258,7 +258,7 @@ export function EventPageForm({
 						label="Show tickets first"
 						description={
 							ticketCount > 1
-								? "Guests choose a ticket, then answer the questions."
+								? "Guests pick a ticket before the questions"
 								: "Applies once there are two or more tickets."
 						}
 						checked={draft.ticketsFirst}
@@ -266,7 +266,7 @@ export function EventPageForm({
 					/>
 					<SwitchRow
 						label="Check-out scan"
-						description="Scan QR scans people out and back in, and counts who's inside."
+						description="Scan guests out and back in"
 						checked={draft.checkoutEnabled}
 						onChange={(value) => set("checkoutEnabled", value)}
 					/>
@@ -347,7 +347,7 @@ function CapacityRow({
 							{error}
 						</span>
 					) : (
-						"Places in all. Leave empty for no limit."
+						"Leave empty for no limit"
 					)}
 				</p>
 			</div>

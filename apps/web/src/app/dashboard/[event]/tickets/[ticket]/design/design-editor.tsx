@@ -414,7 +414,7 @@ export function DesignEditor({
 					<p className={styles.hint} id={`${uid}hint`}>
 						{preview
 							? "As a guest sees it, with a sample name and code."
-							: "Drag a layer, or select it and use the arrow keys (Shift moves 10)."}
+							: "Drag a layer, or nudge it with the arrow keys."}
 					</p>
 					<div className={styles.mat}>
 						{/* biome-ignore lint/a11y/useSemanticElements: an SVG can't be a fieldset; the group names the pass's layers */}
@@ -607,8 +607,7 @@ export function DesignEditor({
 							/>
 							{own || !designsOpen ? null : (
 								<p className={styles.note} id={`${uid}ownhint`}>
-									Your own artwork: a JPG, PNG or WebP under 4 MB, best at 1440
-									× 560. Other shapes are cropped to fit.
+									A JPG, PNG or WebP under 4 MB, best at 1440 × 560.
 								</p>
 							)}
 							{uploading !== null && !own ? (
@@ -626,8 +625,7 @@ export function DesignEditor({
 							<fieldset className={styles.ownPanel}>
 								<legend className={styles.label}>Your picture</legend>
 								<p className={styles.note} id={`${uid}ownhint`}>
-									A JPG, PNG or WebP under 4 MB, best at 1440 × 560. Other
-									shapes are cropped to fit.
+									A JPG, PNG or WebP under 4 MB, best at 1440 × 560.
 								</p>
 								<div className={styles.ownRow}>
 									<button
@@ -894,8 +892,7 @@ function Inspector({
 					}
 				/>
 				<p className={styles.note}>
-					Always dark on a light tile, and never smaller than {PASS_QR_MIN}, so
-					phones can scan it.
+					Always dark on light, so phones can scan it.
 				</p>
 			</div>
 		);

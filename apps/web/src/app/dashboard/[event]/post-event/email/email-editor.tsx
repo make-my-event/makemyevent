@@ -407,9 +407,6 @@ export default function EmailEditor({
 						>
 							<LinkIcon />
 						</button>
-						<span className={styles.toolHint}>
-							Select words in the message to make them bold or a link.
-						</span>
 					</div>
 					<fieldset className={styles.widths}>
 						<legend className={styles.srOnly}>Show the email as on</legend>
@@ -519,9 +516,7 @@ export default function EmailEditor({
 					<h3 className={styles.panelTitle} id={`${subjectId}-fill`}>
 						Fill-ins
 					</h3>
-					<p className={styles.note}>
-						Each guest sees their own. Click one to add it where you are typing.
-					</p>
+					<p className={styles.note}>Each guest sees their own.</p>
 					<ul className={styles.fillIns}>
 						{MAIL_FIELDS.map((field) => (
 							<li key={field}>
@@ -543,8 +538,7 @@ export default function EmailEditor({
 				</section>
 				<section className={styles.panel}>
 					<p className={styles.note}>
-						Keep it about this event: thanks, photos, a recap or a feedback
-						form. No promotions or ads.
+						About this event only. No promotions or ads.
 					</p>
 					<button
 						type="button"
@@ -756,10 +750,7 @@ function ButtonPopup({
 					onApply({ label: text, url: href });
 				}}
 			>
-				<p className={styles.note}>
-					One button under the message, for example to the photos or a feedback
-					form.
-				</p>
+				<p className={styles.note}>One button under the message.</p>
 				{recapLinks.length > 0 ? (
 					<div className={styles.quickLinks}>
 						<span className={styles.note}>From Photos and recap:</span>

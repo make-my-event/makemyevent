@@ -597,9 +597,7 @@ function ImagePopup({
 						placeholder="For example: the main hall set up for talks"
 						autoComplete="off"
 					/>
-					<p className={styles.hint}>
-						For screen readers. Leave empty if it's decoration.
-					</p>
+					<p className={styles.hint}>Leave empty if it's decoration.</p>
 				</div>
 				<div className={dialog.actions}>
 					<button type="submit" className={dialog.primary}>

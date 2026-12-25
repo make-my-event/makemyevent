@@ -305,10 +305,7 @@ export function CertificatesView({
 												label={`${open.name}, shown with a sample guest`}
 											/>
 										</div>
-										<p className={styles.note}>
-											Shown with a sample guest. Each guest gets their own name
-											and details.
-										</p>
+										<p className={styles.note}>Shown with a sample guest.</p>
 									</div>
 								) : (
 									<Link className={styles.upload} href={designHref(open.id)}>
@@ -458,8 +455,7 @@ function NamePopup({
 						onChange={(e) => setName(e.target.value)}
 					/>
 					<p className={styles.note} id={`${id}help`}>
-						Guests see it in the email's subject, such as "Your Participation
-						certificate".
+						Shown in the email's subject.
 					</p>
 					{error ? (
 						<p className={dialog.error} id={`${id}err`} role="alert">
