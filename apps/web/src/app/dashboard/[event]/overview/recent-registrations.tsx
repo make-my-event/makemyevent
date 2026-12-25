@@ -102,10 +102,6 @@ export function RecentRegistrationsCard({
 												<span className={styles.emailInline} title={row.email}>
 													{row.email}
 												</span>
-												{/* Narrower still: the ticket column gives way too. */}
-												<span className={styles.ticketInline}>
-													<TicketChip row={row} />
-												</span>
 											</span>
 										</div>
 									</td>

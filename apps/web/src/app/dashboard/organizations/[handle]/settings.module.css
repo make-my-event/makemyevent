@@ -103,6 +103,8 @@
 }
 
 .navItem {
+	composes: touch from "../../../../components/ui/ui.module.css";
+	position: relative;
 	display: flex;
 	align-items: center;
 	gap: var(--space-xs);
@@ -151,6 +153,64 @@ a.navItem:focus-visible {
 
 	.navList {
 		flex-direction: row;
+		gap: var(--space-xs);
+	}
+
+	/* The same chips as an event's sections: outlined, the open one filled
+	   with ink. */
+	.navItem {
+		flex: none;
+		min-height: var(--control-compact);
+		padding-inline: var(--space-s);
+		border: 1px solid var(--perforation);
+		border-radius: var(--radius-full);
+		background: var(--surface);
+		white-space: nowrap;
+	}
+
+	.navItem[aria-current="page"] {
+		border-color: var(--border-active);
+		background: var(--ink);
+		color: var(--paper);
+		font-weight: 500;
+	}
+
+	/* The head as an event's: back, the name at H3 with the address under
+	   it, and View page small at the end of the same line. */
+	.head {
+		flex-wrap: nowrap;
+		align-items: center;
+		margin-block-end: var(--space-s);
+	}
+
+	.headStart {
+		flex: 1 1 auto;
+		align-items: center;
+	}
+
+	.title {
+		font-size: var(--text-h3);
+		line-height: 1.25;
+	}
+
+	.headText {
+		min-width: 0;
+	}
+
+	.head .lead {
+		overflow: hidden;
+		font-size: var(--text-caption);
+		overflow-wrap: normal;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	/* Doubled: above the shared button's own size. */
+	.viewPage.viewPage {
+		flex: none;
+		min-height: var(--control-compact);
+		padding-inline: var(--space-s);
+		font-size: var(--text-small);
 	}
 }
 
@@ -225,14 +285,6 @@ a.navItem:focus-visible {
 	font-size: var(--text-h2);
 }
 
-@media (max-width: 479px) {
-	.viewMark {
-		width: 72px;
-		height: 72px;
-		font-size: var(--text-h3);
-	}
-}
-
 /* H2: in scale with the logo beside it. */
 .viewName {
 	margin: 0;
@@ -279,6 +331,48 @@ a.navItem:focus-visible {
 	margin: 0;
 	color: var(--muted);
 	font-size: var(--text-small);
+}
+
+/* Phones: a smaller logo with the name at H3 beside it, and the address
+   on one line with Copy at its end, so the card is about half as tall. */
+@media (max-width: 767px) {
+	.view {
+		gap: var(--space-s);
+		padding: var(--space-s);
+	}
+
+	.viewBody {
+		align-items: center;
+		gap: var(--space-s);
+	}
+
+	.viewMark {
+		width: 56px;
+		height: 56px;
+		border-radius: var(--radius-m);
+		font-size: var(--text-body);
+	}
+
+	.viewText {
+		gap: var(--space-2xs);
+		padding-block-start: 0;
+	}
+
+	.viewName {
+		font-size: var(--text-h3);
+	}
+
+	.viewSlug {
+		flex-wrap: nowrap;
+	}
+
+	.viewAddress {
+		overflow: hidden;
+		font-size: var(--text-caption);
+		overflow-wrap: normal;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
 }
 
 .viewLinks {

@@ -66,10 +66,13 @@ export function QrButton({ svg, title }: { svg: string; title: string }) {
 				type="button"
 				className={styles.button}
 				aria-haspopup="dialog"
+				aria-label="QR code"
 				onClick={() => setOpen(true)}
 			>
 				<QrIcon />
-				QR
+				<span className={styles.word} aria-hidden="true">
+					QR
+				</span>
 			</button>
 			<Popup open={open} onClose={() => setOpen(false)} title="QR code">
 				<p className={dialog.lead}>
