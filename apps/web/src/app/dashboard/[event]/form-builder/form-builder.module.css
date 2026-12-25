@@ -293,6 +293,8 @@
 }
 
 .kindTile {
+	composes: touch from "../../../../components/ui/ui.module.css";
+	position: relative;
 	display: grid;
 	flex: none;
 	width: var(--control-compact);
@@ -411,6 +413,8 @@
 }
 
 .iconButton {
+	composes: touch from "../../../../components/ui/ui.module.css";
+	position: relative;
 	display: grid;
 	flex: none;
 	width: var(--control-compact);
@@ -568,6 +572,8 @@
 }
 
 .checkLine {
+	composes: touch from "../../../../components/ui/ui.module.css";
+	position: relative;
 	display: inline-flex;
 	align-items: center;
 	gap: var(--space-xs);
@@ -646,6 +652,8 @@
 
 .textButton,
 .inlineButton {
+	composes: touch from "../../../../components/ui/ui.module.css";
+	position: relative;
 	min-height: var(--control-compact);
 	padding: 0 var(--space-2xs);
 	border: 0;
@@ -656,6 +664,11 @@
 	font-size: var(--text-small);
 	font-weight: 600;
 	cursor: pointer;
+}
+
+.textButton {
+	composes: touch from "../../../../components/ui/ui.module.css";
+	position: relative;
 }
 
 .textButton:hover:not(:disabled),
@@ -915,6 +928,8 @@
 }
 
 .pick {
+	composes: touch from "../../../../components/ui/ui.module.css";
+	position: relative;
 	display: inline-flex;
 	align-items: center;
 	gap: var(--space-xs);
@@ -1037,6 +1052,8 @@
 }
 
 .preset {
+	composes: touch from "../../../../components/ui/ui.module.css";
+	position: relative;
 	display: inline-flex;
 	align-items: center;
 	gap: var(--space-2xs);
@@ -1233,6 +1250,8 @@
 }
 
 .choice {
+	composes: touch from "../../../../components/ui/ui.module.css";
+	position: relative;
 	display: flex;
 	align-items: center;
 	gap: var(--space-xs);
@@ -1366,5 +1385,45 @@
 	.preset,
 	.kindCard {
 		transition: none;
+	}
+}
+
+/* Phones: the header is two lines, title over the count, with Preview beside
+   them; and "Always asked" is its lock alone (the words stay for screen
+   readers), so a question's tags fit one line. */
+@media (max-width: 639px) {
+	.head {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--space-2xs) var(--space-s);
+	}
+
+	.headText {
+		grid-row: 1;
+		grid-column: 1;
+	}
+
+	.count {
+		grid-row: 2;
+		grid-column: 1;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--space-2xs);
+	}
+
+	.previewButton {
+		grid-row: 1 / span 2;
+		grid-column: 2;
+	}
+
+	.tagWords {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 }

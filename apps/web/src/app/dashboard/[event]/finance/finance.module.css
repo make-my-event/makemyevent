@@ -75,6 +75,8 @@
 
 /* A quiet compact button, as the Overview's "View all". */
 .headerAction {
+	composes: touch from "../../../../components/ui/ui.module.css";
+	position: relative;
 	/* Raised, as the shared secondary button: buttons stand up from the card
 	   (design-spec.md, Depth for controls), they are not empty outlines. */
 	display: inline-flex;
@@ -490,6 +492,8 @@
 
 /* Refund / Retry refund, under a transaction's status. */
 .rowAction {
+	composes: touch from "../../../../components/ui/ui.module.css";
+	position: relative;
 	/* Raised, as the shared secondary button: buttons stand up from the card
 	   (design-spec.md, Depth for controls), they are not empty outlines. */
 	display: inline-flex;
@@ -608,4 +612,96 @@
 	margin: 0;
 	color: var(--muted);
 	font-size: var(--text-caption);
+}
+
+/* Phones: tighter tiles, and the balance across the full width, right above
+   the Withdraw row it belongs to. */
+@media (max-width: 639px) {
+	.tile {
+		padding: var(--space-xs) var(--space-s);
+	}
+
+	/* The balance, and a tile left alone on its row above it, take the full
+	   width, so the grid has no hole. */
+	.tileStrong,
+	.tile:nth-child(odd):nth-last-child(2) {
+		grid-column: 1 / -1;
+	}
+}
+
+/* Phones: each row is a small card instead of a table that scrolls sideways.
+   A cell's column name comes from its data-label; the header row stays for
+   screen readers only. */
+@media (max-width: 639px) {
+	.scroll {
+		overflow-x: visible;
+	}
+
+	.table,
+	.table tbody,
+	.row {
+		display: block;
+	}
+
+	.wide,
+	.payouts {
+		min-width: 0;
+	}
+
+	.table thead {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	.row {
+		padding: var(--space-xs) var(--space-s);
+		border-bottom: 1px dashed var(--perforation);
+	}
+
+	.row:last-child {
+		border-bottom: 0;
+	}
+
+	.row th,
+	.row td {
+		display: block;
+		padding: 2px 0;
+		border-bottom: 0;
+	}
+
+	.row .end {
+		text-align: start;
+	}
+
+	/* Label on the left, value on the right; extra lines stack under it. */
+	.row td[data-label] {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		column-gap: var(--space-s);
+		justify-items: end;
+		text-align: end;
+	}
+
+	.row td[data-label]::before {
+		grid-row: 1 / span 9;
+		justify-self: start;
+		color: var(--muted);
+		content: attr(data-label);
+		font-family: var(--font-body);
+		font-size: var(--text-small);
+	}
+
+	.buyer,
+	.ticket,
+	.reason {
+		max-width: none;
+	}
+
+	.rowName {
+		padding-bottom: var(--space-2xs);
+	}
 }

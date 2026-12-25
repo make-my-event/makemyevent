@@ -64,6 +64,8 @@
 
 /* The label and its count, inside an invisible target tall enough to press. */
 .tab {
+	composes: touch from "../../components/ui/ui.module.css";
+	position: relative;
 	display: inline-flex;
 	align-items: center;
 	gap: var(--space-xs);
@@ -585,22 +587,42 @@
 
 	.card {
 		display: grid;
-		grid-template-columns: var(--thumb) minmax(0, 1fr);
+		grid-template-columns: var(--thumb) minmax(0, 1fr) auto;
 		align-items: center;
 		gap: var(--detail-gap) var(--card-gap);
 		height: auto;
 	}
 
 	.info,
-	.details {
+	.details,
+	.heading {
 		display: contents;
 	}
 
 	.cover {
-		grid-row: 1 / span 2;
+		grid-row: 1 / span 4;
 		width: var(--thumb);
 		height: calc(var(--thumb) * 1.25);
 		align-self: start;
+	}
+
+	/* Beside the thumbnail: date, title, venue, then the count or Draft. */
+	.dateLine {
+		grid-row: 1;
+		grid-column: 2;
+	}
+
+	/* Duplicate rides the date line; its 32px box gives up 16px of height to
+	   the line, and its tap area stays whole. */
+	.heading > .action {
+		grid-row: 1;
+		grid-column: 3;
+		margin-block: calc((var(--meta-height) - var(--control-compact)) / 2);
+	}
+
+	.title {
+		grid-row: 2;
+		grid-column: 2 / -1;
 	}
 
 	.coverPlaceholder {
@@ -617,13 +639,18 @@
 		display: none;
 	}
 
-	.heading,
 	.place {
-		grid-column: 2;
+		grid-row: 3;
+		grid-column: 2 / -1;
 	}
 
-	.meta:not(.place),
+	.meta:not(.place, .dateLine) {
+		grid-row: 4;
+		grid-column: 2 / -1;
+	}
+
 	.manageArea {
+		grid-row: 5;
 		grid-column: 1 / -1;
 	}
 
@@ -654,7 +681,7 @@
 }
 
 /* Phones: the chip row; and the stub card, row by
-   row (padding, title, place, two meta lines, their gaps, the tear and the
+   row (padding, date, title, place, the count line, their gaps, the tear and the
    footer, the border). */
 @media (max-width: 639px) {
 	.skeletonFilters {
@@ -666,7 +693,8 @@
 		height: calc(
 			2 *
 			var(--card-pad) +
-			var(--heading-height) +
+			var(--text-card-title) *
+			1.25 +
 			var(--place-height) +
 			2 *
 			var(--meta-height) +
@@ -718,4 +746,41 @@
 	color: var(--muted);
 	font-size: var(--text-small);
 	line-height: 1.5;
+}
+
+/* A certificate the event sent: its own link, above the card-wide one. */
+.certificates {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	min-width: 0;
+	gap: var(--space-2xs);
+	overflow: hidden;
+}
+
+.certificate {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+	height: var(--manage-height);
+	padding-inline: var(--space-xs);
+	border: 1px solid var(--stamp);
+	border-radius: var(--manage-radius);
+	color: var(--stamp);
+	font-family: var(--font-mono);
+	font-size: var(--text-caption);
+	text-decoration: none;
+	white-space: nowrap;
+	touch-action: manipulation;
+	transition: background-color var(--motion);
+}
+
+.certificate:hover {
+	background: var(--stamp-tint);
+}
+
+.certificate:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
 }

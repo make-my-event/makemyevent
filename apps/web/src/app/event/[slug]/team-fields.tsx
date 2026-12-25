@@ -7,6 +7,7 @@ import {
 } from "@makemyevent/core";
 import { useId } from "react";
 import { CloseIcon, PlusIcon } from "@/components/icons";
+import { NameCount, useNameLimit } from "@/components/ui/name-limit";
 import styles from "./registration-card.module.css";
 
 /**
@@ -115,27 +116,14 @@ export function TeamFields({
 								{n}
 							</span>
 							<div className={styles.rosterFields}>
-								<div className={styles.teamField} data-team={nameKey}>
-									<label
-										className={styles.teamLabel}
-										htmlFor={`${id}${nameKey}`}
-									>
-										Member {n} name
-									</label>
-									<input
-										id={`${id}${nameKey}`}
-										className={styles.teamInput}
-										value={member.name}
-										maxLength={120}
-										autoComplete="off"
-										onChange={(event) =>
-											setMember(i, { name: event.target.value })
-										}
-										aria-invalid={problems.has(nameKey) ? true : undefined}
-										aria-describedby={describe(nameKey)}
-									/>
-									{problem(nameKey)}
-								</div>
+								<MemberName
+									inputId={`${id}${nameKey}`}
+									nameKey={nameKey}
+									n={n}
+									value={member.name}
+									problem={problems.get(nameKey) ?? null}
+									onChange={(name) => setMember(i, { name })}
+								/>
 								<div className={styles.teamField} data-team={emailKey}>
 									<label
 										className={styles.teamLabel}
@@ -203,5 +191,50 @@ export function TeamFields({
 				</p>
 			</div>
 		</fieldset>
+	);
+}
+
+/** A member's name, with its limit shown as it is typed (name-limit.tsx). */
+function MemberName({
+	inputId,
+	nameKey,
+	n,
+	value,
+	problem,
+	onChange,
+}: {
+	inputId: string;
+	nameKey: TeamProblemKey;
+	n: number;
+	value: string;
+	/** The form's own, once it has been sent. */
+	problem: string | null;
+	onChange: (name: string) => void;
+}) {
+	const limit = useNameLimit(value, problem);
+	const errorId = `${inputId}error`;
+	return (
+		<div className={styles.teamField} data-team={nameKey}>
+			<label className={styles.teamLabel} htmlFor={inputId}>
+				Member {n} name
+			</label>
+			<input
+				id={inputId}
+				className={styles.teamInput}
+				value={value}
+				maxLength={120}
+				autoComplete="off"
+				onChange={(event) => onChange(event.target.value)}
+				onBlur={limit.onBlur}
+				aria-invalid={limit.problem ? true : undefined}
+				aria-describedby={limit.problem ? errorId : undefined}
+			/>
+			<NameCount {...limit.count} />
+			{limit.problem ? (
+				<p className={styles.teamError} id={errorId}>
+					{limit.problem}
+				</p>
+			) : null}
+		</div>
 	);
 }

@@ -37,6 +37,8 @@
 }
 
 .viewAll {
+	composes: touch touchText from "../../../../components/ui/ui.module.css";
+	position: relative;
 	display: inline-flex;
 	align-items: center;
 	min-height: var(--control-compact);
@@ -287,21 +289,27 @@
 	}
 }
 
-.ticketInline {
-	display: none;
-}
-
-/* Narrower still (a phone with the sidebar rail): the ticket column gives
-   way as well, and the ticket sits under the email. */
+/* Narrower still (a phone): a short row a guest, as MakeMyPass lists them:
+   initials, the name with the email under it, the time at the end. The
+   ticket gives way (the guest list has it), and the column names stay for
+   screen readers only. */
 @container recent (max-width: 420px) {
 	.ticketHead,
 	.ticket {
 		display: none;
 	}
 
-	.ticketInline {
-		display: flex;
-		margin-top: var(--space-2xs);
+	.head {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	.table {
+		border-top: 1px dashed var(--perforation);
 	}
 }
 

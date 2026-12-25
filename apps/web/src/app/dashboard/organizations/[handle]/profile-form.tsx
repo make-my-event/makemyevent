@@ -264,7 +264,7 @@ export function ProfileForm({
 							aria-describedby={`${id}-slug-help`}
 						/>
 						<p className={form.helper} id={`${id}-slug-help`}>
-							Fixed once created, so links to the page keep working.
+							Can't change once created.
 						</p>
 					</div>
 
@@ -445,8 +445,7 @@ export function ProfileForm({
 							</div>
 						</div>
 						<p className={form.helper} id={`${id}-logo-help`}>
-							JPG, PNG or WebP, under 4 MB. Shown square. Without one, the
-							initials are used.
+							JPG, PNG or WebP, under 4 MB.
 						</p>
 						<FieldError id={`${id}-logo-error`} message={errorFor("logo")} />
 					</div>
@@ -456,8 +455,8 @@ export function ProfileForm({
 			<SocialLinksCard
 				value={draft.links}
 				onChange={(links) => set("links", links)}
-				lead="On your organization's page, in this order"
-				emptyText="No links yet. Visitors will see them on your organization's page, in the order you set here."
+				lead="Shown on your organization's page"
+				emptyText="No links yet."
 				error={
 					error?.field === "links"
 						? { index: error.linkIndex ?? null, message: error.message }

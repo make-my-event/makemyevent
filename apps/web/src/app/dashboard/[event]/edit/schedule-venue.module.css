@@ -29,10 +29,13 @@
 	min-width: 0;
 }
 
+/* The section's name with its short hint beside it, as on Registration
+   behaviour; the hint drops under the name only when there's no room. */
 .panelHead {
 	display: flex;
-	flex-direction: column;
-	gap: var(--space-2xs);
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: var(--space-2xs) var(--space-s);
 }
 
 .panelTitle {
@@ -255,6 +258,7 @@
 }
 
 .segment {
+	composes: touch from "../../../../components/ui/ui.module.css";
 	position: relative;
 	display: flex;
 	align-items: center;

@@ -14,6 +14,7 @@ import {
 import styles from "../event-shell.module.css";
 import { loadManagedEvent } from "../load-event";
 import { inviteMailOf } from "@/lib/invite-mail";
+import { type CouponRow, CouponsPanel } from "./coupons-panel";
 import type { InviteRow } from "./invites-panel";
 import { type TicketRow, TicketsView } from "./tickets-view";
 
@@ -35,6 +36,40 @@ export default async function TicketsPage({ params }: Props) {
 	const { event: slug } = await params;
 	const event = await loadManagedEvent(slug, "tickets");
 
+	// The event's discount codes, the places each holds now and whether any
+	// order used it: one query, beside the rest, on its own connection.
+	const codes = asUser(
+		event.viewer,
+		(tx) => tx.$queryRaw<
+			{
+				id: string;
+				code: string;
+				kind: string;
+				value: bigint;
+				all_tickets: boolean;
+				max_uses: number | null;
+				starts_at: Date | null;
+				ends_at: Date | null;
+				active: boolean;
+				uses: number;
+				used: boolean;
+				ticket_ids: string[];
+			}[]
+		>`
+			SELECT c.id::text, c.code, c.kind, c.value, c.all_tickets, c.max_uses,
+			       c.starts_at, c.ends_at, c.active,
+			       app.coupon_uses(c.id)::int AS uses,
+			       EXISTS (SELECT 1 FROM orders o WHERE o.coupon_id = c.id) AS used,
+			       coalesce(array_agg(ct.ticket_type_id::text)
+			                FILTER (WHERE ct.ticket_type_id IS NOT NULL), '{}') AS ticket_ids
+			  FROM coupons c
+			  LEFT JOIN coupon_tickets ct ON ct.coupon_id = c.id
+			 WHERE c.event_id = ${event.id}::uuid
+			 GROUP BY c.id
+			 ORDER BY c.created_at`,
+	);
+	// Read below, after the rest: a failure surfaces there, not as unhandled.
+	codes.catch(() => undefined);
 	const data = await asUser(event.viewer, async (tx) => {
 		const full = await tx.event.findUniqueOrThrow({
 			where: { id: event.id },
@@ -208,6 +243,35 @@ export default async function TicketsPage({ params }: Props) {
 		design: designOf(t.designs[0]),
 	}));
 
+	const couponRows: CouponRow[] = (await codes).map((c) => ({
+		id: c.id,
+		code: c.code,
+		kind: c.kind === "amount" ? "amount" : "percent",
+		value: c.value.toString(),
+		allTickets: c.all_tickets,
+		ticketIds: c.ticket_ids,
+		maxUses: c.max_uses,
+		uses: c.uses,
+		used: c.used,
+		startsAt: wall(c.starts_at),
+		endsAt: wall(c.ends_at),
+		active: c.active,
+		timing:
+			c.starts_at && c.starts_at > now
+				? "early"
+				: c.ends_at && c.ends_at <= now
+					? "ended"
+					: null,
+		link: `${env.appUrl}/event/${encodeURIComponent(event.slug)}?code=${encodeURIComponent(c.code)}`,
+	}));
+	const paidTickets = data.full.ticketTypes
+		.filter((t) => t.priceMinor > 0n)
+		.map((t) => ({
+			id: t.id,
+			name: t.name,
+			priceMinor: t.priceMinor.toString(),
+		}));
+
 	// The weekly invite email limit, for the "Invite by email" form. Only
 	// those who manage the event read it; anyone else sees no line.
 	const inviteMail = await asUser(event.viewer, (tx) =>
@@ -242,6 +306,13 @@ export default async function TicketsPage({ params }: Props) {
 				}}
 				tickets={tickets}
 				inviteMail={inviteMail}
+				coupons={
+					<CouponsPanel
+						eventId={event.id}
+						tickets={paidTickets}
+						coupons={couponRows}
+					/>
+				}
 			/>
 		</main>
 	);

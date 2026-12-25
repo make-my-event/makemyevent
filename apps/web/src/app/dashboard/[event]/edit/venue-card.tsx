@@ -210,9 +210,7 @@ export function VenueCard({
 										<span className={styles.error}>
 											{errorFor("venueName")}
 										</span>
-									) : (
-										"What guests see above the address"
-									)}
+									) : null}
 								</p>
 							</div>
 
@@ -541,9 +539,7 @@ function PlaceSearch({
 					<span className={status.tone === "error" ? styles.error : undefined}>
 						{status.text}
 					</span>
-				) : (
-					"Pick a suggestion to place the pin"
-				)}
+				) : null}
 			</p>
 		</div>
 	);

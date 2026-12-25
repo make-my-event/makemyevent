@@ -55,9 +55,7 @@ export function GuestCards({
 			</span>
 			<span className={styles.cardText}>
 				<span className={styles.cardTitle}>Blocklist</span>
-				<span className={styles.cardBody}>
-					Emails and numbers that can't register
-				</span>
+				<span className={styles.cardBody}>Emails and numbers kept out</span>
 			</span>
 			<span className={styles.cardCount}>
 				<span className={styles.srOnly}>, </span>
@@ -102,9 +100,7 @@ export function GuestCards({
 					</span>
 					<span className={styles.cardText}>
 						<span className={styles.cardTitle}>Dropped</span>
-						<span className={styles.cardBody}>
-							Started registering, didn't finish
-						</span>
+						<span className={styles.cardBody}>Didn't finish registering</span>
 					</span>
 					<span className={styles.soonTag}>Coming soon</span>
 				</div>

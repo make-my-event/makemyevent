@@ -81,6 +81,9 @@ export type PublicEvent = {
 	posterAlt: string | null;
 	logoPath: string | null;
 	links: { kind: LinkKind; url: string }[];
+	/** Post Event → Photos and recap; the page shows them once it ends. */
+	recapVideoUrl: string | null;
+	recapAlbumUrl: string | null;
 	tickets: PublicTicket[];
 	hosts: PublicHost[];
 	/** The hosting organization's page address, when an organization hosts it. */
@@ -89,6 +92,8 @@ export type PublicEvent = {
 	form: FormField[];
 	/** Guests choose a ticket before the questions. */
 	ticketsFirst: boolean;
+	/** A discount code is on and not ended: the page offers a code field. */
+	hasCoupons: boolean;
 };
 
 const FIVE_MINUTES = 300;
@@ -130,6 +135,8 @@ async function read(
 			posterAlt: true,
 			logoPath: true,
 			ticketsFirst: true,
+			recapVideoUrl: true,
+			recapAlbumUrl: true,
 			organization: { select: { handle: true } },
 		},
 	});
@@ -181,6 +188,9 @@ async function read(
 	const hosts = await tx.$queryRaw<{ name: string; role: string }[]>`
 		SELECT name, role FROM app.public_hosts(${event.id}::uuid)
 	`;
+	const coupons = await tx.$queryRaw<{ on: boolean }[]>`
+		SELECT app.event_has_coupons(${event.id}::uuid) AS on
+	`;
 	const form = readForm(formFields);
 	return {
 		id: event.id,
@@ -204,6 +214,8 @@ async function read(
 		capacity: event.capacity === null ? null : Number(event.capacity),
 		currency: event.currency,
 		posterPath: event.posterPath,
+		recapVideoUrl: event.recapVideoUrl,
+		recapAlbumUrl: event.recapAlbumUrl,
 		posterAlt: event.posterAlt,
 		logoPath: event.logoPath,
 		links: links.flatMap((link) =>
@@ -239,6 +251,7 @@ async function read(
 		organizationHandle: event.organization?.handle ?? null,
 		form: form.ok ? form.fields : [],
 		ticketsFirst: event.ticketsFirst,
+		hasCoupons: coupons[0]?.on === true,
 	};
 }
 

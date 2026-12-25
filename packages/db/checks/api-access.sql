@@ -75,30 +75,36 @@ BEGIN
     -- app_user for every request; app_payments for Cashfree's webhook only
     -- (paid_checkout); app_retention for the nightly retention job only
     -- (retention); app_mail_reports for Resend's bounce and spam webhook
-    -- only (mail_reports). Each only by SET ROLE, never inherited.
+    -- only (mail_reports); app_certificates and app_event_mail for the
+    -- jobs that send certificates and post-event emails. Each only by SET
+    -- ROLE, never inherited.
     SELECT format('app_login must not be a member of %s', pg_get_userbyid(roleid))
     FROM pg_auth_members
     WHERE member = to_regrole('app_login')
       AND roleid NOT IN (to_regrole('app_user'), to_regrole('app_payments'),
-        to_regrole('app_retention'), to_regrole('app_mail_reports'))
+        to_regrole('app_retention'), to_regrole('app_mail_reports'),
+        to_regrole('app_certificates'), to_regrole('app_event_mail'))
     UNION ALL
     SELECT format('app_login must not %s %s', what, pg_get_userbyid(roleid))
     FROM pg_auth_members, unnest(ARRAY['inherit from', 'be unable to become', 'grant'],
       ARRAY[inherit_option, NOT set_option, admin_option]) AS t(what, yes)
     WHERE member = to_regrole('app_login')
       AND roleid IN (to_regrole('app_user'), to_regrole('app_payments'),
-        to_regrole('app_retention'), to_regrole('app_mail_reports')) AND yes
+        to_regrole('app_retention'), to_regrole('app_mail_reports'),
+        to_regrole('app_certificates'), to_regrole('app_event_mail')) AND yes
     UNION ALL
     SELECT format('%s must not %s', rolname, what)
     FROM pg_roles, unnest(ARRAY['log in', 'bypass row security', 'be superuser', 'create roles'],
       ARRAY[rolcanlogin, rolbypassrls, rolsuper, rolcreaterole]) AS t(what, yes)
-    WHERE rolname IN ('app_payments', 'app_retention', 'app_mail_reports') AND yes
+    WHERE rolname IN ('app_payments', 'app_retention', 'app_mail_reports',
+      'app_certificates', 'app_event_mail') AND yes
     UNION ALL
     SELECT format('%s must not be a member of %s', pg_get_userbyid(member),
       pg_get_userbyid(roleid))
     FROM pg_auth_members
     WHERE member IN (to_regrole('app_payments'), to_regrole('app_retention'),
-      to_regrole('app_mail_reports'))
+      to_regrole('app_mail_reports'), to_regrole('app_certificates'),
+      to_regrole('app_event_mail'))
     UNION ALL
     -- Nothing but EXECUTE on functions: no table, sequence or view.
     SELECT format('%s must not hold %s on %s', grantee, privilege_type, table_name)
@@ -120,7 +126,8 @@ BEGIN
     FROM pg_shdepend d JOIN pg_roles r ON r.oid = d.refobjid
     WHERE d.refclassid = 'pg_authid'::regclass
       AND (r.rolname = 'app_login'
-        OR r.rolname IN ('app_user', 'app_payments', 'app_retention', 'app_mail_reports')
+        OR r.rolname IN ('app_user', 'app_payments', 'app_retention', 'app_mail_reports',
+          'app_certificates', 'app_event_mail')
           AND d.deptype = 'o')
     UNION ALL
     SELECT format('app_login has no %s', setting)

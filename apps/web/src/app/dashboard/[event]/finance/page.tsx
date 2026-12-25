@@ -217,13 +217,13 @@ export default async function FinancePage({ params, searchParams }: Props) {
 						<Tile
 							label="Fees you absorbed"
 							value={formatRupees(totals.absorbedFees)}
-							note="On tickets where you pay the fee"
+							note="When you pay the fee"
 						/>
 						{totals.refunds.amount > 0n ? (
 							<Tile
 								label="Refunded"
 								value={formatRupees(totals.refunds.amount)}
-								note={`${formatRupees(totals.refunds.cost)} of it from your earnings`}
+								note={`${formatRupees(totals.refunds.cost)} from your earnings`}
 							/>
 						) : null}
 						<Tile
@@ -231,19 +231,19 @@ export default async function FinancePage({ params, searchParams }: Props) {
 							value={formatRupees(totals.earnings)}
 							note={
 								totals.refunds.amount > 0n
-									? "Sales less fees and refunds"
-									: "Sales less those fees"
+									? "After fees and refunds"
+									: "After those fees"
 							}
 						/>
 						<Tile
 							label="Paid out"
 							value={formatRupees(totals.paidOut)}
-							note="Sent to your bank or UPI"
+							note="Sent to you"
 						/>
 						<Tile
 							label="Processing"
 							value={formatRupees(totals.processing)}
-							note="Not yet paid out to us by Cashfree"
+							note="Still with Cashfree"
 						/>
 						<Tile
 							label="Available"
@@ -450,9 +450,7 @@ export default async function FinancePage({ params, searchParams }: Props) {
 						</h3>
 					</header>
 					<p className={styles.cardLead}>
-						Guests your team added and marked as paid to you directly. This
-						money never went through MakeMyEvent, so it is not part of your
-						earnings or withdrawals.
+						Paid to you directly, so not in your earnings or withdrawals.
 					</p>
 					<RecordedTable rows={recorded} />
 				</section>
@@ -632,11 +630,14 @@ function PayoutTable({
 								<td className={styles.when}>
 									{exactTime(w.createdAt, timeZone)}
 								</td>
-								<td className={`${styles.end} ${styles.num}`}>
+								<td
+									data-label="Amount"
+									className={`${styles.end} ${styles.num}`}
+								>
 									{formatRupees(w.amountMinor)}
 								</td>
-								<td>{destinationText(w)}</td>
-								<td>
+								<td data-label="To">{destinationText(w)}</td>
+								<td data-label="Status">
 									<span
 										className={
 											w.status === "rejected"
@@ -656,7 +657,7 @@ function PayoutTable({
 										</span>
 									) : null}
 								</td>
-								<td>
+								<td data-label="Reference">
 									{w.utr ? (
 										<span className={styles.num} title="Bank reference (UTR)">
 											{w.utr}
@@ -731,16 +732,19 @@ function TicketTable({
 							<th scope="row" className={styles.rowName}>
 								{t.name}
 							</th>
-							<td className={`${styles.end} ${styles.num}`}>
+							<td data-label="Sold" className={`${styles.end} ${styles.num}`}>
 								{count.format(t.places)}
 							</td>
-							<td className={`${styles.end} ${styles.num}`}>
+							<td data-label="Price" className={`${styles.end} ${styles.num}`}>
 								{t.priceMinor > 0n ? formatRupees(t.priceMinor) : "Free"}
 							</td>
-							<td className={`${styles.end} ${styles.num}`}>
+							<td data-label="Sales" className={`${styles.end} ${styles.num}`}>
 								{formatRupees(t.sales)}
 							</td>
-							<td className={`${styles.end} ${styles.num}`}>
+							<td
+								data-label="Your earnings"
+								className={`${styles.end} ${styles.num}`}
+							>
 								{formatRupees(t.share)}
 							</td>
 						</tr>
@@ -836,22 +840,35 @@ function TransactionTable({
 										{o.purchaserEmail}
 									</span>
 								</td>
-								<td className={styles.ticket} title={o.ticketType.name}>
+								<td
+									data-label="Ticket"
+									className={styles.ticket}
+									title={o.ticketType.name}
+								>
 									{o.ticketType.name}
+									{o.couponCode ? (
+										<span className={styles.caption}>Code {o.couponCode}</span>
+									) : null}
 								</td>
-								<td className={`${styles.end} ${styles.num}`}>
+								<td data-label="Qty" className={`${styles.end} ${styles.num}`}>
 									{count.format(o.quantity)}
 								</td>
-								<td className={`${styles.end} ${styles.num}`}>
+								<td
+									data-label="Guest paid"
+									className={`${styles.end} ${styles.num}`}
+								>
 									{formatRupees(o.totalMinor)}
 								</td>
-								<td className={`${styles.end} ${styles.num}`}>
+								<td data-label="Fees" className={`${styles.end} ${styles.num}`}>
 									{formatRupees(fees)}
 									<span className={styles.caption}>
 										{o.feePaidBy === "guest" ? "Guest paid" : "From you"}
 									</span>
 								</td>
-								<td className={`${styles.end} ${styles.num}`}>
+								<td
+									data-label="Your share"
+									className={`${styles.end} ${styles.num}`}
+								>
 									{noPlace
 										? "—"
 										: formatRupees(
@@ -861,7 +878,7 @@ function TransactionTable({
 										<span className={styles.caption}>After refunds</span>
 									) : null}
 								</td>
-								<td>
+								<td data-label="Status">
 									<span
 										className={
 											refund?.alert
@@ -869,7 +886,7 @@ function TransactionTable({
 												: styles.status
 										}
 									>
-										{refund?.label ?? "Paid"}
+										{refund?.label ?? (o.totalMinor === 0n ? "Free" : "Paid")}
 									</span>
 									{o.refundedMinor > 0n ? (
 										<span className={styles.caption}>
@@ -903,6 +920,7 @@ function TransactionTable({
 										/>
 									) : !noPlace &&
 										refundable &&
+										o.totalMinor > 0n &&
 										o.refundedPlaces < o.quantity ? (
 										<RefundButton
 											label={o.purchaserName}
@@ -954,10 +972,10 @@ function RecordedTable({
 							<th scope="row" className={styles.rowName}>
 								{r.label}
 							</th>
-							<td className={`${styles.end} ${styles.num}`}>
+							<td data-label="Guests" className={`${styles.end} ${styles.num}`}>
 								{count.format(r.guests)}
 							</td>
-							<td className={`${styles.end} ${styles.num}`}>
+							<td data-label="Amount" className={`${styles.end} ${styles.num}`}>
 								{r.how === "complimentary" ? "—" : formatRupees(r.amount)}
 							</td>
 						</tr>

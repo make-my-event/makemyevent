@@ -10,6 +10,7 @@ import {
 } from "@makemyevent/core";
 import { useId, useMemo, useState } from "react";
 import { TickIcon } from "@/components/icons";
+import { NameCount, useNameLimit } from "@/components/ui/name-limit";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { AlertIcon } from "./kind-icon";
 import styles from "./form-builder.module.css";
@@ -155,7 +156,7 @@ export function PreviewField({
 	field,
 	answer,
 	otherText,
-	problem,
+	problem: formProblem,
 	fixed = false,
 	onAnswer,
 	onOther,
@@ -171,6 +172,13 @@ export function PreviewField({
 }) {
 	const id = useId();
 	const s = field.settings;
+	const isName = field.core === "name";
+	// The guest's name shows its limit as it is typed (name-limit.tsx).
+	const nameLimit = useNameLimit(
+		isName && typeof answer === "string" ? answer : "",
+		formProblem,
+	);
+	const problem = isName ? nameLimit.problem : formProblem;
 	const label = (
 		<>
 			{field.label || "Untitled question"}
@@ -405,8 +413,10 @@ export function PreviewField({
 					aria-invalid={problem ? true : undefined}
 					aria-describedby={describedBy}
 					onChange={(event) => onAnswer(event.target.value)}
+					onBlur={isName ? nameLimit.onBlur : undefined}
 				/>
 			)}
+			{isName ? <NameCount {...nameLimit.count} /> : null}
 			{error}
 		</div>
 	);

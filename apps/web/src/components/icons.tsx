@@ -358,6 +358,16 @@ export function MailIcon({ className }: IconProps) {
 	);
 }
 
+/** A price tag: a discount code was used. */
+export function TagIcon({ className }: IconProps) {
+	return (
+		<Icon className={className}>
+			<path d="M2.5 3.5v4l6 6 5-5-6-6h-4a1 1 0 0 0-1 1Z" />
+			<circle cx="5.5" cy="5.5" r="1" />
+		</Icon>
+	);
+}
+
 /** A circle struck through: not allowed. */
 export function BlockIcon({ className }: IconProps) {
 	return (
@@ -393,6 +403,37 @@ export function DownloadIcon({ className }: IconProps) {
 	return (
 		<Icon className={className}>
 			<path d="M8 2.5v8M4.75 7.5 8 10.75l3.25-3.25M2.5 13.5h11" />
+		</Icon>
+	);
+}
+
+/** A rosette with two ribbons: a certificate or award. */
+export function AwardIcon({ className }: IconProps) {
+	return (
+		<Icon className={className}>
+			<circle cx="8" cy="6" r="4.25" />
+			<path d="M5.5 9.5 4.5 14.5l3.5-2 3.5 2-1-5" />
+		</Icon>
+	);
+}
+
+/** A speech bubble: what people said. */
+export function ChatIcon({ className }: IconProps) {
+	return (
+		<Icon className={className}>
+			<path d="M2.5 4A1.5 1.5 0 0 1 4 2.5h8A1.5 1.5 0 0 1 13.5 4v5.5A1.5 1.5 0 0 1 12 11H7l-3 2.5V11A1.5 1.5 0 0 1 2.5 9.5Z" />
+			<path d="M5.5 6h5M5.5 8h3" />
+		</Icon>
+	);
+}
+
+/** Three dots in a row: more actions. */
+export function MoreIcon({ className }: IconProps) {
+	return (
+		<Icon className={className}>
+			<circle cx="3.5" cy="8" r="0.75" />
+			<circle cx="8" cy="8" r="0.75" />
+			<circle cx="12.5" cy="8" r="0.75" />
 		</Icon>
 	);
 }

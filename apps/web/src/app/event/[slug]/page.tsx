@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { LinkKindIcon } from "@/app/dashboard/[event]/edit/link-icons";
 import backdrop from "@/app/dashboard/backdrop.module.css";
 import { Brand } from "@/components/brand";
+import { GlobeIcon, PinIcon } from "@/components/icons";
 import { cashfreeMode } from "@/lib/cashfree";
 import { siteUrl } from "@/lib/site";
 import { posterShape } from "@/lib/poster-shape";
@@ -21,10 +22,12 @@ import { AboutView } from "./about-view";
 import styles from "./event-page.module.css";
 import { LocationMap } from "./location-map";
 import { Poster } from "./poster";
+import { RegisterJump } from "./register-jump";
 import { type CardTicket, RegistrationCard } from "./registration-card";
 import { eventState, ticketState } from "./registration-state";
 import { eventJsonLd } from "./structured-data";
 import { eventWhen, shortWhen } from "./when";
+import { openCoupon } from "./open-coupon";
 import { openInvite } from "./open-invite";
 import { formatMoney } from "@/lib/money";
 import { initials, monogram } from "@/lib/initials";
@@ -156,16 +159,20 @@ function paymentsOn(): boolean {
 function payOf(
 	t: PublicEvent["tickets"][number],
 	currency: string | null,
+	/** With a discount code: its price, in paise, as text. */
+	codePrice?: string,
 ): CardTicket["pay"] {
-	if (t.priceMinor === "0" || (currency ?? "INR") !== "INR") return null;
+	const price = codePrice ?? t.priceMinor;
+	if (price === "0" || (currency ?? "INR") !== "INR") return null;
 	const fee = feeFor(
-		BigInt(t.priceMinor),
+		BigInt(price),
 		t.feePaidBy === "organizer" ? "organizer" : "guest",
 	);
 	// One ticket's; a group pays each of them per ticket.
 	return {
 		priceMinor: fee.price.toString(),
 		feeMinor: t.feePaidBy === "organizer" ? null : fee.fee.toString(),
+		listMinor: codePrice === undefined ? null : t.priceMinor,
 	};
 }
 
@@ -190,7 +197,9 @@ function hostLine(names: string[]): string {
 
 export default async function EventPage({ params, searchParams }: PageProps) {
 	const { slug } = await params;
-	const asked = (await searchParams).invite;
+	const query = await searchParams;
+	const asked = query.invite;
+	const codeAsked = query.code;
 	const found = await load(slug);
 	if (!found) notFound();
 	const { event, preview } = found;
@@ -201,11 +210,31 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 		: await placesTaken(event.id);
 
 	const state = eventState(event, now);
+	// The organizer's recap links, shown once the event is over.
+	const recap =
+		state.kind === "ended"
+			? [
+					event.recapVideoUrl
+						? { label: "Watch the recap", href: event.recapVideoUrl }
+						: null,
+					event.recapAlbumUrl
+						? { label: "See the photos", href: event.recapAlbumUrl }
+						: null,
+				].filter((link) => link !== null)
+			: [];
 	const payments = paymentsOn();
 	// A share link or access code: which invite-only ticket it opens.
 	const invite =
 		typeof asked === "string" && asked.trim() && !preview
 			? await openInvite(event.id, asked.trim())
+			: null;
+	// A discount code, typed or from its link: each paid ticket's price with
+	// it. Checked as given, not by the cached "has codes", so a code just
+	// turned on works at once.
+	const codeGiven = typeof codeAsked === "string" && codeAsked.trim() !== "";
+	const coupon =
+		codeGiven && payments && !preview
+			? await openCoupon(event.id, codeAsked)
 			: null;
 	const when = event.startsAt
 		? eventWhen(event.startsAt, event.endsAt, event.timeZone, now)
@@ -214,7 +243,8 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 		// Invite only: shown only to someone whose link or code opens it.
 		const invited = invite?.ticketId === t.id;
 		if (t.inviteOnly && !invited && !preview) return [];
-		const pay = payments ? payOf(t, event.currency) : null;
+		const codePrice = coupon?.prices[t.id];
+		const pay = payments ? payOf(t, event.currency, codePrice) : null;
 		const ticket = ticketState(
 			invited ? { ...t, inviteOnly: false } : t,
 			event,
@@ -236,7 +266,11 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 				// The fee beside the price from the start: never a surprise at Pay.
 				price: pay?.feeMinor
 					? `${formatRupees(BigInt(pay.priceMinor))} + ${formatRupees(BigInt(pay.feeMinor))} fee`
-					: priceText(t.priceMinor, event.currency),
+					: priceText(codePrice ?? t.priceMinor, event.currency),
+				was:
+					codePrice !== undefined
+						? priceText(t.priceMinor, event.currency)
+						: null,
 				state: ticket,
 				pay,
 				team:
@@ -271,6 +305,13 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 		<>
 			<div className={backdrop.backdrop} aria-hidden="true" />
 			<main className={styles.page} id="main">
+				{/* Phones: whose page this is, before the event, as MakeMyPass
+				    opens its pages. Wider, the footer carries it. */}
+				<div className={styles.bar}>
+					<Link href="/" className={styles.footBrand}>
+						<Brand />
+					</Link>
+				</div>
 				{preview ? (
 					<p className={styles.previewBar}>
 						<span>
@@ -372,41 +413,63 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 							<div className={styles.cells}>
 								{when ? (
 									<div className={styles.cell}>
-										<p className={styles.cellLabel}>{when.day}</p>
-										<p className={styles.cellValue}>
-											<time dateTime={event.startsAt ?? undefined}>
-												{when.time}
-											</time>
-										</p>
-										<p className={styles.cellSub}>{when.zone}</p>
+										<span className={styles.cellTile} aria-hidden="true">
+											<span className={styles.tileMonth}>{when.month}</span>
+											<span className={styles.tileDate}>{when.date}</span>
+										</span>
+										<div className={styles.cellText}>
+											<p className={styles.cellLabel}>{when.day}</p>
+											<p className={styles.cellValue}>
+												<time dateTime={event.startsAt ?? undefined}>
+													{when.time}
+												</time>{" "}
+												<span className={styles.cellZone}>{when.zone}</span>
+											</p>
+											<p className={`${styles.cellSub} ${styles.zoneSub}`}>
+												{when.zone}
+											</p>
+										</div>
 									</div>
 								) : null}
 								{hasPlace ? (
 									<a className={styles.cell} href="#location">
-										<span className={styles.cellLabel}>
-											{event.format === "hybrid"
-												? "Location · also online"
-												: "Location"}
+										<span className={styles.cellTile} aria-hidden="true">
+											<PinIcon />
 										</span>
-										<span className={styles.cellValue}>
-											{event.venueName ?? event.venueAddress}
-										</span>
-										{event.venueName && event.venueAddress ? (
-											<span className={styles.cellSub}>
-												{event.venueAddress}
+										<span className={styles.cellText}>
+											<span
+												className={styles.cellLabel}
+												data-plain={event.format === "hybrid" ? undefined : ""}
+											>
+												{event.format === "hybrid"
+													? "Location · also online"
+													: "Location"}
 											</span>
-										) : null}
+											<span className={styles.cellValue}>
+												{event.venueName ?? event.venueAddress}
+											</span>
+											{event.venueName && event.venueAddress ? (
+												<span className={styles.cellSub}>
+													{event.venueAddress}
+												</span>
+											) : null}
+										</span>
 									</a>
 								) : (
 									<div className={styles.cell}>
-										<p className={styles.cellLabel}>
-											{inPerson ? "Location" : "Online"}
-										</p>
-										<p className={styles.cellValue}>
-											{inPerson
-												? "To be announced"
-												: "Link sent when you register"}
-										</p>
+										<span className={styles.cellTile} aria-hidden="true">
+											{inPerson ? <PinIcon /> : <GlobeIcon />}
+										</span>
+										<div className={styles.cellText}>
+											<p className={styles.cellLabel}>
+												{inPerson ? "Location" : "Online"}
+											</p>
+											<p className={styles.cellValue}>
+												{inPerson
+													? "To be announced"
+													: "Link sent when you register"}
+											</p>
+										</div>
 									</div>
 								)}
 							</div>
@@ -435,10 +498,36 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 									</ul>
 								</div>
 							) : null}
+
+							{/* Post Event → Photos and recap: once it has ended. */}
+							{recap.length > 0 ? (
+								<section className={styles.recap} aria-labelledby="recap-label">
+									<h2 className={styles.label} id="recap-label">
+										Photos and recap
+									</h2>
+									<div className={styles.recapLinks}>
+										{recap.map((link) => (
+											<a
+												key={link.label}
+												className={styles.secondary}
+												href={link.href}
+												target="_blank"
+												rel="noopener noreferrer nofollow"
+											>
+												{link.label} <span aria-hidden="true">↗</span>
+												<span className={styles.srOnly}>
+													{" "}
+													(opens in a new tab)
+												</span>
+											</a>
+										))}
+									</div>
+								</section>
+							) : null}
 						</div>
 					</article>
 
-					<div className={styles.registerSlot}>
+					<div className={styles.registerSlot} id="register">
 						<RegistrationCard
 							eventId={event.id}
 							eventTitle={event.title}
@@ -462,6 +551,9 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 								typeof asked === "string" && asked.trim() !== "" && !invite
 							}
 							codeWelcome={event.tickets.some((t) => t.inviteOnly)}
+							coupon={coupon ? { code: coupon.code } : null}
+							couponAsked={codeGiven && !coupon && !preview}
+							couponsOn={payments && event.hasCoupons && !preview}
 						/>
 					</div>
 
@@ -489,26 +581,13 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 							id="location"
 							aria-labelledby="location-label"
 						>
-							<h2 className={styles.label} id="location-label">
-								Location
-							</h2>
-							{/* The ticket's Location box already names the venue and
-							    shows the address cut short: here, the whole address
-							    once, then the map. */}
-							<p className={styles.placeAddress}>
-								{event.venueAddress ?? event.venueName}
-							</p>
-							{hasMap ? (
-								<LocationMap
-									lat={event.venueLat as number}
-									lng={event.venueLng as number}
-									label={event.venueName ?? "the venue"}
-								/>
-							) : null}
-							{mapsHref ? (
-								<div className={styles.mapLink}>
+							<div className={styles.locationHead}>
+								<h2 className={styles.label} id="location-label">
+									Location
+								</h2>
+								{mapsHref ? (
 									<a
-										className={styles.secondary}
+										className={styles.mapsLink}
 										href={mapsHref}
 										target="_blank"
 										rel="noopener noreferrer"
@@ -516,11 +595,29 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 										Open in Maps <span aria-hidden="true">↗</span>
 										<span className={styles.srOnly}> (opens in a new tab)</span>
 									</a>
-								</div>
+								) : null}
+							</div>
+							{/* The ticket's Location row already names the venue and
+							    shows the address cut short: here, the map, then the
+							    whole address once. */}
+							{hasMap ? (
+								<LocationMap
+									lat={event.venueLat as number}
+									lng={event.venueLng as number}
+									label={event.venueName ?? "the venue"}
+								/>
 							) : null}
+							<p className={styles.placeAddress}>
+								{event.venueAddress ?? event.venueName}
+							</p>
 						</section>
 					) : null}
 				</div>
+
+				{state.kind === "open" &&
+				tickets.some((t) => t.state.kind === "available") ? (
+					<RegisterJump targetId="register" />
+				) : null}
 
 				<footer className={styles.foot}>
 					<Link href="/" className={styles.footBrand}>

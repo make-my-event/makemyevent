@@ -64,6 +64,8 @@ export async function GET(
 				"Ticket",
 				"Quantity",
 				"Price each (INR)",
+				"Discount code",
+				"Price before code (INR)",
 				"Guest paid (INR)",
 				"Gateway fee (INR)",
 				"Platform fee (INR)",
@@ -94,6 +96,8 @@ export async function GET(
 						o.ticketType.name,
 						String(o.quantity),
 						amount(o.priceMinor),
+						o.couponCode ?? "",
+						o.listPriceMinor === null ? "" : amount(o.listPriceMinor),
 						amount(o.totalMinor),
 						amount(o.gatewayFeeMinor),
 						amount(o.platformFeeMinor),
@@ -107,7 +111,9 @@ export async function GET(
 								? "Refunded"
 								: o.refundedPlaces > 0
 									? `${o.refundedPlaces} of ${o.quantity} refunded`
-									: "Paid",
+									: o.totalMinor === 0n
+										? "Free with code"
+										: "Paid",
 						amount(o.refundedMinor),
 						noPlace ? "0.00" : amount(o.refundedOrganizerMinor),
 						o.settledAt ? exactTime(o.settledAt, event.timeZone) : "Processing",

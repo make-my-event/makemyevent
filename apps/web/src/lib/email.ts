@@ -30,7 +30,20 @@ export type Email = {
 	 * -): how a bounce or spam report finds its sender (lib/resend-webhook.ts).
 	 */
 	tags?: Record<string, string>;
+	/**
+	 * One-click unsubscribe (RFC 8058): the List-Unsubscribe headers mail
+	 * apps show their own button for. An https URL that takes a POST.
+	 */
+	unsubscribeUrl?: string;
 };
+
+/** The headers for `unsubscribeUrl`, for either way of sending. */
+export function unsubscribeHeaders(url: string): Record<string, string> {
+	return {
+		"List-Unsubscribe": `<${url}>`,
+		"List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+	};
+}
 
 export type SendResult =
 	| { ok: true }
@@ -71,6 +84,9 @@ export async function sendEmail(email: Email): Promise<SendResult> {
 				html: email.html,
 				text: email.text,
 				...(email.replyTo ? { reply_to: email.replyTo } : {}),
+				...(email.unsubscribeUrl
+					? { headers: unsubscribeHeaders(email.unsubscribeUrl) }
+					: {}),
 				...(email.tags
 					? {
 							tags: Object.entries(email.tags).map(([name, value]) => ({

@@ -164,7 +164,20 @@ async function checked(
 		});
 	const fields = await formOf(tx, eventId);
 	const today = utcToZoned(new Date(), event.timeZone ?? "UTC").date;
-	const submission = readSubmission(fields, input, input.ticketTypeId, today);
+	// Editing: a name from before the name rules stays, if left as it is.
+	const stored = selfId
+		? await tx.registration.findUnique({
+				where: { id: selfId },
+				select: { attendeeName: true },
+			})
+		: null;
+	const submission = readSubmission(
+		fields,
+		input,
+		input.ticketTypeId,
+		today,
+		stored?.attendeeName ?? null,
+	);
 	if (!submission.ok)
 		throw new Refused({
 			ok: false,

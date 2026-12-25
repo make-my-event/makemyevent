@@ -6,6 +6,8 @@ import { asUser } from "@/lib/db";
 import { env } from "@/lib/env";
 import {
 	ImageRejected,
+	processCertificateDesign,
+	processCertificatePicture,
 	processInline,
 	processLogo,
 	processPassArt,
@@ -35,10 +37,11 @@ import { type CurrentUser, getCurrentUser } from "@/lib/supabase/identity";
 type Kind = "poster" | "logo";
 /**
  * Stored, not recorded on the event: an image dropped into the About text,
- * or a ticket's own pass artwork. The About text or the design that names
- * it is saved later, and takes only names in this event's folder.
+ * a ticket's own pass artwork, or a certificate's design or one of its
+ * pictures (a signature, logo or seal). The About text or the design that
+ * names it is saved later, and takes only names in this event's folder.
  */
-type UploadKind = Kind | "inline" | "pass";
+type UploadKind = Kind | "inline" | "pass" | "cert" | "cert-picture";
 type Params = { params: Promise<{ id: string }> };
 
 function answer(status: number, message: string) {
@@ -55,7 +58,12 @@ function kindOf(value: unknown): Kind | null {
 }
 
 function uploadKindOf(value: unknown): UploadKind | null {
-	return value === "inline" || value === "pass" ? value : kindOf(value);
+	return value === "inline" ||
+		value === "pass" ||
+		value === "cert" ||
+		value === "cert-picture"
+		? value
+		: kindOf(value);
 }
 
 /** Signed in, an event id, and the database's word that they may change it. */
@@ -153,6 +161,30 @@ export async function POST(request: Request, { params }: Params) {
 			throw error;
 		}
 		return Response.json({ path, url: imageUrl(path) });
+	}
+
+	// A certificate's design or picture: the certificate editor places it,
+	// and saves it with the rest (post-event/certificates/actions.ts). Its size comes
+	// back, for the sheet's shape and the picture's.
+	if (kind === "cert" || kind === "cert-picture") {
+		const path = `events/${eventId}/cert-${crypto.randomUUID()}.webp`;
+		try {
+			const image =
+				kind === "cert"
+					? { ...(await processCertificateDesign(input)), opaque: true }
+					: await processCertificatePicture(input);
+			await putImage(path, image.body);
+			return Response.json({
+				path,
+				url: imageUrl(path),
+				width: image.width,
+				height: image.height,
+				opaque: image.opaque,
+			});
+		} catch (error) {
+			if (error instanceof ImageRejected) return answer(422, error.message);
+			throw error;
+		}
 	}
 
 	let base = `events/${eventId}/${kind}-${crypto.randomUUID()}`;

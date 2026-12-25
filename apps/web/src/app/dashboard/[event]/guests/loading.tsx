@@ -11,8 +11,8 @@ import styles from "./guests.module.css";
 /** The cards' own words, so they wrap as the page's will. */
 const CARDS = [
 	["Invites", "Add guests yourself, one or many"],
-	["Blocklist", "Emails and numbers that can't register"],
-	["Dropped", "Started registering, didn't finish"],
+	["Blocklist", "Emails and numbers kept out"],
+	["Dropped", "Didn't finish registering"],
 ] as const;
 
 export default function GuestsLoading() {

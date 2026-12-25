@@ -13,7 +13,7 @@ export function eventWhen(
 	endsAt: string | null,
 	timeZone: string | null,
 	now: Date,
-): { day: string; time: string; zone: string } {
+): { day: string; time: string; zone: string; month: string; date: string } {
 	const zone = timeZone ?? "UTC";
 	const start = new Date(startsAt);
 	const end = endsAt ? new Date(endsAt) : null;
@@ -56,7 +56,14 @@ export function eventWhen(
 	const half = (at: Date) => clock(at).slice(-2);
 
 	const zoneText = zoneShort(start, zone);
-	if (!end) return { day: dayOf(start), time: clock(start), zone: zoneText };
+	// The calendar tile beside the date on a phone: "FEB" over "20".
+	const startBits = bits(start);
+	const tile = {
+		month: (startBits.month ?? "").toUpperCase(),
+		date: startBits.day ?? "",
+	};
+	if (!end)
+		return { day: dayOf(start), time: clock(start), zone: zoneText, ...tile };
 	if (dayOf(start) === dayOf(end))
 		return {
 			day: dayOf(start),
@@ -66,11 +73,13 @@ export function eventWhen(
 					? `${hours(start)} – ${clock(end)}`
 					: `${clock(start)} – ${clock(end)}`,
 			zone: zoneText,
+			...tile,
 		};
 	return {
 		day: `${shortDay(start)} – ${shortDay(end)}`,
 		time: `${clock(start)} – ${clock(end)}`,
 		zone: zoneText,
+		...tile,
 	};
 }
 

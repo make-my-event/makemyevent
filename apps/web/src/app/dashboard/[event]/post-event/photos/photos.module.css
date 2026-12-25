@@ -1,0 +1,100 @@
+/* Post Event → Photos and recap: one card with the two links and Save. */
+
+.card {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-m);
+	max-width: 40rem;
+	padding: var(--space-l);
+	border: 1px solid var(--card-edge);
+	border-radius: var(--radius-l);
+	background: var(--surface);
+	box-shadow: var(--shadow-card);
+}
+
+@media (max-width: 40rem) {
+	.card {
+		padding: var(--space-m);
+	}
+}
+
+.intro {
+	margin: 0;
+	color: var(--muted);
+	font-size: var(--text-small);
+	line-height: 1.5;
+}
+
+.intro a {
+	color: var(--stamp);
+	font-weight: 600;
+}
+
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2xs);
+	min-width: 0;
+}
+
+.label {
+	font-size: var(--text-small);
+	font-weight: 600;
+}
+
+.optional {
+	color: var(--muted);
+	font-weight: 400;
+}
+
+.input {
+	composes: input from "../../../../../components/ui/ui.module.css";
+}
+
+.hint {
+	margin: 0;
+	color: var(--muted);
+	font-size: var(--text-caption);
+	line-height: 1.4;
+}
+
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-xs);
+}
+
+.primary {
+	composes: primary from "../../../../../components/ui/ui.module.css";
+}
+
+.secondary {
+	composes: secondary from "../../../../../components/ui/ui.module.css";
+}
+
+.saved,
+.error {
+	margin: 0;
+	font-size: var(--text-small);
+	line-height: 1.4;
+}
+
+.saved {
+	color: var(--stamp);
+}
+
+.error {
+	color: var(--alert);
+}
+
+.srOnly {
+	composes: srOnly from "../../../../../components/ui/ui.module.css";
+}
+
+.boneCard {
+	composes: bone from "../../../../../components/ui/ui.module.css";
+	display: block;
+	max-width: 40rem;
+	height: 22rem;
+	border-radius: var(--radius-l);
+}

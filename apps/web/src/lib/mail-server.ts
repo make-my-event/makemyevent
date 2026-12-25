@@ -37,6 +37,8 @@ export type MailMessage = {
 	text: string;
 	replyTo?: string;
 	attachments?: Attachment[];
+	/** Headers of our own making, never anything a person typed. */
+	headers?: Record<string, string>;
 };
 
 const SITE_NAME = "makemyevent.org";
@@ -123,6 +125,7 @@ export async function sendThrough(
 			html: message.html,
 			text: message.text,
 			...(message.replyTo ? { replyTo: message.replyTo } : {}),
+			...(message.headers ? { headers: message.headers } : {}),
 			attachments: message.attachments?.map((a) => ({
 				filename: a.filename,
 				content: Buffer.from(a.content, "base64"),

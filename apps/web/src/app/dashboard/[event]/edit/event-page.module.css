@@ -301,6 +301,8 @@
 }
 
 .toolButton {
+	composes: touch from "../../../../components/ui/ui.module.css";
+	position: relative;
 	/* Raised, as the shared secondary button: buttons stand up from the card
 	   (design-spec.md, Depth for controls), they are not empty outlines. */
 	min-height: var(--control-compact);
@@ -442,6 +444,8 @@
 }
 
 .addressEdit {
+	composes: touch from "../../../../components/ui/ui.module.css";
+	position: relative;
 	display: inline-flex;
 	flex: none;
 	align-items: center;

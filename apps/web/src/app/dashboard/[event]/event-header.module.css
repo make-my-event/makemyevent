@@ -20,6 +20,8 @@
 
 /* Back to the list: a quiet square, the same size as a sidebar icon target. */
 .back {
+	composes: touch from "../../../components/ui/ui.module.css";
+	position: relative;
 	display: inline-flex;
 	flex: none;
 	align-items: center;
@@ -181,22 +183,105 @@
 	height: calc(var(--text-small) * 1.3);
 }
 
-.boneMetaPhone {
-	display: none;
-	width: min(100%, 120px);
-	height: calc(var(--text-small) * 1.3);
+/* The status button's place, for those who manage the event. */
+.boneAction {
+	display: block;
+	width: 132px;
+	height: var(--control);
+	border-radius: var(--radius-compact);
+}
+
+.actions {
+	display: flex;
+	flex: none;
+	align-items: center;
 }
 
 /* Phones: date on one line, state on the next, always, so the header (and
    its skeleton) is one height whatever the date's length. */
+/* Phones, as MakeMyPass lays it out:
+
+     ‹  [CC]  [Test] Coupons check
+              Sat, Feb 20, 2027 · ● Published ▾
+
+   The back arrow and the mark on the left, the name across the rest, and
+   one line under the name: the date and the status, which still opens the
+   status menu. The time and the countdown are left to wider screens. The
+   back arrow is compact, its touch area still the Touch height. */
 @media (max-width: 767px) {
-	.meta {
-		flex-direction: column;
-		align-items: flex-start;
-		gap: var(--space-2xs);
+	/* The status menu hangs from here (publish-control.module.css). */
+	.header {
+		position: relative;
+		display: grid;
+		grid-template-columns: auto auto auto minmax(0, 1fr);
+		grid-template-areas:
+			"back tile title title"
+			"back tile meta actions";
+		column-gap: var(--space-xs);
+		row-gap: var(--space-2xs);
+		align-items: center;
 	}
 
-	.boneMetaPhone {
-		display: block;
+	.back {
+		grid-area: back;
+		width: var(--control-compact);
+		height: var(--control-compact);
+	}
+
+	.tile {
+		grid-area: tile;
+	}
+
+	.text {
+		display: contents;
+	}
+
+	.title {
+		grid-area: title;
+		font-size: var(--text-h3);
+		line-height: 1.25;
+	}
+
+	.boneTitle {
+		grid-area: title;
+		height: calc(var(--text-h3) * 1.25);
+	}
+
+	.meta {
+		grid-area: meta;
+		gap: 0;
+	}
+
+	/* "Sat, Feb 20, 2027 ·", then the status beside it. */
+	.meta::after {
+		margin-inline: var(--space-2xs);
+		color: var(--muted);
+		content: "·";
+	}
+
+	.header:not(:has(.actions)) .meta::after {
+		content: none;
+	}
+
+	.metaIcon,
+	.time,
+	.status,
+	.countdown {
+		display: none;
+	}
+
+	.boneMeta {
+		grid-area: meta;
+		width: 120px;
+	}
+
+	.actions {
+		grid-area: actions;
+		min-width: 0;
+	}
+
+	.boneAction {
+		width: 88px;
+		height: calc(var(--text-small) * 1.3);
 	}
 }

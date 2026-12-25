@@ -66,15 +66,17 @@ export function QrButton({ svg, title }: { svg: string; title: string }) {
 				type="button"
 				className={styles.button}
 				aria-haspopup="dialog"
+				aria-label="QR code"
 				onClick={() => setOpen(true)}
 			>
 				<QrIcon />
-				QR
+				<span className={styles.word} aria-hidden="true">
+					QR
+				</span>
 			</button>
 			<Popup open={open} onClose={() => setOpen(false)} title="QR code">
 				<p className={dialog.lead}>
-					Scanning it opens the event page. Put it on posters, slides or a table
-					at the entrance.
+					Opens the event page. For posters, slides or the entrance.
 				</p>
 				{/* biome-ignore lint/performance/noImgElement: generated SVG in a data URL, not an asset next/image can serve */}
 				<img

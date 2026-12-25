@@ -312,8 +312,7 @@ function AddInvite({
 						}
 					/>
 					<p className={styles.hint} id={`${id}emailsh`}>
-						Up to 50, separated by commas or new lines. Each gets their own
-						link, for their email only, once.
+						Up to 50, separated by commas or new lines.
 					</p>
 					{allowance ? (
 						<p className={styles.hint} id={`${id}emailsl`}>
