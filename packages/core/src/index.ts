@@ -27,3 +27,4 @@ export * from "./billing";
 export * from "./payouts";
 export * from "./mail-server";
 export * from "./person-name";
+export * from "./coupons";

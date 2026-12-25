@@ -358,6 +358,16 @@ export function MailIcon({ className }: IconProps) {
 	);
 }
 
+/** A price tag: a discount code was used. */
+export function TagIcon({ className }: IconProps) {
+	return (
+		<Icon className={className}>
+			<path d="M2.5 3.5v4l6 6 5-5-6-6h-4a1 1 0 0 0-1 1Z" />
+			<circle cx="5.5" cy="5.5" r="1" />
+		</Icon>
+	);
+}
+
 /** A circle struck through: not allowed. */
 export function BlockIcon({ className }: IconProps) {
 	return (

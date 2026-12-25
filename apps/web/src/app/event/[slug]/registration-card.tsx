@@ -67,7 +67,15 @@ export type CardTicket = {
 	 * (null when the organizer pays it). A group pays each per ticket.
 	 * Null when free.
 	 */
-	pay: { priceMinor: string; feeMinor: string | null } | null;
+	pay: {
+		priceMinor: string;
+		feeMinor: string | null;
+		/** Before a discount code: the ticket's own price; null for none. */
+		listMinor?: string | null;
+	} | null;
+	/** A discount code takes something off: the price before it, struck
+	 * through beside the new one ("₹500"). */
+	was?: string | null;
 	/** A team ticket: its smallest and largest team, the leader counted. */
 	team: { min: number; max: number } | null;
 	/** Not available yet: when it will be, on the event's clock
@@ -93,12 +101,19 @@ const NO_TEAM_PROBLEMS = new Map<TeamProblemKey, string>();
 function payFor(
 	pay: NonNullable<CardTicket["pay"]>,
 	quantity: number,
-): { price: string; fee: string | null; total: string } {
+): {
+	price: string;
+	discount: string | null;
+	fee: string | null;
+	total: string;
+} {
 	const times = BigInt(quantity);
 	const price = BigInt(pay.priceMinor) * times;
+	const list = pay.listMinor ? BigInt(pay.listMinor) * times : null;
 	const fee = pay.feeMinor === null ? null : BigInt(pay.feeMinor) * times;
 	return {
-		price: formatRupees(price),
+		price: formatRupees(list ?? price),
+		discount: list !== null && list > price ? formatRupees(list - price) : null,
 		fee: fee === null ? null : formatRupees(fee),
 		total: formatRupees(price + (fee ?? 0n)),
 	};
@@ -182,6 +197,9 @@ export function RegistrationCard({
 	invite = null,
 	inviteAsked = false,
 	codeWelcome = false,
+	coupon = null,
+	couponAsked = false,
+	couponsOn = false,
 }: {
 	eventId: string;
 	eventTitle: string;
@@ -204,6 +222,12 @@ export function RegistrationCard({
 	inviteAsked?: boolean;
 	/** The event has invite-only tickets: offer a place to type a code. */
 	codeWelcome?: boolean;
+	/** A discount code that applies: sent with a ticket it covers. */
+	coupon?: { code: string } | null;
+	/** A discount code was given, but it can't be used. */
+	couponAsked?: boolean;
+	/** A discount code is on at this event: offer a place to type one. */
+	couponsOn?: boolean;
 }) {
 	const [state, send, sending] = useActionState(
 		register.bind(null, eventId),
@@ -576,7 +600,18 @@ export function RegistrationCard({
 							) : null}
 							{note ? <span className={styles.ticketNote}>{note}</span> : null}
 						</span>
-						<span className={styles.ticketPrice}>{t.price}</span>
+						<span className={styles.ticketPrice}>
+							{t.was ? (
+								<>
+									<s className={styles.was}>
+										<span className={styles.srOnly}>Was </span>
+										{t.was}
+									</s>{" "}
+									<span className={styles.srOnly}>now </span>
+								</>
+							) : null}
+							{t.price}
+						</span>
 					</label>
 				);
 			})}
@@ -662,6 +697,7 @@ export function RegistrationCard({
 											invite && invite.ticketId === ticketId
 												? invite.secret
 												: null,
+										coupon: coupon && ticket?.was ? coupon.code : null,
 									})}
 								/>
 
@@ -800,6 +836,15 @@ export function RegistrationCard({
 											</dt>
 											<dd>{pay.price}</dd>
 										</div>
+										{pay.discount && coupon ? (
+											<div className={styles.totalLine}>
+												<dt>
+													Code{" "}
+													<span className={styles.codeName}>{coupon.code}</span>
+												</dt>
+												<dd>−{pay.discount}</dd>
+											</div>
+										) : null}
 										{pay.fee ? (
 											<div className={styles.totalLine}>
 												<dt>Booking fee</dt>
@@ -866,7 +911,18 @@ export function RegistrationCard({
 					</CheckedForm>
 				)}
 				{codeWelcome && !invite && !closed && !preview ? (
-					<AccessCode open={tickets.length === 0 || inviteAsked} />
+					<AccessCode
+						open={tickets.length === 0 || inviteAsked}
+						keep={coupon ? { code: coupon.code } : {}}
+					/>
+				) : null}
+				{(couponsOn || coupon || couponAsked) && !closed && !preview ? (
+					<DiscountCode
+						applied={coupon?.code ?? null}
+						asked={couponAsked}
+						covers={tickets.filter((t) => t.was).map((t) => t.name)}
+						keep={invite ? { invite: invite.secret } : {}}
+					/>
 				) : null}
 			</div>
 		</section>
@@ -878,12 +934,20 @@ export function RegistrationCard({
  * which then opens its ticket (the server checks it, counting tries). Works
  * without JavaScript.
  */
-function AccessCode({ open }: { open: boolean }) {
+function AccessCode({
+	open,
+	keep,
+}: {
+	open: boolean;
+	/** Other things in the address to keep: a discount code. */
+	keep: Record<string, string>;
+}) {
 	const id = useId();
 	return (
 		<details className={styles.access} open={open}>
 			<summary className={styles.accessSummary}>Have an access code?</summary>
 			<form className={styles.accessForm} method="get">
+				<Kept values={keep} />
 				<label className={styles.srOnly} htmlFor={`${id}code`}>
 					Access code
 				</label>
@@ -898,6 +962,84 @@ function AccessCode({ open }: { open: boolean }) {
 					minLength={6}
 					required
 					placeholder="Access code"
+				/>
+				<button type="submit" className={styles.secondary}>
+					Apply
+				</button>
+			</form>
+		</details>
+	);
+}
+
+/** Hidden inputs that carry the rest of the address through a GET form. */
+function Kept({ values }: { values: Record<string, string> }) {
+	return Object.entries(values).map(([name, value]) => (
+		<input key={name} type="hidden" name={name} value={value} />
+	));
+}
+
+/**
+ * "Have a discount code?": a plain form that reloads the page with ?code=,
+ * which the server checks (counting tries) and prices each ticket by. A
+ * code's link lands here the same way. Works without JavaScript.
+ *
+ *   Code EARLY20 applied: General Pass.   [Remove]
+ */
+function DiscountCode({
+	applied,
+	asked,
+	covers,
+	keep,
+}: {
+	applied: string | null;
+	asked: boolean;
+	/** The tickets the applied code takes something off. */
+	covers: string[];
+	/** Other things in the address to keep: an invite. */
+	keep: Record<string, string>;
+}) {
+	const id = useId();
+	if (applied)
+		return (
+			<div className={styles.access}>
+				<form className={styles.codeApplied} method="get">
+					<Kept values={keep} />
+					<p className={styles.codeText} role="status">
+						Code <span className={styles.codeName}>{applied}</span> applied
+						{covers.length > 0 ? `: ${covers.join(", ")}.` : "."}
+					</p>
+					<button type="submit" className={styles.textButton}>
+						Remove
+					</button>
+				</form>
+			</div>
+		);
+	return (
+		<details className={styles.access} open={asked}>
+			<summary className={styles.accessSummary}>Have a discount code?</summary>
+			{asked ? (
+				<p className={styles.codeProblem} role="status" id={`${id}problem`}>
+					That discount code can&rsquo;t be used. It may be mistyped, not
+					started yet, ended or used up.
+				</p>
+			) : null}
+			<form className={styles.accessForm} method="get">
+				<Kept values={keep} />
+				<label className={styles.srOnly} htmlFor={`${id}code`}>
+					Discount code
+				</label>
+				<input
+					id={`${id}code`}
+					name="code"
+					className={styles.accessInput}
+					autoComplete="off"
+					autoCapitalize="characters"
+					spellCheck={false}
+					maxLength={30}
+					minLength={3}
+					required
+					placeholder="Discount code"
+					aria-describedby={asked ? `${id}problem` : undefined}
 				/>
 				<button type="submit" className={styles.secondary}>
 					Apply

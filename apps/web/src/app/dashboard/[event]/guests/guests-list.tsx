@@ -27,6 +27,7 @@ import {
 	EditIcon,
 	FilterIcon,
 	MailIcon,
+	TagIcon,
 	SearchIcon,
 	TickIcon,
 	UploadIcon,
@@ -653,6 +654,11 @@ export function GuestsList({
 													) : row.source === "bulk" ? (
 														<StatusMark label="Added by bulk upload">
 															<UploadIcon />
+														</StatusMark>
+													) : null}
+													{row.coupon ? (
+														<StatusMark label={`Used code ${row.coupon}`}>
+															<TagIcon />
 														</StatusMark>
 													) : null}
 												</span>

@@ -838,6 +838,9 @@ function TransactionTable({
 								</td>
 								<td className={styles.ticket} title={o.ticketType.name}>
 									{o.ticketType.name}
+									{o.couponCode ? (
+										<span className={styles.caption}>Code {o.couponCode}</span>
+									) : null}
 								</td>
 								<td className={`${styles.end} ${styles.num}`}>
 									{count.format(o.quantity)}
@@ -869,7 +872,7 @@ function TransactionTable({
 												: styles.status
 										}
 									>
-										{refund?.label ?? "Paid"}
+										{refund?.label ?? (o.totalMinor === 0n ? "Free" : "Paid")}
 									</span>
 									{o.refundedMinor > 0n ? (
 										<span className={styles.caption}>
@@ -903,6 +906,7 @@ function TransactionTable({
 										/>
 									) : !noPlace &&
 										refundable &&
+										o.totalMinor > 0n &&
 										o.refundedPlaces < o.quantity ? (
 										<RefundButton
 											label={o.purchaserName}

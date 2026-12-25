@@ -92,6 +92,8 @@ export type PublicEvent = {
 	form: FormField[];
 	/** Guests choose a ticket before the questions. */
 	ticketsFirst: boolean;
+	/** A discount code is on and not ended: the page offers a code field. */
+	hasCoupons: boolean;
 };
 
 const FIVE_MINUTES = 300;
@@ -186,6 +188,9 @@ async function read(
 	const hosts = await tx.$queryRaw<{ name: string; role: string }[]>`
 		SELECT name, role FROM app.public_hosts(${event.id}::uuid)
 	`;
+	const coupons = await tx.$queryRaw<{ on: boolean }[]>`
+		SELECT app.event_has_coupons(${event.id}::uuid) AS on
+	`;
 	const form = readForm(formFields);
 	return {
 		id: event.id,
@@ -246,6 +251,7 @@ async function read(
 		organizationHandle: event.organization?.handle ?? null,
 		form: form.ok ? form.fields : [],
 		ticketsFirst: event.ticketsFirst,
+		hasCoupons: coupons[0]?.on === true,
 	};
 }
 

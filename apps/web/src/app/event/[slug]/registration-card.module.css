@@ -727,3 +727,38 @@
 	text-transform: uppercase;
 	letter-spacing: 0.04em;
 }
+
+/* ---- A discount code ------------------------------------------------------ */
+
+/* The price before the code, beside the new one: quieter, struck. */
+.was {
+	color: var(--muted);
+	font-weight: 400;
+}
+
+.codeName {
+	font-family: var(--font-mono);
+	font-weight: 700;
+	letter-spacing: 0.04em;
+}
+
+.codeApplied {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--space-2xs) var(--space-s);
+}
+
+.codeText {
+	margin: 0;
+	font-size: var(--text-small);
+	line-height: 1.4;
+}
+
+.codeProblem {
+	margin: var(--space-xs) 0 0;
+	color: var(--alert);
+	font-size: var(--text-small);
+	line-height: 1.4;
+}
