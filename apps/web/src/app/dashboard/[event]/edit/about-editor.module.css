@@ -84,6 +84,8 @@
 }
 
 .tool {
+	composes: touch from "../../../../components/ui/ui.module.css";
+	position: relative;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;

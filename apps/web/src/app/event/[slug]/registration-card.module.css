@@ -214,6 +214,8 @@
 }
 
 .textButton {
+	composes: touch from "../../../components/ui/ui.module.css";
+	position: relative;
 	min-height: var(--control-compact);
 	padding: 0 var(--space-2xs);
 	border: 0;
@@ -761,4 +763,15 @@
 	color: var(--alert);
 	font-size: var(--text-small);
 	line-height: 1.4;
+}
+
+/* Phone: 16px inside the card, as on the event card beside it. */
+@media (max-width: 639px) {
+	.head {
+		padding-inline: var(--space-s);
+	}
+
+	.body {
+		padding: var(--space-s);
+	}
 }

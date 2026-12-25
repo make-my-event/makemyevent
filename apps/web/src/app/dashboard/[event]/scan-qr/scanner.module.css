@@ -75,6 +75,7 @@
 }
 
 .mode {
+	composes: touch from "../../../../components/ui/ui.module.css";
 	position: relative;
 	display: inline-flex;
 	align-items: center;
@@ -261,6 +262,8 @@
 }
 
 .bannerButton {
+	composes: touch from "../../../../components/ui/ui.module.css";
+	position: relative;
 	/* Raised, as the shared secondary button: buttons stand up from the card
 	   (design-spec.md, Depth for controls), they are not empty outlines. */
 	flex: none;
@@ -283,6 +286,8 @@
 }
 
 .bannerClose {
+	composes: touch from "../../../../components/ui/ui.module.css";
+	position: relative;
 	display: inline-flex;
 	flex: none;
 	align-items: center;
@@ -401,6 +406,8 @@
 
 .camTool,
 .camStop {
+	composes: touch from "../../../../components/ui/ui.module.css";
+	position: relative;
 	min-height: var(--control-compact);
 	padding: 0 var(--space-xs);
 	border: 1px solid var(--perforation);
@@ -412,6 +419,11 @@
 	font-weight: 500;
 	cursor: pointer;
 	touch-action: manipulation;
+}
+
+.camTool {
+	composes: touch from "../../../../components/ui/ui.module.css";
+	position: relative;
 }
 
 .camTool[aria-pressed="true"] {
@@ -713,6 +725,8 @@
 }
 
 .rowIn {
+	composes: touch from "../../../../components/ui/ui.module.css";
+	position: relative;
 	min-height: var(--control-compact);
 	padding: 0 var(--space-xs);
 	border: 0;
@@ -744,6 +758,8 @@
 }
 
 .linkButton {
+	composes: touch from "../../../../components/ui/ui.module.css";
+	position: relative;
 	min-height: var(--control-compact);
 	padding: 0 var(--space-xs);
 	border: 0;
@@ -757,6 +773,8 @@
 }
 
 .more {
+	composes: touch from "../../../../components/ui/ui.module.css";
+	position: relative;
 	align-self: center;
 	min-height: var(--control-compact);
 	padding: 0 var(--space-s);

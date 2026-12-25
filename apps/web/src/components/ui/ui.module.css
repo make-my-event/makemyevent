@@ -19,6 +19,31 @@
 	border: 0;
 }
 
+/* ---- Touch target ---------------------------------------------------- */
+
+/* A compact (32px) control keeps its look, but on a touch screen its tap
+   area reaches the Touch height (44px), as the Vercel guidelines ask of
+   anything smaller than a finger. It grows above and below only: compact
+   controls often sit side by side a few pixels apart (segments, toolbars),
+   and a wider area would take taps meant for the one beside it. The
+   control must be positioned (relative, or absolute where it already is)
+   for the area to hang off it. */
+@media (pointer: coarse) {
+	.touch::after {
+		position: absolute;
+		inset: calc((var(--control-compact) - var(--control)) / 2) 0;
+		content: "";
+	}
+}
+
+/* Its words step up from Caption to Small on phones and tablets. Doubled,
+   so it wins over the control's own size whatever order the sheets load in. */
+@media (max-width: 1023px) {
+	.touchText.touchText {
+		font-size: var(--text-small);
+	}
+}
+
 /* ---- Skeleton -------------------------------------------------------- */
 
 /* A stand-in for content while it loads. perforation as a fill is allowed

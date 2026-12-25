@@ -50,6 +50,8 @@
 }
 
 .tool {
+	composes: touch from "../../../../../components/ui/ui.module.css";
+	position: relative;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -96,11 +98,6 @@
 	cursor: default;
 }
 
-.toolHint {
-	color: var(--muted);
-	font-size: var(--text-caption);
-}
-
 .widths {
 	display: inline-flex;
 	gap: 2px;
@@ -112,6 +109,8 @@
 }
 
 .width {
+	composes: touch from "../../../../../components/ui/ui.module.css";
+	position: relative;
 	display: inline-flex;
 	align-items: center;
 	gap: var(--space-2xs);
@@ -352,6 +351,8 @@
 }
 
 .addButton {
+	composes: touch from "../../../../../components/ui/ui.module.css";
+	position: relative;
 	display: inline-flex;
 	align-items: center;
 	gap: var(--space-2xs);
@@ -444,6 +445,8 @@
 }
 
 .fillIn {
+	composes: touch from "../../../../../components/ui/ui.module.css";
+	position: relative;
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
@@ -476,6 +479,8 @@
 }
 
 .reset {
+	composes: touch from "../../../../../components/ui/ui.module.css";
+	position: relative;
 	display: inline-flex;
 	align-items: center;
 	gap: var(--space-xs);
@@ -626,6 +631,8 @@
 }
 
 .quickLink {
+	composes: touch from "../../../../../components/ui/ui.module.css";
+	position: relative;
 	min-height: var(--control-compact);
 	padding: 0 var(--space-s);
 	border: 1px solid var(--perforation);

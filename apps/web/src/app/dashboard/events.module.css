@@ -64,6 +64,8 @@
 
 /* The label and its count, inside an invisible target tall enough to press. */
 .tab {
+	composes: touch from "../../components/ui/ui.module.css";
+	position: relative;
 	display: inline-flex;
 	align-items: center;
 	gap: var(--space-xs);

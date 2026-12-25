@@ -27,6 +27,8 @@
 }
 
 .back {
+	composes: touch from "../../../../../components/ui/ui.module.css";
+	position: relative;
 	display: inline-flex;
 	align-items: center;
 	align-self: flex-start;
@@ -206,6 +208,8 @@
 }
 
 .remove {
+	composes: touch from "../../../../../components/ui/ui.module.css";
+	position: relative;
 	display: grid;
 	flex: none;
 	width: var(--control-compact);

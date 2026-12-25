@@ -266,6 +266,8 @@
 }
 
 .tool {
+	composes: touch from "../../../../components/ui/ui.module.css";
+	position: relative;
 	display: grid;
 	width: var(--control-compact);
 	height: var(--control-compact);

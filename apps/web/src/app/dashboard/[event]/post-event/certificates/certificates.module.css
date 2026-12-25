@@ -171,6 +171,8 @@
 }
 
 .newButton {
+	composes: touch from "../../../../../components/ui/ui.module.css";
+	position: relative;
 	display: inline-flex;
 	align-items: center;
 	gap: var(--space-2xs);
@@ -281,6 +283,8 @@
 
 .renameButton,
 .deleteButton {
+	composes: touch from "../../../../../components/ui/ui.module.css";
+	position: relative;
 	display: inline-flex;
 	align-items: center;
 	gap: var(--space-xs);
@@ -294,6 +298,11 @@
 	font-size: var(--text-small);
 	font-weight: 500;
 	cursor: pointer;
+}
+
+.renameButton {
+	composes: touch from "../../../../../components/ui/ui.module.css";
+	position: relative;
 }
 
 .renameButton:hover {
@@ -493,6 +502,8 @@
 }
 
 .ruleRemove {
+	composes: touch from "../../../../../components/ui/ui.module.css";
+	position: relative;
 	display: inline-grid;
 	place-items: center;
 	width: var(--control-compact);
@@ -1032,7 +1043,8 @@
 }
 
 .issueMenu {
-	composes: secondary from "../../../../../components/ui/ui.module.css";
+	composes: secondary touch from "../../../../../components/ui/ui.module.css";
+	position: relative;
 	min-height: var(--control-compact);
 	padding-inline: var(--space-s);
 	font-size: var(--text-small);
@@ -1112,14 +1124,16 @@
 }
 
 .fixApprove {
-	composes: primary from "../../../../../components/ui/ui.module.css";
+	composes: primary touch from "../../../../../components/ui/ui.module.css";
+	position: relative;
 	min-height: var(--control-compact);
 	padding-inline: var(--space-s);
 	font-size: var(--text-small);
 }
 
 .fixDecline {
-	composes: secondary from "../../../../../components/ui/ui.module.css";
+	composes: secondary touch from "../../../../../components/ui/ui.module.css";
+	position: relative;
 	min-height: var(--control-compact);
 	padding-inline: var(--space-s);
 	font-size: var(--text-small);
