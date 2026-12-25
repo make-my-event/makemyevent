@@ -20,8 +20,13 @@
 	text-decoration: none;
 }
 
+/* At least the screen's height, so on a short page the footer sits at the
+   bottom of the screen rather than just under the cards. */
 .page {
+	display: flex;
+	flex-direction: column;
 	width: min(100% - 2 * var(--space-s), 1080px);
+	min-height: 100dvh;
 	margin-inline: auto;
 	padding-block: var(--space-m) var(--space-l);
 }
@@ -61,6 +66,7 @@
 	grid-template-columns: minmax(0, 1fr);
 	gap: var(--space-s);
 	align-items: start;
+	margin-bottom: var(--space-l);
 }
 
 @media (min-width: 900px) {
@@ -182,30 +188,15 @@
 	object-fit: cover;
 }
 
-/* Phone: poster and title side by side; the body's other parts run across
-   the card under them. */
+/* Phone: the poster across the top of the card at its own shape, as
+   MakeMyPass opens its pages; the title and the rest under it. */
 @media (max-width: 639px) {
 	.ticket[data-poster] {
-		grid-template-columns: calc(var(--space-xl) * 2 + var(--space-xs)) minmax(
-				0,
-				1fr
-			);
-		grid-template-areas: "poster head";
-		column-gap: var(--space-s);
-		padding: var(--space-s);
+		grid-template-columns: minmax(0, 1fr);
 	}
 
 	.ticket[data-poster] .ticketPoster {
-		grid-area: poster;
-	}
-
-	.ticket[data-poster] .ticketBody {
-		display: contents;
-	}
-
-	.ticket[data-poster] .ticketHead {
-		grid-area: head;
-		align-self: center;
+		padding: var(--space-s) var(--space-s) 0;
 	}
 
 	.perf {
@@ -412,6 +403,17 @@ a.cell:focus-visible {
 	white-space: nowrap;
 }
 
+/* The tile and the text box are for the phone row below; wider, the cell is
+   the box it always was. */
+.cellTile,
+.cellZone {
+	display: none;
+}
+
+.cellText {
+	display: contents;
+}
+
 .links {
 	display: flex;
 	align-items: center;
@@ -468,16 +470,101 @@ a.cell:focus-visible {
 
 	.cells {
 		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-s);
 	}
-}
 
-/* Phone, with a poster: when, where and the links run across the card
-   under the poster and title. */
-@media (max-width: 639px) {
-	.ticket[data-poster] .cells,
-	.ticket[data-poster] .links {
-		grid-column: 1 / -1;
-		margin-top: var(--space-s);
+	/* When and where as rows, as MakeMyPass shows them: a tile (the month
+	   over the day, or a pin), then the words. No box. */
+	.cell {
+		flex-direction: row;
+		align-items: center;
+		gap: var(--space-s);
+		padding: 0;
+		border: 0;
+		background: none;
+	}
+
+	a.cell:hover .cellValue {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	.cellTile {
+		display: grid;
+		flex: none;
+		width: var(--control);
+		height: var(--control);
+		place-content: center;
+		justify-items: center;
+		border: 1px solid var(--perforation);
+		border-radius: var(--radius-m);
+		background: var(--tint);
+		color: var(--ink);
+		line-height: 1.1;
+	}
+
+	.cellTile svg {
+		width: 18px;
+		height: 18px;
+	}
+
+	.tileMonth {
+		color: var(--muted);
+		font-family: var(--font-mono);
+		font-size: var(--text-micro);
+		letter-spacing: 0.04em;
+	}
+
+	.tileDate {
+		font-size: var(--text-body);
+		font-weight: 700;
+	}
+
+	.cellText {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+	}
+
+	/* The day leads, in words; the time and zone share the line under it. */
+	.cellLabel {
+		color: var(--ink);
+		font-family: var(--font-body);
+		font-size: var(--text-small);
+		font-weight: 600;
+		letter-spacing: 0;
+		text-transform: none;
+	}
+
+	/* "Location" says what the pin already says. */
+	.cellLabel[data-plain] {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	.cellValue {
+		color: var(--muted);
+		font-weight: 400;
+	}
+
+	.cellLabel[data-plain] + .cellValue {
+		color: var(--ink);
+		font-weight: 600;
+	}
+
+	.cellZone {
+		display: inline;
+		font-size: var(--text-caption);
+	}
+
+	/* On the time's line instead. */
+	.zoneSub {
+		display: none;
 	}
 }
 
@@ -648,7 +735,46 @@ a.cell:focus-visible {
 	font-size: var(--text-small);
 }
 
-.mapLink {
+/* The card's head: its name, and Open in Maps at the end of the line. */
+.locationHead {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--space-s);
+	margin-bottom: var(--space-s);
+}
+
+.locationHead .label {
+	margin: 0;
+}
+
+.mapsLink {
+	composes: touch from "../../../components/ui/ui.module.css";
+	position: relative;
+	color: var(--stamp);
+	font-size: var(--text-small);
+	font-weight: 500;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.mapsLink:hover {
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+.mapsLink:focus-visible {
+	border-radius: var(--radius-badge);
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+/* The map straight under the head, the address under the map. */
+.locationHead + .mapBox {
+	margin-top: 0;
+}
+
+.mapBox + .placeAddress {
 	margin-top: var(--space-s);
 }
 
@@ -660,11 +786,24 @@ a.cell:focus-visible {
 	align-items: center;
 	justify-content: space-between;
 	gap: var(--space-xs) var(--space-s);
-	margin-top: var(--space-l);
+	/* Pushed down by any spare height; the cards keep their gap above it. */
+	margin-top: auto;
 	padding-top: var(--space-s);
 	border-top: 1px solid var(--perforation);
 	color: var(--muted);
 	font-size: var(--text-caption);
+}
+
+/* Phones only: the logo above the event. */
+.bar {
+	display: none;
+}
+
+@media (max-width: 639px) {
+	.bar {
+		display: flex;
+		margin: calc(-1 * var(--space-xs)) 0 var(--space-xs);
+	}
 }
 
 .footBrand {
@@ -716,4 +855,58 @@ a.cell:focus-visible {
 
 .recap .label {
 	margin: 0;
+}
+
+/* ---- Register, held at the foot (register-jump.tsx) --------------------- */
+
+.jump {
+	display: none;
+}
+
+.registerSlot {
+	scroll-margin-top: var(--space-s);
+}
+
+@media (max-width: 639px) {
+	.jump {
+		position: fixed;
+		z-index: 10;
+		inset-inline: 0;
+		bottom: 0;
+		display: block;
+		padding: var(--space-xs) var(--space-s)
+			calc(var(--space-xs) + env(safe-area-inset-bottom));
+		border-top: 1px solid var(--perforation);
+		background: var(--surface);
+		box-shadow: var(--shadow-card);
+	}
+
+	@starting-style {
+		.jump {
+			translate: 0 100%;
+		}
+	}
+
+	.jumpButton {
+		width: 100%;
+		justify-content: center;
+		text-decoration: none;
+	}
+
+	/* The footer's links stay reachable above it. */
+	.page:has(.jump) {
+		padding-bottom: calc(var(--control) + 2 * var(--space-xs) + var(--space-l));
+	}
+}
+
+@media (max-width: 639px) and (prefers-reduced-motion: no-preference) {
+	.jump {
+		transition: translate var(--motion-move);
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	html:has(.registerSlot) {
+		scroll-behavior: smooth;
+	}
 }

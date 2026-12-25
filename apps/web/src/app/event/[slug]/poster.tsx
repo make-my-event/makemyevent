@@ -8,9 +8,10 @@ import styles from "./event-page.module.css";
 
 /**
  * The poster on the ticket strip, small and whole: square or 4:5, as it
- * was made, never cropped to fit. It is shown at most 200px wide, so every
- * screen fetches the 540-wide copy; the 1080 one is only for full size. The frame has the
- * poster's proportions before it loads, so nothing moves when it arrives.
+ * was made, never cropped to fit. Beside the details it is 200px wide; on a
+ * phone it runs across the card, so a sharp screen may take the 1080-wide
+ * copy. The frame has the poster's proportions before it loads, so nothing
+ * moves when it arrives.
  *
  * Pressing it opens it full size in a dialog: Escape or Close shuts it, and
  * focus returns to the poster.
@@ -47,7 +48,7 @@ export function Poster({
 					className={styles.posterImage}
 					src={large}
 					srcSet={`${small} 540w, ${large} 1080w`}
-					sizes="(min-width: 640px) 200px, 88px"
+					sizes="(min-width: 640px) 200px, calc(100vw - 2rem)"
 					width={1080}
 					height={height}
 					alt={alt}
