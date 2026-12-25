@@ -8,6 +8,8 @@ import {
 	rupeesToMinor,
 } from "@makemyevent/core";
 import { useRouter } from "next/navigation";
+import { CopyIcon, MoreIcon } from "@/components/icons";
+import { PickMenu } from "@/components/ui/pick-menu";
 import { useId, useState, useTransition } from "react";
 import {
 	type CouponForm,
@@ -116,7 +118,8 @@ function formOf(c: CouponRow): CouponForm {
  * them or chosen ones, with an optional most places and dates. Each can be
  * shared as a link that fills it in on the event page.
  *
- *   EARLY20   20% off · All paid tickets · 12 of 50 used   On  [Copy link] [Edit] [Turn off]
+ *   EARLY20  20% off  On                                  [⧉] [⋯]
+ *   All paid tickets · 12 of 50 used           (⋯: Edit, Turn off, Delete)
  *   [New code]
  */
 export function CouponsPanel({
@@ -234,52 +237,55 @@ export function CouponsPanel({
 								<div className={styles.actions}>
 									<button
 										type="button"
-										className={styles.secondary}
+										className={styles.iconButton}
 										onClick={() => copy(c)}
-										aria-label={`Copy link for ${c.code}`}
+										title="Copy link"
 									>
-										Copy link
+										<CopyIcon />
+										<span className={styles.srOnly}>
+											Copy link for {c.code}
+										</span>
 									</button>
-									<button
-										type="button"
-										className={styles.secondary}
-										disabled={pending || editing !== null}
-										onClick={() => {
-											setEditing(c.id);
-											setStatus({ tone: "ok", text: "" });
-										}}
-										aria-label={`Edit ${c.code}`}
-									>
-										Edit
-									</button>
-									<button
-										type="button"
-										className={styles.secondary}
-										disabled={pending}
-										aria-label={`${c.active ? "Turn off" : "Turn on"} ${c.code}`}
-										onClick={() =>
-											start(async () =>
-												after(await setCouponActive(eventId, c.id, !c.active)),
-											)
-										}
-									>
-										{c.active ? "Turn off" : "Turn on"}
-									</button>
-									{c.used ? null : (
-										<button
-											type="button"
-											className={styles.quiet}
-											disabled={pending}
-											aria-label={`Delete ${c.code}`}
-											onClick={() =>
+									<PickMenu
+										className={styles.iconButton}
+										chevron={false}
+										srLabel={`More for ${c.code}:`}
+										busy={pending}
+										disabled={editing !== null}
+										groups={[
+											{
+												options: [
+													{ value: "edit", label: "Edit" },
+													{
+														value: "toggle",
+														label: c.active ? "Turn off" : "Turn on",
+													},
+													...(c.used
+														? []
+														: [{ value: "delete", label: "Delete" }]),
+												],
+											},
+										]}
+										onPick={(action) => {
+											if (action === "edit") {
+												setEditing(c.id);
+												setStatus({ tone: "ok", text: "" });
+											} else if (action === "toggle") {
+												start(async () =>
+													after(
+														await setCouponActive(eventId, c.id, !c.active),
+													),
+												);
+											} else if (action === "delete") {
 												start(async () =>
 													after(await deleteCoupon(eventId, c.id)),
-												)
+												);
 											}
-										>
-											Delete
-										</button>
-									)}
+										}}
+									>
+										<MoreIcon />
+										<span className={styles.srOnly}>Actions</span>
+									</PickMenu>
 								</div>
 							</li>
 						),

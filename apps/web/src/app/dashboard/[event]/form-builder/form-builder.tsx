@@ -486,7 +486,10 @@ export function FormBuilder({
 														<span className={styles.tag}>{info.label}</span>
 														{field.core ? (
 															<span className={styles.tag} data-tone="lock">
-																<LockIcon /> Always asked
+																<LockIcon />
+																<span className={styles.tagWords}>
+																	Always asked
+																</span>
 															</span>
 														) : null}
 														{fieldProblems.length > 0 ? (

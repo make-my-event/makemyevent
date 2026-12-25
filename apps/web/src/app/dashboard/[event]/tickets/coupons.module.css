@@ -10,6 +10,29 @@
 	composes: secondary from "../../../../components/ui/ui.module.css";
 }
 
+.srOnly {
+	composes: srOnly from "../../../../components/ui/ui.module.css";
+}
+
+/* Copy and ⋯: square, compact, with a full touch height on phones. */
+.iconButton {
+	composes: secondary touch from "../../../../components/ui/ui.module.css";
+	position: relative;
+	display: inline-grid;
+	flex: none;
+	width: var(--control-compact);
+	min-height: var(--control-compact);
+	height: var(--control-compact);
+	padding: 0;
+	place-items: center;
+	color: var(--muted);
+}
+
+.iconButton svg {
+	width: 16px;
+	height: 16px;
+}
+
 .primary {
 	composes: primary from "../../../../components/ui/ui.module.css";
 }
@@ -92,12 +115,11 @@
 	list-style: none;
 }
 
+/* A code is one row: its two lines, then copy and the ⋯ menu at the end. */
 .row {
 	display: flex;
-	flex-wrap: wrap;
 	align-items: center;
-	justify-content: space-between;
-	gap: var(--space-xs) var(--space-s);
+	gap: var(--space-s);
 	padding-block: var(--space-xs);
 }
 
@@ -106,6 +128,7 @@
 }
 
 .rowMain {
+	flex: 1;
 	display: flex;
 	flex-direction: column;
 	gap: var(--space-2xs);
@@ -155,34 +178,6 @@
 	display: flex;
 	flex-wrap: wrap;
 	gap: var(--space-2xs);
-}
-
-/* Delete: a text button, so it never sits level with the safe ones. */
-.quiet {
-	min-height: var(--control);
-	padding: 0 var(--space-xs);
-	border: 0;
-	background: none;
-	color: var(--muted);
-	font: inherit;
-	font-size: var(--text-small);
-	text-decoration: underline;
-	text-underline-offset: 2px;
-	cursor: pointer;
-}
-
-.quiet:hover {
-	color: var(--alert);
-}
-
-.quiet:focus-visible {
-	outline: 2px solid var(--stamp);
-	outline-offset: 2px;
-}
-
-.quiet:disabled {
-	cursor: default;
-	opacity: 0.6;
 }
 
 /* ---- The editor ------------------------------------------------------- */

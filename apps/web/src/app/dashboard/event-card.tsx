@@ -23,9 +23,12 @@ const registered = new Intl.NumberFormat("en-US");
  *   ┌──────┐ Title                          [⧉]
  *   │ art  │ #CODE  Venue
  *   │      │ 📅 Nov 24, 2026 · 11:00 AM GMT+5:30
- *   │      │ 👥 640 registered
+ *   │      │ 👥 640 registered  (or ✎ Draft)
  *   │      │ - - - - - - - - - - - - - - - - - -
  *   └──────┘ [Manage ›]              ✎  🔗  🗑
+ *
+ * On phones the date comes first, beside the thumbnail with the title,
+ * venue and count, as MakeMyPass orders it.
  *
  * Every line is one line: the title truncates rather than wraps, so every
  * card is the same height and the skeleton can be sized to it exactly.
@@ -97,7 +100,7 @@ export function EventCard({ event }: { event: OrganizedEvent }) {
 						</span>
 					</p>
 
-					<p className={styles.meta}>
+					<p className={`${styles.meta} ${styles.dateLine}`}>
 						<CalendarIcon className={styles.metaIcon} />
 						{event.startsAt ? (
 							<time className={styles.when} dateTime={event.startsAt}>
@@ -127,7 +130,7 @@ export function EventCard({ event }: { event: OrganizedEvent }) {
 						// icon and the words.
 						<p className={styles.meta}>
 							<EditIcon className={styles.metaIconMuted} />
-							<span className={styles.when}>Draft, not visible to buyers</span>
+							<span className={styles.when}>Draft</span>
 						</p>
 					)}
 				</div>
