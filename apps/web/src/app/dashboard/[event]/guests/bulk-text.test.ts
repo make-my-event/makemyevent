@@ -6,6 +6,7 @@ import {
 	arrivalTime,
 	passesText,
 	placesText,
+	reviewText,
 } from "./bulk-text.ts";
 
 const none = { done: 0, paid: 0, already: 0, failed: [], unemailed: 0 };
@@ -111,5 +112,28 @@ test("arrival plan: during, before and after the event's days", () => {
 	assert.deepEqual(
 		arrivalPlan("2026-12-16", { first: "2026-12-12", last: "2026-12-13" }),
 		{ when: "after", days: ["2026-12-12", "2026-12-13"] },
+	);
+});
+
+test("review says who was accepted, and who couldn't be", () => {
+	assert.deepEqual(
+		reviewText(true, {
+			done: 2,
+			skipped: 1,
+			failed: [{ name: "Ravi", reason: "This ticket is full" }],
+			unemailed: 0,
+		}),
+		{
+			tone: "error",
+			text: "Accepted 2 guests. 1 guest wasn't waiting for approval. Not changed: Ravi (This ticket is full).",
+		},
+	);
+	assert.deepEqual(
+		reviewText(false, { done: 1, skipped: 0, failed: [], unemailed: 0 }),
+		{ tone: "ok", text: "Rejected 1 guest." },
+	);
+	assert.equal(
+		reviewText(true, { done: 0, skipped: 0, failed: [], unemailed: 0 }).text,
+		"Nothing to change.",
 	);
 });

@@ -22,11 +22,16 @@ export const SCAN_OUTCOMES = [
 	"checked_out",
 	"already_out",
 	"not_in",
+	// Door checks: "Ask before letting in" holds a valid pass for staff.
+	"check_first",
 ] as const;
 export type ScanOutcome = (typeof SCAN_OUTCOMES)[number];
 
-/** admit: let them in. again: already in, check. stop: don't let them in. */
-export type ScanKind = "admit" | "again" | "stop";
+/**
+ * admit: let them in. again: already in, check. stop: don't let them in.
+ * hold: a valid pass waiting for staff to let them in (door checks).
+ */
+export type ScanKind = "admit" | "again" | "stop" | "hold";
 
 export function scanKind(outcome: ScanOutcome): ScanKind {
 	if (
@@ -36,6 +41,7 @@ export function scanKind(outcome: ScanOutcome): ScanKind {
 	)
 		return "admit";
 	if (outcome === "already_in" || outcome === "already_out") return "again";
+	if (outcome === "check_first") return "hold";
 	return "stop";
 }
 
@@ -82,6 +88,10 @@ export const SCAN_WORDS: Record<
 	back_in: { title: "Welcome back", detail: "" },
 	checked_out: { title: "Checked out", detail: "" },
 	already_out: { title: "Already out", detail: "" },
+	check_first: {
+		title: "Check first",
+		detail: "",
+	},
 	not_in: {
 		title: "Not checked in",
 		detail: "They haven't come in today, so there's nothing to check out.",

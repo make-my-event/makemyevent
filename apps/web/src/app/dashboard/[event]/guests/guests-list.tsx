@@ -22,6 +22,7 @@ import {
 import { useFlip } from "@/components/use-flip";
 import {
 	CloseIcon,
+	EyeIcon,
 	ColumnsIcon,
 	DownloadIcon,
 	EditIcon,
@@ -93,6 +94,8 @@ export function GuestsList({
 	canManage,
 	twoStepHref,
 	blocklistHref,
+	groups,
+	groupsHref,
 	emailReady,
 	rows,
 	total,
@@ -103,6 +106,7 @@ export function GuestsList({
 	timeZone,
 	eventDates,
 	now,
+	applications,
 }: {
 	eventId: string;
 	query: GuestQuery;
@@ -118,6 +122,9 @@ export function GuestsList({
 	 */
 	twoStepHref: string | null;
 	blocklistHref: string;
+	/** Group Guests: on or off, and the groups in order, named. */
+	groups: { enabled: boolean; list: { id: string; name: string }[] };
+	groupsHref: string;
 	/** Email and pass signing are set up. */
 	emailReady: boolean;
 	rows: GuestRow[];
@@ -131,6 +138,9 @@ export function GuestsList({
 	/** The event's days, for a late check-in (SelectionBar). */
 	eventDates: { first: string; last: string; startTime: string } | null;
 	now: Date;
+	/** Needs approval: whether the event takes applications, and how many
+	 * wait for the team. */
+	applications: { show: boolean; pending: number };
 }) {
 	const id = useId();
 	const router = useRouter();
@@ -160,11 +170,19 @@ export function GuestsList({
 	);
 	// One ticket: every guest holds it, so the column would say nothing.
 	const showTicket = tickets.length > 1;
+	// Groups on: who is in which, as a column and a filter.
+	const showGroup = groups.enabled && groups.list.length > 0;
+	const groupById = useMemo(
+		() => new Map(groups.list.map((g) => [g.id, g.name])),
+		[groups.list],
+	);
 	const filtered =
 		query.q !== "" ||
 		query.ticket !== null ||
 		query.checked !== "all" ||
 		query.source !== "all" ||
+		query.approval !== "all" ||
+		query.group !== null ||
 		query.cancelled;
 
 	const go = useCallback(
@@ -226,6 +244,8 @@ export function GuestsList({
 						: setFormMode({ kind: "invite" })
 				}
 				blocklistHref={blocklistHref}
+				groups={{ enabled: groups.enabled, count: groups.list.length }}
+				groupsHref={groupsHref}
 			/>
 			<section className={styles.list} aria-labelledby={`${id}title`}>
 				<header className={styles.listHead}>
@@ -376,6 +396,43 @@ export function GuestsList({
 									<option value="paid">Paid</option>
 								</select>
 							</FilterField>
+							{applications.show ? (
+								<FilterField label="Approval">
+									<select
+										className={styles.select}
+										value={query.approval}
+										onChange={(event) =>
+											go({
+												approval: event.target.value as GuestQuery["approval"],
+											})
+										}
+									>
+										<option value="all">Everyone</option>
+										<option value="pending">Waiting for approval</option>
+										<option value="accepted">Accepted</option>
+										<option value="rejected">Rejected</option>
+									</select>
+								</FilterField>
+							) : null}
+							{showGroup ? (
+								<FilterField label="Group">
+									<select
+										className={styles.select}
+										value={query.group ?? ""}
+										onChange={(event) =>
+											go({ group: event.target.value || null })
+										}
+									>
+										<option value="">Every group</option>
+										{groups.list.map((group) => (
+											<option key={group.id} value={group.id}>
+												{group.name}
+											</option>
+										))}
+										<option value="none">Not in a group</option>
+									</select>
+								</FilterField>
+							) : null}
 							<label className={styles.check}>
 								<input
 									type="checkbox"
@@ -441,6 +498,28 @@ export function GuestsList({
 								onClear={() => go({ source: "all" })}
 							/>
 						) : null}
+						{query.approval !== "all" ? (
+							<FilterChip
+								label={
+									{
+										pending: "Waiting for approval",
+										accepted: "Accepted",
+										rejected: "Rejected",
+									}[query.approval]
+								}
+								onClear={() => go({ approval: "all" })}
+							/>
+						) : null}
+						{query.group ? (
+							<FilterChip
+								label={
+									query.group === "none"
+										? "Not in a group"
+										: (groupById.get(query.group) ?? "A group")
+								}
+								onClear={() => go({ group: null })}
+							/>
+						) : null}
 						{query.cancelled ? (
 							<FilterChip
 								label="Cancelled"
@@ -456,6 +535,8 @@ export function GuestsList({
 									ticket: null,
 									checked: "all",
 									source: "all",
+									approval: "all",
+									group: null,
 									cancelled: false,
 								})
 							}
@@ -468,6 +549,27 @@ export function GuestsList({
 				<p className={styles.srOnly} role="status">
 					{navigating ? "Loading guests" : (message?.text ?? "")}
 				</p>
+				{canManage &&
+				applications.pending > 0 &&
+				query.approval !== "pending" &&
+				!query.cancelled ? (
+					<p className={styles.reviewNote}>
+						<EyeIcon />
+						<span>
+							{applications.pending === 1
+								? "1 application is"
+								: `${count.format(applications.pending)} applications are`}{" "}
+							waiting for you to accept or reject.
+						</span>
+						<button
+							type="button"
+							className={styles.reviewGo}
+							onClick={() => go({ approval: "pending" })}
+						>
+							Review
+						</button>
+					</p>
+				) : null}
 				{message ? (
 					<p className={styles.message} data-tone={message.tone}>
 						{message.text}
@@ -499,6 +601,8 @@ export function GuestsList({
 											ticket: null,
 											checked: "all",
 											source: "all",
+											approval: "all",
+											group: null,
 											cancelled: false,
 										})
 									}
@@ -548,6 +652,7 @@ export function GuestsList({
 									</th>
 									{showTicket ? <th scope="col">Ticket</th> : null}
 									<th scope="col">Status</th>
+									{showGroup ? <th scope="col">Group</th> : null}
 									{visibleColumns.map((column) => (
 										<th
 											key={column.id}
@@ -638,7 +743,15 @@ export function GuestsList({
 											) : null}
 											<td data-label="Status">
 												<span className={styles.statuses}>
-													{row.checkedInAt ? (
+													{row.status === "pending" ? (
+														<StatusMark label="Waiting for approval">
+															<EyeIcon />
+														</StatusMark>
+													) : row.status === "rejected" ? (
+														<StatusMark label="Rejected">
+															<CloseIcon />
+														</StatusMark>
+													) : row.checkedInAt ? (
 														<StatusMark tone="in" label="Checked in">
 															<TickIcon />
 														</StatusMark>
@@ -649,9 +762,13 @@ export function GuestsList({
 														<StatusMark
 															tone="wait"
 															label={
-																row.offered
-																	? "On the waitlist, offered a place"
-																	: "On the waitlist"
+																row.approved
+																	? row.offered
+																		? "Accepted, place held while they pay"
+																		: "Accepted, didn't pay in time"
+																	: row.offered
+																		? "On the waitlist, offered a place"
+																		: "On the waitlist"
 															}
 														/>
 													) : null}
@@ -671,6 +788,20 @@ export function GuestsList({
 													) : null}
 												</span>
 											</td>
+											{showGroup ? (
+												<td data-label="Group">
+													{row.groupId ? (
+														(groupById.get(row.groupId) ?? "Group")
+													) : (
+														<span className={styles.none}>
+															<span aria-hidden="true">—</span>
+															<span className={styles.srOnly}>
+																Not in a group
+															</span>
+														</span>
+													)}
+												</td>
+											) : null}
 											{visibleColumns.map((column) => (
 												<td
 													key={column.id}
@@ -776,6 +907,7 @@ export function GuestsList({
 					order={rows.map((r) => r.id)}
 					timeZone={timeZone}
 					canManage={canManage}
+					groups={showGroup ? groups.list : null}
 					onOpen={setOpenId}
 					onEdit={(id) => setFormMode({ kind: "edit", id })}
 					onChanged={() => router.refresh()}

@@ -54,6 +54,23 @@ export type GuestDetail = {
 	/** On the waiting list and offered a place: held until then (live), or
 	 * not claimed in time (lapsed); whether the offer email went. */
 	offer: { until: string; lapsed: boolean; sent: boolean } | null;
+	/** Needs approval: accepted, and the ticket's price (paid: accepting
+	 * sends a link to pay). */
+	approved: boolean;
+	paidTicket: boolean;
+	/** Confirmed: the group they're in (null for none), and whether the
+	 * team put them there or out by hand. Null for anyone not confirmed. */
+	group: { id: string | null; pinned: boolean } | null;
+	/** Rejected: what they were told, and whether they may apply again. */
+	rejection: { reason: string | null; resubmit: boolean } | null;
+	/** Every decision on their application, oldest first. */
+	reviews: {
+		decision: "accepted" | "rejected" | "resubmitted";
+		at: string;
+		by: string | null;
+		reason: string | null;
+		resubmit: boolean;
+	}[];
 	checkIns: {
 		at: string;
 		/** Entered later than they arrived (a dated check-in): when. */
@@ -104,6 +121,21 @@ export async function getGuest(
 				offerExpiresAt: true,
 				offerSentAt: true,
 				offerLapsedAt: true,
+				approvedAt: true,
+				groupId: true,
+				groupPinned: true,
+				reviewReason: true,
+				resubmitAllowed: true,
+				reviews: {
+					orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+					select: {
+						decision: true,
+						createdAt: true,
+						reason: true,
+						resubmitAllowed: true,
+						by: { select: { displayName: true } },
+					},
+				},
 				refundPlaces: {
 					take: 1,
 					select: { refund: { select: { status: true } } },
@@ -190,6 +222,26 @@ export async function getGuest(
 							sent: guest.offerSentAt !== null,
 						}
 					: null,
+			approved: guest.approvedAt !== null,
+			group:
+				guest.status === "confirmed"
+					? { id: guest.groupId, pinned: guest.groupPinned }
+					: null,
+			paidTicket: guest.ticketType.priceMinor > 0n,
+			rejection:
+				guest.status === "rejected"
+					? { reason: guest.reviewReason, resubmit: guest.resubmitAllowed }
+					: null,
+			reviews: guest.reviews.map((r) => ({
+				decision:
+					r.decision === "accepted" || r.decision === "rejected"
+						? r.decision
+						: "resubmitted",
+				at: r.createdAt.toISOString(),
+				by: r.by?.displayName ?? null,
+				reason: r.reason,
+				resubmit: r.resubmitAllowed,
+			})),
 			booking: guest.teamName
 				? null
 				: guest.bookingSeat && together > 1

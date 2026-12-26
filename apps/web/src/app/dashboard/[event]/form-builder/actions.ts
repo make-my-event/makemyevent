@@ -5,6 +5,7 @@ import {
 	checkForm,
 	type FormProblem,
 	isFieldKind,
+	questionValues,
 	recordId,
 } from "@makemyevent/core";
 import { Prisma } from "@makemyevent/db";
@@ -93,7 +94,12 @@ export async function saveForm(
 
 			const tickets = await tx.ticketType.findMany({
 				where: { eventId },
-				select: { id: true, name: true },
+				select: {
+					id: true,
+					name: true,
+					showIfFieldId: true,
+					showIfValues: true,
+				},
 			});
 			const check = checkForm(input, { tickets });
 			if (!check.ok)
@@ -103,6 +109,56 @@ export async function saveForm(
 					message: check.problem.message,
 					problem: check.problem,
 				});
+			// The question tickets are shown by stays as they need it (the
+			// database refuses too: 20270101090000_ticket_presentation).
+			const asked = await tx.formField.findMany({
+				where: {
+					eventId,
+					id: {
+						in: tickets.flatMap((t) =>
+							t.showIfFieldId ? [t.showIfFieldId] : [],
+						),
+					},
+				},
+				select: { id: true, kind: true, label: true },
+			});
+			for (const before of asked) {
+				const users = tickets.filter((t) => t.showIfFieldId === before.id);
+				const names = users.map((t) => t.name || "Untitled").join(", ");
+				const lead = `${users.length === 1 ? "The ticket" : "The tickets"} ${names} ${users.length === 1 ? "is" : "are"} shown by the answer to “${before.label}”`;
+				const after = check.fields.find((f) => f.id === before.id);
+				if (!after)
+					throw new Refused({
+						ok: false,
+						reason: "invalid",
+						message: `${lead}, so it can't leave the form. Turn off “Only for some answers” on ${users.length === 1 ? "that ticket" : "those tickets"} in Tickets first.`,
+					});
+				const allowed = new Set(questionValues(after));
+				const area =
+					after.kind !== before.kind
+						? "kind"
+						: after.showIf
+							? "showIf"
+							: users.some((t) => t.showIfValues.some((v) => !allowed.has(v)))
+								? "options"
+								: null;
+				if (area)
+					throw new Refused({
+						ok: false,
+						reason: "invalid",
+						message: `${lead}. Keep its type and answers, with no “Show if”, or change the ticket in Tickets first.`,
+						problem: {
+							fieldId: after.id,
+							area,
+							message:
+								area === "kind"
+									? "Tickets are shown by this answer, so its type stays."
+									: area === "showIf"
+										? "Tickets are shown by this answer, so every guest is asked it."
+										: "A ticket is shown by an answer you removed. Put it back, or change the ticket first.",
+						},
+					});
+			}
 
 			const existing = await tx.formField.findMany({
 				where: { eventId, archivedAt: null },
@@ -203,6 +259,19 @@ export async function saveForm(
 		return { ok: true, version: next };
 	} catch (error) {
 		if (error instanceof Refused) return error.result;
+		// A question tickets are shown by, changed by someone else meanwhile.
+		if (
+			error instanceof Error &&
+			/form: question used by a ticket|ticket_types_show_if_field_id_fkey/.test(
+				error.message,
+			)
+		)
+			return {
+				ok: false,
+				reason: "invalid",
+				message:
+					"A ticket is shown by the answer to one of these questions, so it has to stay on the form as it is. Change the ticket in Tickets first.",
+			};
 		// The database's rule for paid tickets (paid_checkout migration).
 		if (
 			error instanceof Error &&

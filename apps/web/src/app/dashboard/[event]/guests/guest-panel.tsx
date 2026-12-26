@@ -1,6 +1,6 @@
 "use client";
 
-import { guestInitials } from "@makemyevent/core";
+import { guestInitials, REVIEW_REASON_MAX } from "@makemyevent/core";
 import { useEffect, useId, useState, useTransition } from "react";
 import { IconSwap } from "@/components/icon-swap";
 import {
@@ -22,10 +22,17 @@ import {
 import { exactTime } from "../overview/time-ago";
 import { Popup } from "../../popup";
 import { checkIn, type GuestDetail, getGuest, undoCheckIn } from "./actions";
+import { moveGuestGroup } from "./groups/actions";
 import { offerPlace, setCancelled } from "./guest-writes";
+import { offerAgain, type ReviewDecision, reviewGuest } from "./review-actions";
 import { getPass, type PassView, sendPasses } from "./passes";
 import styles from "./guests.module.css";
 import { knownDoor } from "../scan-qr/door-memory";
+
+/** A quoted reason, with a full stop after it unless it ends in one. */
+function quoted(reason: string): string {
+	return /[.!?…]$/.test(reason) ? `“${reason}”` : `“${reason}”.`;
+}
 
 const SOURCE: Record<string, string> = {
 	self: "Registered",
@@ -47,6 +54,7 @@ export function GuestPanel({
 	order,
 	timeZone,
 	canManage,
+	groups,
 	onOpen,
 	onEdit,
 	onChanged,
@@ -58,6 +66,8 @@ export function GuestPanel({
 	timeZone: string | null;
 	/** Owner, admin or organizer: may edit, cancel and restore. */
 	canManage: boolean;
+	/** Group Guests on: the groups in order, named; null while off. */
+	groups: { id: string; name: string }[] | null;
 	onOpen: (id: string | null) => void;
 	/** Opens Edit submission for this guest. */
 	onEdit: (id: string) => void;
@@ -77,13 +87,25 @@ export function GuestPanel({
 	const [checking, startCheck] = useTransition();
 	const [mailing, startMail] = useTransition();
 	const [cancelling, startCancel] = useTransition();
-	const pending = checking || mailing || cancelling;
+	const [moving, startMove] = useTransition();
+	const pending = checking || mailing || cancelling || moving;
+	// Moving to another group: where to, and what happened.
+	const [moveTo, setMoveTo] = useState("");
+	const [moved, setMoved] = useState<{
+		tone: "ok" | "error";
+		text: string;
+	} | null>(null);
 	const [reload, setReload] = useState(0);
 	const [confirmCancel, setConfirmCancel] = useState(false);
 	// Cancelling: email the guest (on by default), with an optional note.
 	const [tellGuest, setTellGuest] = useState(true);
 	const [cancelNote, setCancelNote] = useState("");
 	const [restoreFull, setRestoreFull] = useState<string | null>(null);
+	// Rejecting an application: an optional reason, and whether they may
+	// change their answers and apply again.
+	const [confirmReject, setConfirmReject] = useState(false);
+	const [rejectReason, setRejectReason] = useState("");
+	const [allowResubmit, setAllowResubmit] = useState(false);
 	const [pass, setPass] = useState<PassView | "loading" | null>(null);
 	const [mail, setMail] = useState<{
 		tone: "ok" | "error";
@@ -115,6 +137,8 @@ export function GuestPanel({
 	// biome-ignore lint/correctness/useExhaustiveDependencies: openId is the trigger
 	useEffect(() => {
 		setMail(null);
+		setMoved(null);
+		setMoveTo("");
 	}, [openId]);
 
 	useEffect(() => {
@@ -148,6 +172,30 @@ export function GuestPanel({
 				setError(result.message);
 				return;
 			}
+			setReload((n) => n + 1);
+			onChanged();
+		});
+	}
+
+	function moveGroup() {
+		if (!shown || !moveTo) return;
+		const to = moveTo;
+		startMove(async () => {
+			const result = await moveGuestGroup(eventId, shown.id, to);
+			if (!result.ok) {
+				setMoved({ tone: "error", text: result.message });
+				return;
+			}
+			setMoved({
+				tone: "ok",
+				text:
+					to === "auto"
+						? "Placed automatically again."
+						: to === "out"
+							? "Taken out of every group."
+							: `Moved to ${groups?.find((g) => g.id === to)?.name ?? "the group"}.`,
+			});
+			setMoveTo("");
 			setReload((n) => n + 1);
 			onChanged();
 		});
@@ -194,6 +242,39 @@ export function GuestPanel({
 				return;
 			}
 			setError(null);
+			setReload((n) => n + 1);
+			onChanged();
+		});
+	}
+
+	/** Accept or reject their application; a note if the email didn't go. */
+	function review(decision: ReviewDecision) {
+		if (!shown) return;
+		startCancel(async () => {
+			const result = await reviewGuest(eventId, shown.id, decision);
+			setConfirmReject(false);
+			if (!result.ok) {
+				setError(result.message);
+				return;
+			}
+			setError(result.emailNote ?? null);
+			setRejectReason("");
+			setAllowResubmit(false);
+			setReload((n) => n + 1);
+			onChanged();
+		});
+	}
+
+	/** Accepted, didn't pay in time: hold their place again. */
+	function offerAcceptedAgain() {
+		if (!shown) return;
+		startCancel(async () => {
+			const result = await offerAgain(eventId, shown.id);
+			if (!result.ok) {
+				setError(result.message);
+				return;
+			}
+			setError(result.emailNote ?? null);
 			setReload((n) => n + 1);
 			onChanged();
 		});
@@ -373,7 +454,71 @@ export function GuestPanel({
 									<dd>{shown.refund}</dd>
 								</div>
 							) : null}
+							{groups && shown.group ? (
+								<div className={styles.fact}>
+									<dt>Group</dt>
+									<dd>
+										{shown.group.id
+											? (groups.find((g) => g.id === shown.group?.id)?.name ??
+												"A group")
+											: shown.group.pinned
+												? "Kept out of groups"
+												: "Not placed yet"}
+										{shown.group.pinned && shown.group.id ? (
+											<span className={styles.factNote}> · moved by hand</span>
+										) : null}
+									</dd>
+								</div>
+							) : null}
 						</dl>
+
+						{canManage && groups && shown.group ? (
+							<div className={styles.groupMove}>
+								<label className={styles.groupMoveField}>
+									<span className={styles.groupMoveLabel}>Move to</span>
+									<select
+										className={styles.select}
+										value={moveTo}
+										disabled={pending}
+										onChange={(event) => {
+											setMoveTo(event.target.value);
+											setMoved(null);
+										}}
+									>
+										<option value="">Choose a group</option>
+										{groups
+											.filter((g) => g.id !== shown.group?.id)
+											.map((g) => (
+												<option key={g.id} value={g.id}>
+													{g.name}
+												</option>
+											))}
+										{shown.group.id || !shown.group.pinned ? (
+											<option value="out">Out of every group</option>
+										) : null}
+										{shown.group.pinned ? (
+											<option value="auto">Place automatically</option>
+										) : null}
+									</select>
+								</label>
+								<button
+									type="button"
+									className={styles.secondary}
+									disabled={pending || !moveTo}
+									aria-busy={moving || undefined}
+									onClick={moveGroup}
+								>
+									{moving ? "Moving…" : "Move"}
+								</button>
+								<p
+									className={styles.groupMoveNote}
+									data-tone={moved?.tone}
+									role="status"
+								>
+									{moved?.text ?? ""}
+								</p>
+							</div>
+						) : null}
 
 						<div className={styles.checkState} data-in={checkedIn || undefined}>
 							{checkedIn ? (
@@ -432,7 +577,32 @@ export function GuestPanel({
 								<QrIcon /> View pass
 							</button>
 						</div>
-						{shown.status === "waitlisted" ? (
+						{shown.status === "pending" ? (
+							<p className={styles.panelNote}>
+								Waiting for your approval. They hold no place until you accept
+								{shown.paidTicket
+									? ", and then pay for it through the link they're sent."
+									: "; then their pass is emailed."}
+							</p>
+						) : null}
+						{shown.rejection ? (
+							<p className={styles.cancelledNote}>
+								Rejected
+								{shown.rejection.reason
+									? `: ${quoted(shown.rejection.reason)}`
+									: ", with no reason given."}{" "}
+								{shown.rejection.resubmit
+									? "They can change their answers and apply again."
+									: "They can't apply again."}
+							</p>
+						) : null}
+						{shown.status === "waitlisted" && shown.approved ? (
+							<p className={styles.panelNote}>
+								{shown.offer && !shown.offer.lapsed
+									? `Accepted. Their place is held until ${exactTime(new Date(shown.offer.until), timeZone)} while they pay${shown.offer.sent ? "; the link to pay was emailed." : "."}`
+									: `Accepted, but they didn't pay by ${shown.offer ? exactTime(new Date(shown.offer.until), timeZone) : "the deadline"}. Hold their place again to send a new link.`}
+							</p>
+						) : shown.status === "waitlisted" ? (
 							<p className={styles.panelNote}>
 								{shown.offer && !shown.offer.lapsed
 									? `Offered a place, held for them until ${exactTime(new Date(shown.offer.until), timeZone)}${shown.offer.sent ? "; the offer was emailed." : ". Emailing the offer…"}`
@@ -501,6 +671,36 @@ export function GuestPanel({
 							)}
 						</section>
 
+						{shown.reviews.length > 0 ? (
+							<section
+								className={styles.answers}
+								aria-labelledby={`${id}reviews`}
+							>
+								<h4 className={styles.answersTitle} id={`${id}reviews`}>
+									Application
+								</h4>
+								<ol className={styles.reviewList}>
+									{shown.reviews.map((r) => (
+										<li
+											key={`${r.decision}${r.at}`}
+											className={styles.reviewItem}
+										>
+											<span>
+												{r.decision === "accepted"
+													? `Accepted${r.by ? ` by ${r.by}` : ""}`
+													: r.decision === "rejected"
+														? `Rejected${r.by ? ` by ${r.by}` : ""}${r.reason ? `: ${quoted(r.reason)}` : ""}${r.resubmit ? `${r.reason ? "" : "."} Allowed to apply again.` : ""}`
+														: "Changed their answers and applied again"}
+											</span>
+											<time className={styles.reviewWhen} dateTime={r.at}>
+												{exactTime(new Date(r.at), timeZone)}
+											</time>
+										</li>
+									))}
+								</ol>
+							</section>
+						) : null}
+
 						{mail ? (
 							<p
 								className={styles.mailNote}
@@ -518,7 +718,42 @@ export function GuestPanel({
 
 						{canManage ? (
 							<div className={styles.manage}>
-								{shown.status !== "confirmed" ? (
+								{shown.status === "pending" || shown.status === "rejected" ? (
+									<>
+										<button
+											type="button"
+											className={
+												shown.status === "pending"
+													? styles.primary
+													: styles.secondary
+											}
+											disabled={pending}
+											aria-busy={cancelling || undefined}
+											onClick={() => review({ accept: true })}
+										>
+											<TickIcon />
+											{shown.status === "rejected"
+												? "Accept after all"
+												: shown.paidTicket
+													? "Accept, send link to pay"
+													: "Accept"}
+										</button>
+										{shown.status === "pending" ? (
+											<button
+												type="button"
+												className={styles.secondary}
+												disabled={pending}
+												onClick={() => {
+													setRejectReason("");
+													setAllowResubmit(false);
+													setConfirmReject(true);
+												}}
+											>
+												<CloseIcon /> Reject
+											</button>
+										) : null}
+									</>
+								) : shown.status !== "confirmed" ? (
 									<>
 										<button
 											type="button"
@@ -553,9 +788,13 @@ export function GuestPanel({
 												type="button"
 												className={styles.secondary}
 												disabled={pending}
-												onClick={offer}
+												onClick={shown.approved ? offerAcceptedAgain : offer}
 											>
-												{shown.offer ? "Offer again" : "Offer a place"}
+												{shown.approved
+													? "Hold their place again"
+													: shown.offer
+														? "Offer again"
+														: "Offer a place"}
 											</button>
 										) : null}
 										{shown.status === "waitlisted" ? (
@@ -569,7 +808,9 @@ export function GuestPanel({
 													setConfirmCancel(true);
 												}}
 											>
-												Take off the waiting list
+												{shown.approved
+													? "Withdraw their acceptance"
+													: "Take off the waiting list"}
 											</button>
 										) : null}
 									</>
@@ -707,6 +948,63 @@ export function GuestPanel({
 						onClick={() => changeCancelled(true)}
 					>
 						{cancelling ? "Cancelling…" : "Cancel registration"}
+					</button>
+				</div>
+			</Popup>
+			<Popup
+				open={confirmReject}
+				onClose={() => setConfirmReject(false)}
+				title={
+					shown ? `Reject ${shown.name}'s application?` : "Reject application?"
+				}
+			>
+				<p className={styles.popupText}>
+					They won't get a place. Their answers are kept, and you can still
+					accept them later.
+				</p>
+				<div className={styles.cancelFields}>
+					<label className={styles.cancelLabel}>
+						Reason, shown to them{" "}
+						<span className={styles.formHint}>optional</span>
+						<textarea
+							className={styles.cancelNote}
+							value={rejectReason}
+							maxLength={REVIEW_REASON_MAX}
+							rows={3}
+							onChange={(event) => setRejectReason(event.target.value)}
+							placeholder="What was missing, or what they can do next…"
+						/>
+					</label>
+					<label className={styles.check}>
+						<input
+							type="checkbox"
+							checked={allowResubmit}
+							onChange={(event) => setAllowResubmit(event.target.checked)}
+						/>
+						Let them change their answers and apply again
+					</label>
+				</div>
+				<div className={styles.footActions}>
+					<button
+						type="button"
+						className={styles.secondary}
+						onClick={() => setConfirmReject(false)}
+					>
+						Keep it waiting
+					</button>
+					<button
+						type="button"
+						className={styles.danger}
+						disabled={pending}
+						onClick={() =>
+							review({
+								accept: false,
+								reason: rejectReason,
+								allowResubmit,
+							})
+						}
+					>
+						{cancelling ? "Rejecting…" : "Reject"}
 					</button>
 				</div>
 			</Popup>

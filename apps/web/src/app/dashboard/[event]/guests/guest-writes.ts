@@ -877,6 +877,17 @@ async function changePlaces(
 			paid++;
 			continue;
 		}
+		// An application gets a place only by being accepted.
+		if (
+			!cancelled &&
+			(guest.status === "pending" || guest.status === "rejected")
+		) {
+			failed.push({
+				name: guest.attendeeName,
+				reason: "accept their application instead",
+			});
+			continue;
+		}
 		const result = await setCancelled(
 			eventId,
 			guest.id,

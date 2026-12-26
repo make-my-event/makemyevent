@@ -28,7 +28,10 @@ function tone(
 	osc.stop(t + length + 0.01);
 }
 
-/** Admit: a high rising pair. Already in: two even beeps. Stop: a low buzz. */
+/**
+ * Admit: a high rising pair. Already in: two even beeps. Stop: a low buzz.
+ * Hold: one long middle note, a question rather than an answer.
+ */
 export function playFor(ctx: AudioContext, kind: ScanKind) {
 	if (kind === "admit") {
 		tone(ctx, 880, 0, 0.09, "sine", 0.3);
@@ -36,6 +39,8 @@ export function playFor(ctx: AudioContext, kind: ScanKind) {
 	} else if (kind === "again") {
 		tone(ctx, 660, 0, 0.1, "triangle", 0.3);
 		tone(ctx, 660, 0.18, 0.1, "triangle", 0.3);
+	} else if (kind === "hold") {
+		tone(ctx, 523, 0, 0.32, "sine", 0.3);
 	} else {
 		tone(ctx, 196, 0, 0.5, "square", 0.12);
 	}
@@ -45,4 +50,5 @@ export const VIBRATE: Record<ScanKind, number[]> = {
 	admit: [60],
 	again: [60, 80, 60],
 	stop: [320],
+	hold: [140, 60, 140],
 };

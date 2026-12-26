@@ -299,6 +299,14 @@
 	margin-top: var(--space-2xs);
 }
 
+/* Above Apply: what happens after. */
+.applyNote {
+	margin: 0;
+	color: var(--muted);
+	font-size: var(--text-small);
+	line-height: 1.4;
+}
+
 .offline {
 	margin: 0;
 	color: var(--muted);
@@ -774,4 +782,101 @@
 	.body {
 		padding: var(--space-s);
 	}
+}
+
+/* ---- How tickets are presented (Tickets → label, category, price) ------ */
+
+.ticketHead {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-2xs) var(--space-xs);
+}
+
+/* Ink on tint, so the words always read; the colour is the dot alone. */
+.labelBadge {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2xs);
+	max-width: 100%;
+	padding: 2px var(--space-xs);
+	border-radius: var(--radius-badge);
+	background: var(--tint);
+	color: var(--ink);
+	font-size: var(--text-caption);
+	font-weight: 500;
+	line-height: 1.4;
+	overflow-wrap: anywhere;
+}
+
+.ticket[data-disabled] .labelBadge {
+	background: var(--surface);
+}
+
+.labelDot {
+	flex: none;
+	width: 8px;
+	height: 8px;
+	border-radius: var(--radius-full);
+}
+
+.labelDot[data-tone="1"] {
+	background: var(--series-1);
+}
+
+.labelDot[data-tone="2"] {
+	background: var(--series-2);
+}
+
+.labelDot[data-tone="3"] {
+	background: var(--series-3);
+}
+
+.labelDot[data-tone="4"] {
+	background: var(--series-4);
+}
+
+.labelDot[data-tone="5"] {
+	background: var(--series-5);
+}
+
+/* The price, and under it how much is off the regular price. */
+.ticketPrice {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 2px;
+	text-align: right;
+}
+
+.off {
+	color: var(--stamp);
+	font-size: var(--text-caption);
+	font-weight: 700;
+}
+
+/* Tickets gathered under their category's name. */
+.category {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-xs);
+	min-width: 0;
+	margin: var(--space-xs) 0 0;
+	padding: 0;
+	border: 0;
+}
+
+.categoryTitle {
+	margin: 0;
+	padding: 0;
+	color: var(--muted);
+	font-size: var(--text-small);
+	font-weight: 500;
+}
+
+.ticketsNote {
+	margin: 0;
+	color: var(--muted);
+	font-size: var(--text-small);
+	line-height: 1.4;
 }

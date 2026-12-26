@@ -213,6 +213,25 @@ export const LIMITS = {
 		withoutRedis: "local",
 		says: "Too many emails right now.",
 	},
+	/** Emails about an application, to one inbox: received, rejected, and
+	 * the reminder sent when someone applies again with that email. */
+	"application.email": {
+		rules: [
+			{ by: "email", count: 10, per: DAY },
+			{ by: "site", count: 2000, per: HOUR },
+		],
+		withoutRedis: "local",
+		says: "Too many emails right now.",
+	},
+	/** Changing a rejected application's answers, from the ticket page. */
+	"guest.resubmit": {
+		rules: [
+			{ by: "ip", count: 20, per: 10 * MINUTE },
+			{ by: "site", count: 2000, per: HOUR },
+		],
+		withoutRedis: "refuse",
+		says: "Too many tries. Wait a few minutes and try again.",
+	},
 	/** Starting or taking back a transfer, from the ticket page. */
 	"guest.transfer": {
 		rules: [
@@ -471,6 +490,15 @@ export const LIMITS = {
 		rules: [{ by: "user", count: 120, per: HOUR }],
 		withoutRedis: "local",
 		says: "Too many changes just now. Try again shortly.",
+	},
+	/** Setting up groups, evening out, starting over, moving a guest. */
+	"guest.groups": {
+		rules: [
+			{ by: "user", count: 60, per: 10 * MINUTE },
+			{ by: "ip", count: 600, per: 10 * MINUTE },
+		],
+		withoutRedis: "local",
+		says: "You're changing groups too fast. Try again shortly.",
 	},
 	"guest.block": {
 		rules: [

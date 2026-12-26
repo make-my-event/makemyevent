@@ -1,4 +1,10 @@
-import { bookingOf, SAMPLE_GUEST, utcToZoned } from "@makemyevent/core";
+import {
+	bookingOf,
+	canShowTicketsBy,
+	readForm,
+	SAMPLE_GUEST,
+	utcToZoned,
+} from "@makemyevent/core";
 import { Prisma } from "@makemyevent/db";
 import type { Metadata } from "next";
 import { asUser } from "@/lib/db";
@@ -16,7 +22,11 @@ import { loadManagedEvent } from "../load-event";
 import { inviteMailOf } from "@/lib/invite-mail";
 import { type CouponRow, CouponsPanel } from "./coupons-panel";
 import type { InviteRow } from "./invites-panel";
-import { type TicketRow, TicketsView } from "./tickets-view";
+import {
+	type TicketQuestion,
+	type TicketRow,
+	TicketsView,
+} from "./tickets-view";
 
 export const metadata: Metadata = {
 	title: "Tickets",
@@ -79,6 +89,12 @@ export default async function TicketsPage({ params }: Props) {
 				venueName: true,
 				venueAddress: true,
 				days: { select: { id: true, day: true }, orderBy: { day: "asc" } },
+				// The questions a ticket can be shown by (on the form, a choice
+				// asked of everyone), read whole so the core reads them.
+				formFields: {
+					where: { archivedAt: null },
+					orderBy: { position: "asc" },
+				},
 				ticketTypes: {
 					orderBy: [{ position: "asc" }, { createdAt: "asc" }],
 					select: {
@@ -95,6 +111,7 @@ export default async function TicketsPage({ params }: Props) {
 						waitlistAfter: true,
 						waitlistAuto: true,
 						offerHours: true,
+						needsApproval: true,
 						closedAt: true,
 						multiDay: true,
 						transferable: true,
@@ -104,6 +121,14 @@ export default async function TicketsPage({ params }: Props) {
 						availableFrom: true,
 						availableUntil: true,
 						hideUnavailable: true,
+						label: true,
+						labelTone: true,
+						category: true,
+						regularPriceMinor: true,
+						showAfterTicketId: true,
+						showIfFieldId: true,
+						showIfOp: true,
+						showIfValues: true,
 						days: { select: { eventDay: { select: { day: true } } } },
 						designs: { select: DESIGN_SELECT },
 					},
@@ -222,6 +247,7 @@ export default async function TicketsPage({ params }: Props) {
 		waitlistAfter: t.waitlistAfter,
 		waitlistAuto: t.waitlistAuto,
 		offerHours: t.offerHours,
+		needsApproval: t.needsApproval,
 		closed: t.closedAt !== null,
 		multiDay: t.multiDay,
 		transferable: t.transferable,
@@ -241,7 +267,34 @@ export default async function TicketsPage({ params }: Props) {
 					? "after"
 					: null,
 		design: designOf(t.designs[0]),
+		label: t.label ?? "",
+		labelTone: t.labelTone,
+		category: t.category ?? "",
+		regularPriceMinor: t.regularPriceMinor?.toString() ?? null,
+		showAfterTicketId: t.showAfterTicketId,
+		showIf:
+			t.showIfFieldId && (t.showIfOp === "any_of" || t.showIfOp === "none_of")
+				? { fieldId: t.showIfFieldId, op: t.showIfOp, values: t.showIfValues }
+				: null,
+		link: `${env.appUrl}/event/${encodeURIComponent(event.slug)}?ticket=${t.id}`,
 	}));
+	const form = readForm(data.full.formFields);
+	const questions: TicketQuestion[] = (form.ok ? form.fields : [])
+		.filter(canShowTicketsBy)
+		.map((f) => ({
+			id: f.id,
+			label: f.label,
+			answers:
+				f.kind === "yes_no"
+					? [
+							{ id: "yes", label: "Yes" },
+							{ id: "no", label: "No" },
+						]
+					: (f.settings.options ?? []).map((o) => ({
+							id: o.id,
+							label: o.label,
+						})),
+		}));
 
 	const couponRows: CouponRow[] = (await codes).map((c) => ({
 		id: c.id,
@@ -305,6 +358,7 @@ export default async function TicketsPage({ params }: Props) {
 					mediaBase: mediaBase(),
 				}}
 				tickets={tickets}
+				questions={questions}
 				inviteMail={inviteMail}
 				coupons={
 					<CouponsPanel

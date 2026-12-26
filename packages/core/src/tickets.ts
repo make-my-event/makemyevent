@@ -84,6 +84,10 @@ export const ticketInput = z.object({
 	availableUntil: z.string().max(20),
 	/** Left off the event page outside those dates. */
 	hideUnavailable: z.boolean(),
+	/** Registering is an application the team accepts or rejects (Luma's
+	 * "Require approval"). One place a booking, no waiting list. Paid: the
+	 * accepted guest pays within the offer hours. */
+	needsApproval: z.boolean(),
 });
 export type TicketInput = z.infer<typeof ticketInput>;
 
@@ -99,7 +103,8 @@ export type TicketField =
 	| "waitlistAfter"
 	| "offerHours"
 	| "availableFrom"
-	| "availableUntil";
+	| "availableUntil"
+	| "needsApproval";
 
 export type TicketValues = {
 	name: string;
@@ -127,6 +132,7 @@ export type TicketValues = {
 	availableFrom: Date | null;
 	availableUntil: Date | null;
 	hideUnavailable: boolean;
+	needsApproval: boolean;
 };
 
 type Checked =
@@ -228,8 +234,31 @@ export function checkTicket(
 		priceMinor = typed;
 	}
 
+	// As ticket_types_approval: one person an application, and no waiting
+	// list beside it.
+	if (input.needsApproval && input.booking !== "one")
+		return fail(
+			"needsApproval",
+			"Approval works with one place a booking. Choose One under Booking, or turn off Needs approval.",
+		);
+	if (input.needsApproval && input.waitlist)
+		return fail(
+			"needsApproval",
+			"A ticket that needs approval has no waiting list. Turn off Waitlist, or Needs approval.",
+		);
+
 	let waitlistAfter: number | null = null;
 	let offerHours = OFFER_HOURS_DEFAULT;
+	// Paid and by approval: the hours an accepted guest has to pay.
+	if (input.needsApproval && input.paid) {
+		const hours = whole(input.offerHours);
+		if (hours === null || hours < 1 || hours > OFFER_HOURS_MAX)
+			return fail(
+				"offerHours",
+				`Enter the hours an accepted guest has to pay, 1 to ${OFFER_HOURS_MAX}.`,
+			);
+		offerHours = hours;
+	}
 	if (input.waitlist) {
 		if (input.waitlistAfterOn) {
 			waitlistAfter = whole(input.waitlistAfter);
@@ -314,6 +343,7 @@ export function checkTicket(
 			availableFrom,
 			availableUntil,
 			hideUnavailable: input.scheduled && input.hideUnavailable,
+			needsApproval: input.needsApproval,
 		},
 	};
 }

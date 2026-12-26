@@ -3,6 +3,7 @@ import {
 	answerText,
 	csvLine,
 	type FieldSettings,
+	groupName,
 	guestPaymentText,
 	isFieldKind,
 	readGuestQuery,
@@ -27,6 +28,7 @@ type ExportRow = {
 	paidAmountMinor: bigint | null;
 	createdAt: Date;
 	teamName: string | null;
+	groupId: string | null;
 	checkIns: { checkedInAt: Date; door: { name: string } | null }[];
 	answers: { fieldId: string; value: unknown; otherText: string | null }[];
 };
@@ -110,6 +112,15 @@ export async function GET(
 			const tickets = new Map(event.ticketTypes.map((t) => [t.id, t]));
 			// A Team column only where a ticket is booked by teams.
 			const teams = event.ticketTypes.some((t) => t.booking === "team");
+			// A Group column once the event has groups, on or off.
+			const groups = new Map(
+				(
+					await tx.eventGroup.findMany({
+						where: { eventId: event.id },
+						select: { id: true, position: true, name: true },
+					})
+				).map((g) => [g.id, groupName(g)]),
+			);
 
 			let csv = `﻿${csvLine([
 				"Name",
@@ -117,6 +128,7 @@ export async function GET(
 				"Ticket",
 				"Ticket code",
 				...(teams ? ["Team"] : []),
+				...(groups.size ? ["Group"] : []),
 				"Status",
 				"Joined by",
 				"Payment",
@@ -157,6 +169,7 @@ export async function GET(
 						paidAmountMinor: true,
 						createdAt: true,
 						teamName: true,
+						groupId: true,
 						checkIns: {
 							orderBy: { checkedInAt: "asc" },
 							take: 1,
@@ -177,6 +190,9 @@ export async function GET(
 						ticket?.name ?? "",
 						row.ticketCode,
 						...(teams ? [row.teamName ?? ""] : []),
+						...(groups.size
+							? [row.groupId ? (groups.get(row.groupId) ?? "") : ""]
+							: []),
 						STATUS[row.status] ?? row.status,
 						SOURCE[row.source] ?? row.source,
 						guestPaymentText({
