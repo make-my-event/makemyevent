@@ -1,4 +1,11 @@
-import { feeFor, formatRupees, PLATFORMS } from "@makemyevent/core";
+import {
+	feeFor,
+	formatRupees,
+	PLATFORMS,
+	percentOff,
+	SHOW_IF_OPS,
+	type ShowIfOp,
+} from "@makemyevent/core";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -24,7 +31,7 @@ import { LocationMap } from "./location-map";
 import { Poster } from "./poster";
 import { RegisterJump } from "./register-jump";
 import { type CardTicket, RegistrationCard } from "./registration-card";
-import { eventState, ticketState } from "./registration-state";
+import { eventState, releases, ticketState } from "./registration-state";
 import { eventJsonLd } from "./structured-data";
 import { eventWhen, shortWhen } from "./when";
 import { openCoupon } from "./open-coupon";
@@ -200,6 +207,11 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 	const query = await searchParams;
 	const asked = query.invite;
 	const codeAsked = query.code;
+	// A ticket's own link (Tickets → Who sees it): that ticket alone.
+	const onlyAsked =
+		typeof query.ticket === "string" && query.ticket.trim() !== ""
+			? query.ticket.trim()
+			: null;
 	const found = await load(slug);
 	if (!found) notFound();
 	const { event, preview } = found;
@@ -239,11 +251,21 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 	const when = event.startsAt
 		? eventWhen(event.startsAt, event.endsAt, event.timeZone, now)
 		: null;
-	const tickets: CardTicket[] = event.tickets.flatMap((t) => {
+	// A release waits for its ticket to sell out or close. The database
+	// checks the same when someone registers; this only decides what shows.
+	const released = new Set(
+		event.tickets
+			.filter((t) => releases(t, places.byTicket[t.id] ?? 0, now))
+			.map((t) => t.id),
+	);
+	const allTickets: CardTicket[] = event.tickets.flatMap((t) => {
 		// Invite only: shown only to someone whose link or code opens it.
 		const invited = invite?.ticketId === t.id;
 		if (t.inviteOnly && !invited && !preview) return [];
-		const codePrice = coupon?.prices[t.id];
+		if (t.showAfterTicketId && !released.has(t.showAfterTicketId)) return [];
+		// An application is paid for once accepted, at the ticket's price:
+		// a discount code isn't taken for it.
+		const codePrice = t.needsApproval ? undefined : coupon?.prices[t.id];
 		const pay = payments ? payOf(t, event.currency, codePrice) : null;
 		const ticket = ticketState(
 			invited ? { ...t, inviteOnly: false } : t,
@@ -258,6 +280,16 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 			(ticket.kind === "upcoming" || ticket.kind === "ended")
 		)
 			return [];
+		// The price before the offer, crossed out. A discount code shows its
+		// own crossed price instead, so the page never shows two.
+		const regular =
+			t.regularPriceMinor && t.priceMinor !== "0" && codePrice === undefined
+				? t.regularPriceMinor
+				: null;
+		const off = regular
+			? percentOff(BigInt(regular), BigInt(t.priceMinor))
+			: null;
+		const op = SHOW_IF_OPS.find((o) => o === t.showIfOp);
 		return [
 			{
 				id: t.id,
@@ -270,9 +302,19 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 				was:
 					codePrice !== undefined
 						? priceText(t.priceMinor, event.currency)
+						: regular && off !== null
+							? priceText(regular, event.currency)
+							: null,
+				off: codePrice === undefined ? off : null,
+				label: t.label ? { text: t.label, tone: t.labelTone } : null,
+				category: t.category,
+				showIf:
+					op && t.showIfFieldId
+						? { op: op as ShowIfOp, values: t.showIfValues }
 						: null,
 				state: ticket,
 				pay,
+				approval: t.needsApproval,
 				team:
 					t.booking === "team" ? { min: t.teamMin, max: t.maxPerPerson } : null,
 				availableText:
@@ -282,6 +324,15 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 			},
 		];
 	});
+	// Its own link: that ticket alone, when it is on the page for this guest.
+	const only = onlyAsked
+		? (allTickets.find((t) => t.id === onlyAsked) ?? null)
+		: null;
+	const tickets = only ? [only] : allTickets;
+	// One question decides answer-rule tickets (the database keeps it to one).
+	const ticketQuestion =
+		event.tickets.find((t) => t.showIfFieldId && t.showIfOp)?.showIfFieldId ??
+		null;
 	const opens =
 		state.kind === "not_open"
 			? `${shortWhen(state.opensAt, event.timeZone)} ${when?.zone ?? ""}`.trim()
@@ -554,6 +605,9 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 							coupon={coupon ? { code: coupon.code } : null}
 							couponAsked={codeGiven && !coupon && !preview}
 							couponsOn={payments && event.hasCoupons && !preview}
+							ticketQuestion={ticketQuestion}
+							only={only ? only.id : null}
+							onlyAsked={onlyAsked !== null && only === null}
 						/>
 					</div>
 

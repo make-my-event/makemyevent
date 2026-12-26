@@ -23,6 +23,7 @@ test("every answer has words, and one of three kinds", () => {
 	assert.equal(scanKind("back_in"), "admit");
 	assert.equal(scanKind("already_out"), "again");
 	assert.equal(scanKind("not_in"), "stop");
+	assert.equal(scanKind("check_first"), "hold");
 });
 
 test("a typed ticket code reads however it was typed", () => {

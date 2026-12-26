@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
 	eventState,
+	releases,
 	type StateFacts,
 	type TicketFacts,
 	ticketState,
@@ -179,4 +180,21 @@ test("a ticket outside its own dates can't be chosen", () => {
 		),
 		{ kind: "closed" },
 	);
+});
+
+test("a ticket releases the next once sold out, closed or past its dates", () => {
+	const t = { capacity: 10, closed: false, availableUntil: null };
+	assert.equal(releases(t, 9, now), false);
+	assert.equal(releases(t, 10, now), true);
+	assert.equal(releases({ ...t, closed: true }, 0, now), true);
+	assert.equal(
+		releases({ ...t, availableUntil: "2026-12-01T09:00:00Z" }, 0, now),
+		true,
+	);
+	assert.equal(
+		releases({ ...t, availableUntil: "2026-12-02T09:00:00Z" }, 0, now),
+		false,
+	);
+	// No limit of its own: released only by closing or its dates.
+	assert.equal(releases({ ...t, capacity: null }, 500, now), false);
 });

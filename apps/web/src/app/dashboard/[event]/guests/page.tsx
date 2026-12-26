@@ -1,4 +1,9 @@
-import { readForm, readGuestQuery, utcToZoned } from "@makemyevent/core";
+import {
+	groupName,
+	readForm,
+	readGuestQuery,
+	utcToZoned,
+} from "@makemyevent/core";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { asUser } from "@/lib/db";
@@ -79,6 +84,34 @@ export default async function GuestsPage({ params, searchParams }: Props) {
 			where: { eventId: event.id },
 		});
 		const checkedIn = await tx.checkIn.count({ where: { eventId: event.id } });
+		// Group Guests: on or off, and how many groups.
+		const grouping = await tx.event.findUnique({
+			where: { id: event.id },
+			select: {
+				groupsEnabled: true,
+				groups: {
+					orderBy: { position: "asc" },
+					select: { id: true, position: true, name: true },
+				},
+			},
+		});
+		// Needs approval: applications waiting (registrations_review_queue_idx),
+		// and whether the event takes, or took, any.
+		const pending = await tx.registration.count({
+			where: { eventId: event.id, status: "pending" },
+		});
+		const takesApplications =
+			pending > 0 ||
+			(await tx.ticketType.count({
+				where: { eventId: event.id, needsApproval: true },
+			})) > 0 ||
+			(await tx.registration.findFirst({
+				where: {
+					eventId: event.id,
+					OR: [{ approvedAt: { not: null } }, { status: "rejected" }],
+				},
+				select: { id: true },
+			})) !== null;
 		// With check-out scan on: who is inside now, from the door's own
 		// shared count (a few seconds old at most).
 		const day = await checkInDay(tx, event.id);
@@ -98,8 +131,16 @@ export default async function GuestsPage({ params, searchParams }: Props) {
 			latest: latest?.createdAt ?? null,
 			invited,
 			blocked,
+			groups: {
+				enabled: grouping?.groupsEnabled ?? false,
+				list: (grouping?.groups ?? []).map((group) => ({
+					id: group.id,
+					name: groupName(group),
+				})),
+			},
 			checkedIn,
 			inside,
+			applications: { show: takesApplications, pending },
 		};
 	});
 
@@ -137,6 +178,8 @@ export default async function GuestsPage({ params, searchParams }: Props) {
 				twoStepHref={event.twoStepHref}
 				emailReady={emailConfigured() && masterKey() !== null}
 				blocklistHref={`/dashboard/${encodeURIComponent(event.slug)}/guests/blocklist`}
+				groups={data.groups}
+				groupsHref={`/dashboard/${encodeURIComponent(event.slug)}/guests/groups`}
 				rows={data.page.rows}
 				total={data.page.total}
 				next={data.page.next}
@@ -154,6 +197,7 @@ export default async function GuestsPage({ params, searchParams }: Props) {
 				timeZone={event.timeZone}
 				eventDates={eventDates(event)}
 				now={now}
+				applications={data.applications}
 			/>
 		</main>
 	);

@@ -50,7 +50,13 @@
 
 @media (min-width: 900px) {
 	.cards {
-		grid-template-columns: repeat(3, minmax(0, 1fr));
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (min-width: 1400px) {
+	.cards {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
 	}
 }
 
@@ -166,6 +172,13 @@ a.cardItem:hover .cardGo {
 	a.cardItem:hover .cardGo {
 		translate: none;
 	}
+}
+
+/* Groups switched off: a word where the count would be. */
+.cardOff {
+	color: var(--muted);
+	font-family: var(--font-body);
+	font-size: var(--text-small);
 }
 
 .cardItem .soonTag {
@@ -443,6 +456,33 @@ a.cardItem:hover .cardGo {
 	border-radius: var(--radius-m);
 	background: var(--tint);
 	font-size: var(--text-small);
+}
+
+/* Applications waiting (Needs approval): a line above the list, with the
+   way to them. */
+.reviewNote {
+	display: flex;
+	align-items: center;
+	gap: var(--space-xs);
+	margin: 0 var(--space-s) var(--space-s);
+	padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-s);
+	border-radius: var(--radius-m);
+	background: var(--tint);
+	font-size: var(--text-small);
+}
+
+.reviewNote > svg {
+	flex-shrink: 0;
+	width: var(--space-s);
+	height: var(--space-s);
+}
+
+.reviewNote > span {
+	flex: 1;
+}
+
+.reviewGo {
+	composes: secondary;
 }
 
 .message[data-tone="error"] {
@@ -1007,6 +1047,43 @@ a.cardItem:hover .cardGo {
 	font-size: var(--text-small);
 	font-weight: 500;
 	overflow-wrap: anywhere;
+}
+
+/* A quieter word after a fact: "· moved by hand". */
+.factNote {
+	color: var(--muted);
+	font-weight: 400;
+}
+
+/* Group Guests: moving one guest, under the facts. */
+.groupMove {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: var(--space-xs);
+}
+
+.groupMoveField {
+	display: flex;
+	flex: 1 1 12rem;
+	flex-direction: column;
+	gap: var(--space-2xs);
+	min-width: 0;
+}
+
+.groupMoveLabel {
+	color: var(--muted);
+	font-size: var(--text-caption);
+}
+
+.groupMoveNote {
+	flex-basis: 100%;
+	margin: 0;
+	font-size: var(--text-small);
+}
+
+.groupMoveNote[data-tone="error"] {
+	color: var(--alert);
 }
 
 .code {
@@ -1742,4 +1819,24 @@ a.cardItem:hover .cardGo {
 	.tool:not(.toolIcon) > svg {
 		display: none;
 	}
+}
+
+/* The application's history (Needs approval): each decision and when. */
+.reviewList {
+	display: grid;
+	gap: var(--space-xs);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: var(--text-small);
+}
+
+.reviewItem {
+	display: grid;
+	gap: var(--space-2xs);
+}
+
+.reviewWhen {
+	color: var(--muted);
+	font-size: var(--text-caption);
 }

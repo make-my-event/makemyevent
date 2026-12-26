@@ -5,9 +5,12 @@ import {
 	answersProblems,
 	type FormField,
 	formatRupees,
+	groupByCategory,
+	type ShowIfOp,
 	type TeamDraft,
 	type TeamProblemKey,
 	teamProblems,
+	ticketShown,
 	visibleFields,
 } from "@makemyevent/core";
 import Link from "next/link";
@@ -78,10 +81,35 @@ export type CardTicket = {
 	was?: string | null;
 	/** A team ticket: its smallest and largest team, the leader counted. */
 	team: { min: number; max: number } | null;
+	/** Guests apply and the host accepts or rejects; a paid one is paid for
+	 * once accepted, through a link they're emailed. */
+	approval?: boolean;
 	/** Not available yet: when it will be, on the event's clock
 	 * ("Dec 12, 10:00 AM GMT+5:30"). */
 	availableText?: string | null;
+	/** With a regular price crossed out: how much is off, rounded down. */
+	off?: number | null;
+	/** Beside the name: a short label and its dot's colour (1–5). */
+	label?: { text: string; tone: number | null } | null;
+	/** Listed under this heading. */
+	category?: string | null;
+	/** Shown only for these answers to the event's ticket question. */
+	showIf?: { op: ShowIfOp; values: string[] } | null;
 };
+
+/** Whether a ticket shows for the answer given so far. */
+function shownFor(t: CardTicket, answer: Answer | undefined): boolean {
+	if (!t.showIf) return true;
+	return ticketShown(
+		{
+			showAfterTicketId: null,
+			showIfOp: t.showIf.op,
+			showIfValues: t.showIf.values,
+		},
+		() => true,
+		answer,
+	);
+}
 
 /** A new team for a ticket: as many empty member rows as its smallest size needs. */
 function newTeam(ticket: CardTicket | null | undefined): TeamDraft | null {
@@ -143,10 +171,11 @@ function choosable(state: TicketState): boolean {
 function ticketNote(
 	state: TicketState,
 	availableText?: string | null,
+	approval = false,
 ): string | null {
 	switch (state.kind) {
 		case "available":
-			return null;
+			return approval ? "Needs the host's approval" : null;
 		case "full":
 			return state.waitlist ? "Sold out · waiting list open" : "Sold out";
 		case "closed":
@@ -200,6 +229,9 @@ export function RegistrationCard({
 	coupon = null,
 	couponAsked = false,
 	couponsOn = false,
+	ticketQuestion = null,
+	only = null,
+	onlyAsked = false,
 }: {
 	eventId: string;
 	eventTitle: string;
@@ -228,6 +260,12 @@ export function RegistrationCard({
 	couponAsked?: boolean;
 	/** A discount code is on at this event: offer a place to type one. */
 	couponsOn?: boolean;
+	/** The question some tickets are shown by: asked above the tickets. */
+	ticketQuestion?: string | null;
+	/** The page shows one ticket, by its own link: kept by the code forms. */
+	only?: string | null;
+	/** A ticket's own link was followed, but that ticket isn't open here. */
+	onlyAsked?: boolean;
 }) {
 	const [state, send, sending] = useActionState(
 		register.bind(null, eventId),
@@ -237,10 +275,18 @@ export function RegistrationCard({
 	const open = eventState.kind === "open" || eventState.kind === "draft";
 	const preview = eventState.kind === "draft";
 	const picks = tickets.filter((t) => choosable(t.state));
+	// Tickets shown by an answer: their question sits above the tickets.
+	const askField =
+		ticketQuestion && tickets.some((t) => t.showIf)
+			? (form.find((f) => f.id === ticketQuestion) ?? null)
+			: null;
+	const askId = askField?.id ?? null;
 	// Several tickets to choose from: the questions first, then the tickets
 	// (or the other way round, with Show tickets first). One: it is chosen
-	// already, and the form registers in one step.
-	const choosing = picks.length > 1;
+	// already, and the form registers in one step. A ticket shown by an
+	// answer is always chosen, after the answer.
+	const choosing =
+		picks.length > 1 || (askField !== null && picks.some((t) => t.showIf));
 	const pickFirst = choosing && ticketsFirst;
 
 	const [step, setStep] = useState<"details" | "tickets">(
@@ -270,7 +316,25 @@ export function RegistrationCard({
 	const [tried, setTried] = useState(false);
 	const [waitlist, setWaitlist] = useState(false);
 
-	const ticket = tickets.find((t) => t.id === ticketId) ?? null;
+	const answerNow = askId ? answers[askId] : undefined;
+	const shown = useMemo(
+		() => tickets.filter((t) => shownFor(t, answerNow)),
+		[tickets, answerNow],
+	);
+	// An answer can hide the ticket chosen: it is unchosen, and said so.
+	const [unchosen, setUnchosen] = useState<string | null>(null);
+	useEffect(() => {
+		if (ticketId && !shown.some((t) => t.id === ticketId)) {
+			const was = tickets.find((t) => t.id === ticketId);
+			setTicketId(null);
+			setUnchosen(
+				was
+					? `${was.name} isn't open for that answer. Choose another ticket.`
+					: null,
+			);
+		}
+	}, [shown, ticketId, tickets]);
+	const ticket = shown.find((t) => t.id === ticketId) ?? null;
 	// Group booking: how many, within what the ticket allows now. The
 	// waiting list is one at a time.
 	const [quantity, setQuantity] = useState(1);
@@ -297,15 +361,23 @@ export function RegistrationCard({
 	const joining =
 		waitlist || (ticket?.state.kind === "full" && ticket.state.waitlist);
 	// Joining a paid ticket's waiting list is free: paid for when offered.
-	const pay = ticket?.pay && !joining ? payFor(ticket.pay, count) : null;
+	// So is applying: paid for once accepted.
+	const applying = Boolean(ticket?.approval) && !joining;
+	const pay =
+		ticket?.pay && !joining && !applying ? payFor(ticket.pay, count) : null;
 
 	// Before a ticket is chosen, questions shown only for some tickets wait;
 	// they appear under the tickets once one is picked.
-	const general = useMemo(
-		() =>
-			visibleFields(form, answers, choosing && !pickFirst ? null : ticketId),
-		[form, answers, choosing, pickFirst, ticketId],
-	);
+	const general = useMemo(() => {
+		const out = visibleFields(
+			form,
+			answers,
+			choosing && !pickFirst ? null : ticketId,
+		);
+		// Asked above the tickets instead.
+		if (askId) out.delete(askId);
+		return out;
+	}, [form, answers, choosing, pickFirst, ticketId, askId]);
 	const withTicket = useMemo(
 		() => visibleFields(form, answers, ticketId),
 		[form, answers, ticketId],
@@ -313,9 +385,11 @@ export function RegistrationCard({
 	const later = useMemo(
 		() =>
 			choosing && !pickFirst
-				? form.filter((f) => withTicket.has(f.id) && !general.has(f.id))
+				? form.filter(
+						(f) => withTicket.has(f.id) && !general.has(f.id) && f.id !== askId,
+					)
 				: [],
-		[choosing, pickFirst, form, withTicket, general],
+		[choosing, pickFirst, form, withTicket, general, askId],
 	);
 	const problemsNow = useMemo(
 		() =>
@@ -372,10 +446,11 @@ export function RegistrationCard({
 		if (state.full?.waitlist) setWaitlist(true);
 		const first = Object.keys(state.problems ?? {})[0];
 		if (first) {
-			if (!later.some((f) => f.id === first)) setStep("details");
+			if (first === askId) setStep("tickets");
+			else if (!later.some((f) => f.id === first)) setStep("details");
 			window.requestAnimationFrame(() => focusField(cardRef.current, first));
 		} else if (state.error) errorRef.current?.focus();
-	}, [state, later]);
+	}, [state, later, askId]);
 
 	if (state.status !== "idle" && state.status !== "paying")
 		return (
@@ -390,7 +465,7 @@ export function RegistrationCard({
 						<TickIcon />
 						{/* A small burst, once, for a place just won. Not for the
 						    waiting list or an existing registration. */}
-						{state.status !== "waitlisted" && state.status !== "exists"
+						{state.status === "registered"
 							? SPARKS.map((turn) => (
 									<span
 										key={turn}
@@ -408,9 +483,11 @@ export function RegistrationCard({
 					>
 						{state.status === "waitlisted"
 							? "You're on the waiting list"
-							: state.status === "exists"
-								? "Already registered"
-								: "Registration complete"}
+							: state.status === "applied"
+								? "Application sent"
+								: state.status === "exists"
+									? "Already registered"
+									: "Registration complete"}
 					</h2>
 					<p className={styles.doneText}>
 						{state.status === "waitlisted" ? (
@@ -419,8 +496,23 @@ export function RegistrationCard({
 								{eventTitle}. If a place is offered to you, we&rsquo;ll email a
 								link to claim it before it goes to the next person.
 							</>
+						) : state.status === "applied" ? (
+							<>
+								The host of {eventTitle} will review your application.
+								We&rsquo;ll email <strong>{state.email}</strong> when they
+								decide
+								{state.payLater
+									? ", with a link to pay for your place if they accept."
+									: ", with your pass if they accept."}
+							</>
 						) : state.status === "exists" ? (
-							state.mailFailed ? (
+							state.noPass ? (
+								<>
+									<strong>{state.email}</strong> has already registered or
+									applied for {eventTitle}. Everything about it goes to that
+									inbox.
+								</>
+							) : state.mailFailed ? (
 								<>
 									<strong>{state.email}</strong> is already registered for{" "}
 									{eventTitle}. Its pass couldn&rsquo;t be emailed just now; try
@@ -458,7 +550,7 @@ export function RegistrationCard({
 					</p>
 					{state.ticketHref ? (
 						<Link className={styles.viewTicket} href={state.ticketHref}>
-							View ticket
+							{state.status === "applied" ? "View application" : "View ticket"}
 						</Link>
 					) : null}
 				</div>
@@ -481,10 +573,14 @@ export function RegistrationCard({
 	 */
 	function questionsPass(): boolean {
 		const teamShown = final && team !== null;
-		if (problemsNow.size === 0 && (!teamShown || teamNow.size === 0))
-			return true;
+		// The ticket question is asked with the tickets, and checked there.
+		const checking =
+			step === "details" && askId
+				? new Map([...problemsNow].filter(([id]) => id !== askId))
+				: problemsNow;
+		if (checking.size === 0 && (!teamShown || teamNow.size === 0)) return true;
 		setTried(true);
-		const first = form.find((f) => problemsNow.has(f.id));
+		const first = form.find((f) => checking.has(f.id));
 		if (first)
 			window.requestAnimationFrame(() => focusField(cardRef.current, first.id));
 		else {
@@ -513,6 +609,11 @@ export function RegistrationCard({
 			setTried(false);
 			setStep("tickets");
 			window.requestAnimationFrame(() => ticketsRef.current?.focus());
+			return;
+		}
+		if (askId && problemsNow.has(askId)) {
+			setTried(true);
+			window.requestAnimationFrame(() => focusField(cardRef.current, askId));
 			return;
 		}
 		if (!ticketId) {
@@ -548,75 +649,142 @@ export function RegistrationCard({
 		</div>
 	);
 
-	const ticketList = (disabled: boolean) => (
-		<fieldset className={styles.tickets} disabled={disabled}>
-			<legend
-				className={disabled ? styles.srOnly : styles.ticketsTitle}
-				ref={ticketsRef}
-				tabIndex={-1}
+	const row = (t: CardTicket, disabled: boolean) => {
+		const can = !disabled && choosable(t.state);
+		const note = ticketNote(t.state, t.availableText, t.approval);
+		return (
+			<label
+				key={t.id}
+				className={styles.ticket}
+				data-disabled={can ? undefined : ""}
+				data-checked={ticketId === t.id && can ? "" : undefined}
 			>
-				Choose a ticket
-			</legend>
-			{tickets.map((t) => {
-				const can = !disabled && choosable(t.state);
-				const note = ticketNote(t.state, t.availableText);
-				return (
-					<label
-						key={t.id}
-						className={styles.ticket}
-						data-disabled={can ? undefined : ""}
-						data-checked={ticketId === t.id && can ? "" : undefined}
+				<input
+					type="radio"
+					name="ticket"
+					className={styles.radio}
+					value={t.id}
+					checked={ticketId === t.id}
+					disabled={!can}
+					onChange={() => {
+						setTicketId(t.id);
+						setWaitlist(false);
+						setQuantity(1);
+						setHint(null);
+						setUnchosen(null);
+						// Another ticket, another team size: start its team
+						// afresh, unless it is the same kind of team.
+						setTeam((current) =>
+							current &&
+							t.team &&
+							ticket?.team?.max === t.team.max &&
+							ticket?.team?.min === t.team.min
+								? current
+								: newTeam(t),
+						);
+					}}
+				/>
+				<span className={styles.ticketText}>
+					<span className={styles.ticketHead}>
+						<span className={styles.ticketName}>{t.name}</span>
+						{t.label ? (
+							<span className={styles.labelBadge}>
+								{t.label.tone ? (
+									<span
+										className={styles.labelDot}
+										data-tone={t.label.tone}
+										aria-hidden="true"
+									/>
+								) : null}
+								{t.label.text}
+							</span>
+						) : null}
+					</span>
+					{t.description ? (
+						<span className={styles.ticketDescription}>{t.description}</span>
+					) : null}
+					{note ? <span className={styles.ticketNote}>{note}</span> : null}
+				</span>
+				<span className={styles.ticketPrice}>
+					{t.was ? (
+						<>
+							<s className={styles.was}>
+								<span className={styles.srOnly}>Was </span>
+								{t.was}
+							</s>{" "}
+							<span className={styles.srOnly}>now </span>
+						</>
+					) : null}
+					{t.price}
+					{t.off ? <span className={styles.off}>{t.off}% OFF</span> : null}
+				</span>
+			</label>
+		);
+	};
+
+	const askLabel = askField?.label || "the question above";
+	const answered =
+		typeof answerNow === "string"
+			? answerNow !== ""
+			: Array.isArray(answerNow) && answerNow.length > 0;
+
+	const ticketList = (disabled: boolean) => {
+		const list = disabled ? tickets : shown;
+		const groups = groupByCategory(
+			list.map((t) => ({ ...t, category: t.category || null })),
+		);
+		const headed = groups.some((g) => g.category !== null);
+		// Tickets for some answers, waiting for one.
+		const waiting =
+			!disabled &&
+			askField !== null &&
+			!answered &&
+			list.length < tickets.length;
+		return (
+			<>
+				{!disabled && askField ? (
+					<div className={styles.fields}>{field(askField)}</div>
+				) : null}
+				<fieldset className={styles.tickets} disabled={disabled}>
+					<legend
+						className={disabled ? styles.srOnly : styles.ticketsTitle}
+						ref={ticketsRef}
+						tabIndex={-1}
 					>
-						<input
-							type="radio"
-							name="ticket"
-							className={styles.radio}
-							value={t.id}
-							checked={ticketId === t.id}
-							disabled={!can}
-							onChange={() => {
-								setTicketId(t.id);
-								setWaitlist(false);
-								setQuantity(1);
-								setHint(null);
-								// Another ticket, another team size: start its team
-								// afresh, unless it is the same kind of team.
-								setTeam((current) =>
-									current &&
-									t.team &&
-									ticket?.team?.max === t.team.max &&
-									ticket?.team?.min === t.team.min
-										? current
-										: newTeam(t),
-								);
-							}}
-						/>
-						<span className={styles.ticketText}>
-							<span className={styles.ticketName}>{t.name}</span>
-							{t.description ? (
-								<span className={styles.ticketDescription}>
-									{t.description}
-								</span>
-							) : null}
-							{note ? <span className={styles.ticketNote}>{note}</span> : null}
-						</span>
-						<span className={styles.ticketPrice}>
-							{t.was ? (
-								<>
-									<s className={styles.was}>
-										<span className={styles.srOnly}>Was </span>
-										{t.was}
-									</s>{" "}
-									<span className={styles.srOnly}>now </span>
-								</>
-							) : null}
-							{t.price}
-						</span>
-					</label>
-				);
-			})}
-		</fieldset>
-	);
+						Choose a ticket
+					</legend>
+					{unchosen && !disabled ? (
+						<p className={styles.ticketsNote} role="status">
+							{unchosen}
+						</p>
+					) : null}
+					{list.length === 0 ? (
+						<p className={styles.notice}>
+							{answered
+								? `No tickets are open for that answer to “${askLabel}”.`
+								: `Answer “${askLabel}” to see the tickets.`}
+						</p>
+					) : (
+						groups.map((g) =>
+							headed && g.category !== null ? (
+								<fieldset key={g.category} className={styles.category}>
+									<legend className={styles.categoryTitle}>{g.category}</legend>
+									{g.tickets.map((t) => row(t, disabled))}
+								</fieldset>
+							) : (
+								g.tickets.map((t) => row(t, disabled))
+							),
+						)
+					)}
+					{waiting && list.length > 0 ? (
+						<p className={styles.ticketsNote}>
+							More tickets show once you answer “{askLabel}”.
+						</p>
+					) : null}
+				</fieldset>
+			</>
+		);
+	};
 
 	return (
 		<section
@@ -643,6 +811,12 @@ export function RegistrationCard({
 							: tickets.every((t) => t.state.kind === "full")
 								? "This event is sold out."
 								: "No tickets are open for registration right now."}
+					</p>
+				) : null}
+				{onlyAsked ? (
+					<p className={styles.notice} role="status">
+						The ticket in that link isn&rsquo;t open right now. These are the
+						tickets you can choose from.
 					</p>
 				) : null}
 				{inviteAsked ? (
@@ -858,6 +1032,14 @@ export function RegistrationCard({
 									</dl>
 								) : null}
 
+								{applying && final ? (
+									<p className={styles.applyNote}>
+										{ticket?.pay
+											? `The host reviews each application. If they accept yours, you'll be emailed a link to pay ${ticket.price}.`
+											: "The host reviews each application. You'll get an email when they decide, with your pass if they accept."}
+									</p>
+								) : null}
+
 								{!online ? (
 									<p className={styles.offline} role="status">
 										You&rsquo;re offline. Registering needs a connection; your
@@ -895,16 +1077,20 @@ export function RegistrationCard({
 										: sending || waiting
 											? pay
 												? "Holding your place…"
-												: "Registering…"
+												: applying
+													? "Sending…"
+													: "Registering…"
 											: pay
 												? `Pay ${pay.total}`
-												: joining
-													? "Join the waiting list"
-													: team
-														? "Register team"
-														: count > 1
-															? `Register ${ticketsText(count)}`
-															: "Register"}
+												: applying
+													? "Send application"
+													: joining
+														? "Join the waiting list"
+														: team
+															? "Register team"
+															: count > 1
+																? `Register ${ticketsText(count)}`
+																: "Register"}
 								</button>
 							)
 						}
@@ -913,7 +1099,10 @@ export function RegistrationCard({
 				{codeWelcome && !invite && !closed && !preview ? (
 					<AccessCode
 						open={tickets.length === 0 || inviteAsked}
-						keep={coupon ? { code: coupon.code } : {}}
+						keep={{
+							...(coupon ? { code: coupon.code } : {}),
+							...(only ? { ticket: only } : {}),
+						}}
 					/>
 				) : null}
 				{(couponsOn || coupon || couponAsked) && !closed && !preview ? (
@@ -921,7 +1110,10 @@ export function RegistrationCard({
 						applied={coupon?.code ?? null}
 						asked={couponAsked}
 						covers={tickets.filter((t) => t.was).map((t) => t.name)}
-						keep={invite ? { invite: invite.secret } : {}}
+						keep={{
+							...(invite ? { invite: invite.secret } : {}),
+							...(only ? { ticket: only } : {}),
+						}}
 					/>
 				) : null}
 			</div>

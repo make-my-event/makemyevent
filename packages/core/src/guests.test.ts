@@ -23,6 +23,8 @@ test("the list's address is read safely, and written back without defaults", () 
 		ticket: null,
 		checked: "all",
 		source: "all",
+		approval: "all",
+		group: null,
 		cancelled: false,
 		after: null,
 	});
@@ -55,6 +57,16 @@ test("the list's address is read safely, and written back without defaults", () 
 	assert.equal(readGuestQuery({ cancelled: "1" }).cancelled, true);
 	assert.equal(readGuestQuery({ cancelled: "yes" }).cancelled, false);
 	assert.equal(guestQueryString({ cancelled: true }), "?cancelled=1");
+	assert.equal(readGuestQuery({ approval: "pending" }).approval, "pending");
+	assert.equal(readGuestQuery({ approval: "maybe" }).approval, "all");
+	assert.equal(readGuestQuery({ group: ID.toUpperCase() }).group, ID);
+	assert.equal(readGuestQuery({ group: "none" }).group, "none");
+	assert.equal(readGuestQuery({ group: "Red" }).group, null);
+	assert.equal(guestQueryString({ group: "none" }), "?group=none");
+	assert.equal(
+		guestQueryString({ approval: "rejected" }),
+		"?approval=rejected",
+	);
 });
 
 test("a page cursor round-trips, and a forged one is refused", () => {

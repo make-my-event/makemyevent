@@ -23,6 +23,7 @@ import {
 	scanCode,
 	scanPass,
 } from "./actions";
+import { type DoorChecks, DoorChecksPanel } from "./door-checks";
 import { DoorGuests } from "./door-guests";
 import { knownDoor, rememberDoor } from "./door-memory";
 import {
@@ -43,6 +44,8 @@ const HOLD_MS: Record<ScanKind, number> = {
 	admit: 1400,
 	again: 2400,
 	stop: 3200,
+	// Waits for Let in or Not now: never moves on by itself.
+	hold: 0,
 };
 /** A code held up again within this is the same guest, not a new scan. */
 const REPEAT_MS = 5000;
@@ -104,6 +107,7 @@ export function Scanner({
 	initialCount,
 	doors,
 	doorSetup,
+	doorChecks,
 	walkIn,
 }: {
 	eventId: string;
@@ -115,6 +119,8 @@ export function Scanner({
 	doors: DoorState;
 	/** For those who manage the event: who is held to which door. */
 	doorSetup: DoorSetup | null;
+	/** For those who manage the event: the answers shown on a scan. */
+	doorChecks: DoorChecks | null;
 	walkIn: WalkIn | null;
 }) {
 	const id = useId();
@@ -128,6 +134,10 @@ export function Scanner({
 	const busyRef = useRef(false);
 	const guardRef = useRef(repeatGuard(REPEAT_MS));
 	const holdRef = useRef<number | undefined>(undefined);
+	/** How the held guest was found, for the check-in Let in writes. */
+	const heldHowRef = useRef<"scan" | "manual">("manual");
+	const letInRef = useRef<HTMLButtonElement>(null);
+	const [lettingIn, setLettingIn] = useState(false);
 
 	const [mode, setMode] = useState<Mode>("scan");
 	const [directionPicked, setDirection] = useState<Direction>("in");
@@ -146,6 +156,7 @@ export function Scanner({
 	);
 	const [picking, setPicking] = useState<"start" | "change" | null>(null);
 	const [setting, setSetting] = useState(false);
+	const [checking, setChecking] = useState(false);
 	const [torch, setTorch] = useState<boolean | null>(null);
 	const online = useOnline();
 	const [version, setVersion] = useState(0);
@@ -259,8 +270,9 @@ export function Scanner({
 				void refreshCount();
 			}
 			// The camera waits: a moment with auto-advance, else for a tap.
+			// A held guest always waits for staff.
 			window.clearTimeout(holdRef.current);
-			if (autoRef.current)
+			if (autoRef.current && kind !== "hold")
 				holdRef.current = window.setTimeout(() => {
 					busyRef.current = false;
 				}, HOLD_MS[kind]);
@@ -269,8 +281,12 @@ export function Scanner({
 	);
 
 	const check = useCallback(
-		async (send: () => Promise<ScanResult>) => {
+		async (
+			send: () => Promise<ScanResult>,
+			how: "scan" | "manual" = "manual",
+		) => {
 			busyRef.current = true;
+			heldHowRef.current = how;
 			try {
 				say(await send());
 			} catch {
@@ -289,7 +305,33 @@ export function Scanner({
 		window.clearTimeout(holdRef.current);
 		setAnswer(null);
 		busyRef.current = false;
+		if (mode === "type") requestAnimationFrame(() => typeRef.current?.focus());
 	}
+
+	/** A held guest, let in by staff: checked in as they were found. */
+	async function letIn(guestId: string) {
+		setLettingIn(true);
+		try {
+			await check(
+				() =>
+					checkInGuest(eventId, guestId, doorRef.current, "in", {
+						letIn: true,
+						method: heldHowRef.current,
+					}),
+				heldHowRef.current,
+			);
+		} finally {
+			setLettingIn(false);
+		}
+		if (mode === "type") requestAnimationFrame(() => typeRef.current?.focus());
+	}
+
+	// A held guest: Let in takes the focus, so Enter lets them in and Esc
+	// (Not now) clears it, from the keyboard as from a tap.
+	const holding = answer?.kind === "hold";
+	useEffect(() => {
+		if (holding) letInRef.current?.focus();
+	}, [holding]);
 
 	// The reading loop: a frame every FRAME_MS while scanning and not busy.
 	useEffect(() => {
@@ -311,8 +353,10 @@ export function Scanner({
 				try {
 					const text = await read(video);
 					if (text && guardRef.current(text, Date.now()))
-						await check(() =>
-							scanPass(eventId, text, doorRef.current, directionRef.current),
+						await check(
+							() =>
+								scanPass(eventId, text, doorRef.current, directionRef.current),
+							"scan",
 						);
 				} catch {
 					// A frame that couldn't be read: the next one will be.
@@ -460,7 +504,12 @@ export function Scanner({
 	const spoken = answer
 		? "message" in answer
 			? answer.message
-			: [words?.title, guest?.name, answer.kind === "stop" ? words?.detail : ""]
+			: [
+					words?.title,
+					guest?.name,
+					answer.kind === "stop" ? words?.detail : "",
+					answer.kind !== "stop" && guest?.group ? `Group ${guest.group}` : "",
+				]
 					.filter(Boolean)
 					.join(". ")
 		: "";
@@ -540,6 +589,15 @@ export function Scanner({
 							Doors
 						</button>
 					) : null}
+					{doorChecks ? (
+						<button
+							type="button"
+							className={styles.gate}
+							onClick={() => setChecking(true)}
+						>
+							Door checks
+						</button>
+					) : null}
 					{count ? (
 						<p className={styles.count}>
 							{count.inside !== null ? (
@@ -600,6 +658,25 @@ export function Scanner({
 													.filter(Boolean)
 													.join(", ")}
 								</p>
+								{answer.kind !== "stop" && guest?.group ? (
+									<p className={styles.bannerGroup}>
+										Group <strong>{guest.group}</strong>
+									</p>
+								) : null}
+								{answer.kind !== "stop" && guest?.checks?.length ? (
+									<dl className={styles.bannerChecks}>
+										{guest.checks.map((c) => (
+											<div key={c.label} className={styles.bannerCheck}>
+												<dt>{c.label}</dt>
+												<dd
+													data-empty={c.answer === "Not answered" || undefined}
+												>
+													{c.answer}
+												</dd>
+											</div>
+										))}
+									</dl>
+								) : null}
 							</>
 						)}
 					</div>
@@ -614,7 +691,28 @@ export function Scanner({
 							{undoing ? "Undoing…" : "Undo"}
 						</button>
 					) : null}
-					{auto ? null : (
+					{answer.kind === "hold" && guest ? (
+						<div className={styles.bannerHold}>
+							<button
+								ref={letInRef}
+								type="button"
+								className={styles.bannerLetIn}
+								disabled={lettingIn}
+								aria-busy={lettingIn || undefined}
+								onClick={() => void letIn(guest.id)}
+							>
+								{lettingIn ? "Letting in…" : "Let in"}
+							</button>
+							<button
+								type="button"
+								className={styles.bannerButton}
+								disabled={lettingIn}
+								onClick={dismiss}
+							>
+								Not now
+							</button>
+						</div>
+					) : auto ? null : (
 						<button
 							type="button"
 							className={styles.bannerButton}
@@ -623,14 +721,17 @@ export function Scanner({
 							Next
 						</button>
 					)}
-					<button
-						type="button"
-						className={styles.bannerClose}
-						onClick={dismiss}
-						aria-label="Clear"
-					>
-						<CloseIcon />
-					</button>
+					{/* Held: Not now is the way out, so no second one. */}
+					{answer.kind === "hold" ? null : (
+						<button
+							type="button"
+							className={styles.bannerClose}
+							onClick={dismiss}
+							aria-label="Clear"
+						>
+							<CloseIcon />
+						</button>
+					)}
 				</div>
 			) : null}
 			<p className={styles.srOnly} aria-live="assertive">
@@ -821,6 +922,15 @@ export function Scanner({
 				/>
 			) : null}
 
+			{doorChecks ? (
+				<DoorChecksPanel
+					open={checking}
+					eventId={eventId}
+					checks={doorChecks}
+					onClose={() => setChecking(false)}
+				/>
+			) : null}
+
 			{walkIn ? (
 				<GuestFormPanel
 					eventId={eventId}
@@ -833,7 +943,13 @@ export function Scanner({
 					onSaved={(guestId, emailPass) => {
 						setAdding(false);
 						wakeSound();
-						void check(() => checkInGuest(eventId, guestId, doorRef.current));
+						// Staff just took their details: nothing more to check.
+						void check(() =>
+							checkInGuest(eventId, guestId, doorRef.current, "in", {
+								letIn: true,
+								method: "manual",
+							}),
+						);
 						if (emailPass) void sendPasses(eventId, [guestId]);
 						router.refresh();
 					}}

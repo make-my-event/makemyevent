@@ -56,6 +56,38 @@ export function placesText(
 	return { tone, text: parts.join(" ") };
 }
 
+export type ReviewOutcome = {
+	done: number;
+	skipped: number;
+	failed: { name: string; reason: string }[];
+	unemailed: number;
+};
+
+/** After Accept or Reject on picked applications. */
+export function reviewText(
+	accept: boolean,
+	o: ReviewOutcome,
+): { tone: "ok" | "error"; text: string } {
+	const parts: string[] = [];
+	if (o.done > 0)
+		parts.push(`${accept ? "Accepted" : "Rejected"} ${guests(o.done)}.`);
+	if (o.skipped > 0)
+		parts.push(
+			`${o.skipped === 1 ? "1 guest wasn't" : `${o.skipped} guests weren't`} waiting for approval.`,
+		);
+	if (o.unemailed > 0)
+		parts.push(
+			`${o.unemailed === 1 ? "1 email" : `${o.unemailed} emails`} didn't send.`,
+		);
+	if (o.failed.length > 0) parts.push(`Not changed: ${names(o.failed)}.`);
+	if (parts.length === 0) parts.push("Nothing to change.");
+	return {
+		tone:
+			o.failed.length > 0 || o.unemailed > 0 || o.done === 0 ? "error" : "ok",
+		text: parts.join(" "),
+	};
+}
+
 export type PassOutcome = {
 	sent: number;
 	skipped: { name: string; reason: string }[];

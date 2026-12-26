@@ -1,8 +1,12 @@
 "use server";
 
 import {
-	couponTicketProblem,
+	checkPresentation,
 	checkTicket,
+	couponTicketProblem,
+	type PresentationField,
+	presentationInput,
+	readForm,
 	recordId,
 	type TicketField,
 	ticketInput,
@@ -25,7 +29,14 @@ import { runWaitlist } from "@/lib/waitlist";
 
 export type TicketResult =
 	| { ok: true; id: string }
-	| { ok: false; field: TicketField | null; message: string };
+	| {
+			ok: false;
+			field: TicketField | PresentationField | null;
+			message: string;
+	  };
+
+/** The editor's whole ticket: its settings, and how it is presented. */
+const editorInput = ticketInput.extend({ presentation: presentationInput });
 
 const NOT_ALLOWED =
 	"You can't change this event's tickets. Ask its owner or an admin for the Organizer role.";
@@ -63,6 +74,34 @@ function failure(error: unknown): TicketResult | null {
 			ok: false,
 			field: "price",
 			message: "Enter a price from ₹10 to ₹10,00,000.",
+		};
+	if (/ticket_types_regular_price/.test(text))
+		return {
+			ok: false,
+			field: "regularPrice",
+			message: "Make the regular price more than the ticket's price.",
+		};
+	if (/ticket: release (loop|not this event)/.test(text))
+		return {
+			ok: false,
+			field: "showAfter",
+			message: "That ticket already waits for this one. Choose another.",
+		};
+	if (
+		/ticket: (one question per event|question|answer not an option)/.test(text)
+	)
+		return {
+			ok: false,
+			field: "showIf",
+			message:
+				"The form changed while you were editing. Reload the page and choose the question again.",
+		};
+	if (/ticket_types_approval/.test(text))
+		return {
+			ok: false,
+			field: "needsApproval",
+			message:
+				"A ticket that needs approval takes one place a booking and has no waiting list.",
 		};
 	if (/ticket_types_available/.test(text))
 		return {
@@ -123,7 +162,7 @@ export async function saveTicket(
 	raw: unknown,
 ): Promise<TicketResult> {
 	const user = await actingUser();
-	const parsed = ticketInput.safeParse(raw);
+	const parsed = editorInput.safeParse(raw);
 	if (
 		!recordId.safeParse(eventId).success ||
 		!recordId.safeParse(ticketId).success ||
@@ -168,6 +207,31 @@ export async function saveTicket(
 					message: checked.message,
 				} as const;
 			const v = checked.values;
+			const others = await tx.ticketType.findMany({
+				where: { eventId, NOT: { id: ticketId } },
+				select: { id: true, showAfterTicketId: true, showIfFieldId: true },
+			});
+			const form = readForm(
+				await tx.formField.findMany({
+					where: { eventId, archivedAt: null },
+					orderBy: { position: "asc" },
+				}),
+			);
+			const shown = checkPresentation(parsed.data.presentation, {
+				ticketId,
+				priceMinor: v.priceMinor,
+				tickets: others,
+				fields: form.ok ? form.fields : [],
+				questionInUse:
+					others.find((t) => t.showIfFieldId !== null)?.showIfFieldId ?? null,
+			});
+			if (!shown.ok)
+				return {
+					ok: false,
+					field: shown.field,
+					message: shown.message,
+				} as const;
+			const p = shown.values;
 			if (
 				v.priceMinor > 0n &&
 				found.event.currency !== null &&
@@ -225,11 +289,20 @@ export async function saveTicket(
 					waitlistAfter: v.waitlistAfter,
 					waitlistAuto: v.waitlistAuto,
 					offerHours: v.offerHours,
+					needsApproval: v.needsApproval,
 					priceMinor: v.priceMinor,
 					feePaidBy: v.feePaidBy,
 					availableFrom: v.availableFrom,
 					availableUntil: v.availableUntil,
 					hideUnavailable: v.hideUnavailable,
+					label: p.label,
+					labelTone: p.labelTone,
+					category: p.category,
+					regularPriceMinor: p.regularPriceMinor,
+					showAfterTicketId: p.showAfterTicketId,
+					showIfFieldId: p.showIfFieldId,
+					showIfOp: p.showIfOp,
+					showIfValues: p.showIfValues,
 				},
 			});
 			if (count === 0) return refused();

@@ -378,6 +378,19 @@ export function BlockIcon({ className }: IconProps) {
 	);
 }
 
+/** A round table with four seats: guests split into groups. */
+export function GroupIcon({ className }: IconProps) {
+	return (
+		<Icon className={className}>
+			<circle cx="8" cy="8" r="2.75" />
+			<circle cx="8" cy="2.5" r="1.25" />
+			<circle cx="8" cy="13.5" r="1.25" />
+			<circle cx="2.5" cy="8" r="1.25" />
+			<circle cx="13.5" cy="8" r="1.25" />
+		</Icon>
+	);
+}
+
 /** A person stepping away: someone who left before finishing. */
 export function LeftUserIcon({ className }: IconProps) {
 	return (

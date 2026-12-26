@@ -110,7 +110,7 @@ export function DuplicateEventButton({
 											The registration form (
 											{plural(preview.questions, "question", "questions")})
 										</li>
-										<li>Doors</li>
+										<li>Doors, door checks and groups</li>
 										{preview.team > 0 ? (
 											<li>
 												{plural(preview.team, "team member", "team members")},

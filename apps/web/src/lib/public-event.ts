@@ -37,6 +37,8 @@ export type PublicTicket = {
 	feePaidBy: string;
 	capacity: number | null;
 	waitlistEnabled: boolean;
+	/** Guests apply, and the host accepts or rejects; paid once accepted. */
+	needsApproval: boolean;
 	inviteOnly: boolean;
 	closed: boolean;
 	/** One place a booking, a group (one buyer, several passes) or a team. */
@@ -51,6 +53,19 @@ export type PublicTicket = {
 	availableUntil: string | null;
 	/** Left off the page outside those dates. */
 	hideUnavailable: boolean;
+	/** Beside its name: a short label and its dot's colour (1–5). */
+	label: string | null;
+	labelTone: number | null;
+	/** Listed under this heading. */
+	category: string | null;
+	/** Crossed out beside the price; minor units as a string. */
+	regularPriceMinor: string | null;
+	/** Hidden until this ticket is sold out or closed. */
+	showAfterTicketId: string | null;
+	/** Shown only for these answers to one question (any_of or none_of). */
+	showIfFieldId: string | null;
+	showIfOp: string | null;
+	showIfValues: string[];
 };
 
 export type PublicHost = { name: string; role: "host" | "admin" };
@@ -158,6 +173,7 @@ async function read(
 			feePaidBy: true,
 			capacity: true,
 			waitlistEnabled: true,
+			needsApproval: true,
 			inviteOnly: true,
 			closedAt: true,
 			maxPerPerson: true,
@@ -167,6 +183,14 @@ async function read(
 			availableFrom: true,
 			availableUntil: true,
 			hideUnavailable: true,
+			label: true,
+			labelTone: true,
+			category: true,
+			regularPriceMinor: true,
+			showAfterTicketId: true,
+			showIfFieldId: true,
+			showIfOp: true,
+			showIfValues: true,
 		},
 		orderBy: [{ position: "asc" }, { createdAt: "asc" }],
 	});
@@ -229,6 +253,7 @@ async function read(
 			feePaidBy: t.feePaidBy,
 			capacity: t.capacity === null ? null : Number(t.capacity),
 			waitlistEnabled: t.waitlistEnabled,
+			needsApproval: t.needsApproval,
 			inviteOnly: t.inviteOnly,
 			closed: t.closedAt !== null,
 			booking: bookingOf(t.booking),
@@ -242,6 +267,14 @@ async function read(
 			availableFrom: iso(t.availableFrom),
 			availableUntil: iso(t.availableUntil),
 			hideUnavailable: t.hideUnavailable,
+			label: t.label,
+			labelTone: t.labelTone,
+			category: t.category,
+			regularPriceMinor: t.regularPriceMinor?.toString() ?? null,
+			showAfterTicketId: t.showAfterTicketId,
+			showIfFieldId: t.showIfFieldId,
+			showIfOp: t.showIfOp,
+			showIfValues: t.showIfValues,
 		})),
 		hosts: hosts.flatMap((h) =>
 			h.role === "host" || h.role === "admin"

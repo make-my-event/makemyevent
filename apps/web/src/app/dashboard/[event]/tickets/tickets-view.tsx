@@ -6,6 +6,7 @@ import {
 	formatRupees,
 	type PassDesign,
 	type PassValues,
+	type PresentationInput,
 	PER_BOOKING_DEFAULT,
 	passImageUrl,
 	renderPass,
@@ -46,6 +47,17 @@ import {
 } from "./actions";
 import type { InviteMail } from "@/lib/invite-mail";
 import { type InviteRow, InvitesPanel } from "./invites-panel";
+import {
+	type EditorField,
+	type FieldHelpers,
+	LabelFields,
+	RegularPriceRow,
+	type TicketQuestion,
+	WhoSeesIt,
+} from "./presentation-fields";
+import { SwitchRow } from "./switch-row";
+
+export type { TicketQuestion };
 import styles from "./tickets.module.css";
 
 export type TicketRow = {
@@ -64,6 +76,8 @@ export type TicketRow = {
 	/** Offers made at once (Automatic), or by the team from Guests. */
 	waitlistAuto: boolean;
 	offerHours: number;
+	/** Registering is an application, accepted or rejected in Guests. */
+	needsApproval: boolean;
 	closed: boolean;
 	multiDay: boolean;
 	transferable: boolean;
@@ -87,7 +101,22 @@ export type TicketRow = {
 	availability: "before" | "after" | null;
 	/** Its share links, access codes and email invitations still on. */
 	invites: InviteRow[];
+	/** How it is presented: "" for no label or category. */
+	label: string;
+	labelTone: number | null;
+	category: string;
+	/** In paise, as text; null for none. */
+	regularPriceMinor: string | null;
+	/** Listed once this ticket is sold out or closed. */
+	showAfterTicketId: string | null;
+	/** Listed for these answers to one question. */
+	showIf: PresentationInput["showIf"];
+	/** The event page showing only this ticket. */
+	link: string;
 };
+
+/** The editor's whole ticket: its settings, and how it is presented. */
+type EditorInput = TicketInput & { presentation: PresentationInput };
 
 /** What selling a paid ticket needs, known to the page. */
 export type Payments = {
@@ -141,7 +170,7 @@ function dayLabel(day: string): string {
 	}).format(new Date(Date.UTC(y ?? 2000, (m ?? 1) - 1, d ?? 1)));
 }
 
-function inputOf(t: TicketRow): TicketInput {
+function inputOf(t: TicketRow): EditorInput {
 	return {
 		name: t.name,
 		description: t.description,
@@ -168,10 +197,21 @@ function inputOf(t: TicketRow): TicketInput {
 		availableFrom: t.availableFrom,
 		availableUntil: t.availableUntil,
 		hideUnavailable: t.hideUnavailable,
+		needsApproval: t.needsApproval,
+		presentation: {
+			label: t.label,
+			labelTone: t.labelTone,
+			category: t.category,
+			regularOn: t.regularPriceMinor !== null,
+			regularPrice:
+				t.regularPriceMinor === null ? "" : priceText(t.regularPriceMinor),
+			showAfterTicketId: t.showAfterTicketId,
+			showIf: t.showIf,
+		},
 	};
 }
 
-const sameInput = (a: TicketInput, b: TicketInput) =>
+const sameInput = (a: EditorInput, b: EditorInput) =>
 	JSON.stringify(a) === JSON.stringify(b);
 
 const STATUS_LABEL = {
@@ -205,6 +245,7 @@ export function TicketsView({
 	payments,
 	pass,
 	tickets,
+	questions,
 	inviteMail,
 	coupons,
 }: {
@@ -219,6 +260,8 @@ export function TicketsView({
 	payments: Payments;
 	pass: PassDetails;
 	tickets: TicketRow[];
+	/** The questions a ticket can be shown by. */
+	questions: TicketQuestion[];
 	/** The weekly invite email limit; null when it couldn't be read. */
 	inviteMail: InviteMail | null;
 	/** The discount codes card, under the tickets. */
@@ -475,6 +518,9 @@ export function TicketsView({
 											{ticket.waitlist ? (
 												<span className={styles.tag}>Waiting list</span>
 											) : null}
+											{ticket.needsApproval ? (
+												<span className={styles.tag}>Needs approval</span>
+											) : null}
 											{bookingTag(ticket) ? (
 												<span className={styles.tag}>{bookingTag(ticket)}</span>
 											) : null}
@@ -503,6 +549,8 @@ export function TicketsView({
 							pass={pass}
 							payments={payments}
 							inviteMail={inviteMail}
+							others={tickets.filter((t) => t.id !== selected.id)}
+							questions={questions}
 							onDirty={(dirty) => {
 								dirtyRef.current = dirty;
 								if (!dirty) setNotice(null);
@@ -531,6 +579,8 @@ function TicketEditor({
 	pass,
 	payments,
 	inviteMail,
+	others,
+	questions,
 	onDirty,
 	onDeleted,
 }: {
@@ -543,6 +593,9 @@ function TicketEditor({
 	pass: PassDetails;
 	payments: Payments;
 	inviteMail: InviteMail | null;
+	/** The event's other tickets: what this one may wait for. */
+	others: TicketRow[];
+	questions: TicketQuestion[];
 	onDirty: (dirty: boolean) => void;
 	onDeleted: () => void;
 }) {
@@ -556,7 +609,7 @@ function TicketEditor({
 		sameInput,
 	);
 	const [error, setError] = useState<{
-		field: TicketField | null;
+		field: EditorField | null;
 		message: string;
 	} | null>(null);
 	const [message, setMessage] = useState<SaveMessage>({
@@ -574,8 +627,16 @@ function TicketEditor({
 	tell.current = onDirty;
 	useEffect(() => tell.current(dirty), [dirty]);
 
-	const set = (next: Partial<TicketInput>) => {
+	const set = (next: Partial<EditorInput>) => {
 		setDraft((current) => ({ ...current, ...next }));
+		setError(null);
+		setMessage({ tone: "plain", text: "" });
+	};
+	const setPresentation = (next: Partial<PresentationInput>) => {
+		setDraft((current) => ({
+			...current,
+			presentation: { ...current.presentation, ...next },
+		}));
 		setError(null);
 		setMessage({ tone: "plain", text: "" });
 	};
@@ -602,18 +663,24 @@ function TicketEditor({
 	}
 	useUnsavedChanges(dirty, save);
 
-	const invalid = (field: TicketField) =>
+	const invalid = (field: EditorField) =>
 		error?.field === field ? true : undefined;
-	const fieldError = (field: TicketField) =>
+	const fieldError = (field: EditorField) =>
 		error?.field === field ? (
 			<p className={styles.fieldError} id={`${id}${field}e`}>
 				{error.message}
 			</p>
 		) : null;
-	const describe = (field: TicketField, hint?: string) =>
+	const describe = (field: EditorField, hint?: string) =>
 		[error?.field === field ? `${id}${field}e` : "", hint ?? ""]
 			.filter(Boolean)
 			.join(" ") || undefined;
+	const helpers: FieldHelpers = { invalid, describe, fieldError };
+	const categories = [
+		...new Set(others.map((t) => t.category).filter((c) => c !== "")),
+	];
+	const questionInUse =
+		others.find((t) => t.showIf !== null)?.showIf?.fieldId ?? null;
 
 	const multiDayEvent = eventDays.length > 1;
 	const placeLimit = eventCapacity;
@@ -694,6 +761,13 @@ function TicketEditor({
 					</p>
 					{fieldError("description")}
 				</div>
+				<LabelFields
+					id={id}
+					presentation={draft.presentation}
+					set={setPresentation}
+					categories={categories}
+					helpers={helpers}
+				/>
 			</div>
 
 			<div className={styles.group}>
@@ -708,7 +782,17 @@ function TicketEditor({
 								: "Off: this ticket is free."
 						}
 						checked={draft.paid}
-						onChange={(paid) => set({ paid })}
+						onChange={(paid) =>
+							set({
+								paid,
+								// A free ticket has no price to cross out.
+								...(paid
+									? {}
+									: {
+											presentation: { ...draft.presentation, regularOn: false },
+										}),
+							})
+						}
 					>
 						{draft.paid ? (
 							<PaidFields
@@ -723,6 +807,17 @@ function TicketEditor({
 								onPrice={(price) => set({ price })}
 								onFeeOnGuest={(feeOnGuest) => set({ feeOnGuest })}
 							/>
+						) : null}
+						{draft.paid ? (
+							<div className={styles.subRules}>
+								<RegularPriceRow
+									id={id}
+									price={draft.price}
+									presentation={draft.presentation}
+									set={setPresentation}
+									helpers={helpers}
+								/>
+							</div>
 						) : null}
 					</SwitchRow>
 					<SwitchRow
@@ -762,15 +857,32 @@ function TicketEditor({
 						describe={describe}
 						fieldError={fieldError}
 					/>
+					<ApprovalRow
+						id={id}
+						draft={draft}
+						set={set}
+						invalid={invalid}
+						describe={describe}
+						fieldError={fieldError}
+					/>
 					<SwitchRow
 						label="Waitlist"
-						hint={draft.waitlistAfterOn ? "after a number" : "when full"}
+						hint={
+							draft.needsApproval
+								? "off with approval"
+								: draft.waitlistAfterOn
+									? "after a number"
+									: "when full"
+						}
 						description={
-							draft.waitlist
-								? "New guests join a waiting list instead of being turned away. While anyone is waiting, a freed place goes to them first."
-								: "Off: when it's full, guests are turned away."
+							draft.needsApproval
+								? "Off while Needs approval is on: applications wait for you instead."
+								: draft.waitlist
+									? "New guests join a waiting list instead of being turned away. While anyone is waiting, a freed place goes to them first."
+									: "Off: when it's full, guests are turned away."
 						}
 						checked={draft.waitlist}
+						disabled={draft.needsApproval}
 						onChange={(waitlist) => set({ waitlist })}
 					>
 						{draft.waitlist ? (
@@ -920,6 +1032,20 @@ function TicketEditor({
 				</fieldset>
 			</div>
 
+			<div className={styles.group}>
+				<WhoSeesIt
+					id={id}
+					ticket={{ inviteOnly: ticket.inviteOnly, link: ticket.link }}
+					presentation={draft.presentation}
+					set={setPresentation}
+					others={others.map((t) => ({ id: t.id, name: t.name }))}
+					questions={questions}
+					questionInUse={questionInUse}
+					formHref={payments.formHref}
+					helpers={helpers}
+				/>
+			</div>
+
 			<footer className={styles.editorFoot}>
 				<button
 					type="button"
@@ -998,61 +1124,6 @@ function TicketEditor({
 	);
 }
 
-/**
- * One rule: its name, a short hint in brackets, a switch, and what it opens
- * when on. The full sentence is for screen readers; the hint is the glance.
- */
-function SwitchRow({
-	label,
-	hint,
-	description,
-	checked,
-	onChange,
-	disabled = false,
-	soon = false,
-	children,
-}: {
-	label: string;
-	hint?: string | undefined;
-	description: string;
-	checked: boolean;
-	onChange: (value: boolean) => void;
-	disabled?: boolean;
-	/** Not built yet: shown with a Soon tag, its switch off and inert. */
-	soon?: boolean;
-	children?: React.ReactNode;
-}) {
-	const labelId = useId();
-	const descriptionId = useId();
-	return (
-		<div className={styles.row}>
-			<div className={styles.rowHead}>
-				<p className={styles.rowLabel} id={labelId}>
-					{label}
-					{hint ? <span className={styles.rowHint}> ({hint})</span> : null}
-					{soon ? <span className={styles.soonTag}>Soon</span> : null}
-				</p>
-				<span className={styles.srOnly} id={descriptionId}>
-					{description}
-				</span>
-				<button
-					type="button"
-					role="switch"
-					aria-checked={checked}
-					aria-labelledby={labelId}
-					aria-describedby={descriptionId}
-					className={styles.switch}
-					disabled={disabled || soon}
-					onClick={() => onChange(!checked)}
-				>
-					<span className={styles.switchThumb} />
-				</button>
-			</div>
-			{children}
-		</div>
-	);
-}
-
 /** The list's word for how a ticket is booked, or null for one at a time. */
 function bookingTag(t: TicketRow): string | null {
 	if (t.booking === "group")
@@ -1083,6 +1154,74 @@ const BOOKING_CHOICES: readonly { value: Booking; label: string }[] = [
  *   Team:  a named team, each member with their own pass (a hackathon)
  *          Smallest team [2]   Largest team [4]
  */
+/**
+ * Needs approval: registering is an application, accepted or rejected in
+ * Guests (Luma's "Require approval"). Paid, the accepted guest is sent a link
+ * to pay within the hours set here, as a place offered from a waiting list.
+ * Turning it on makes the booking One and the waitlist off, which it needs.
+ */
+function ApprovalRow({
+	id,
+	draft,
+	set,
+	invalid,
+	describe,
+	fieldError,
+}: {
+	id: string;
+	draft: TicketInput;
+	set: (next: Partial<TicketInput>) => void;
+	invalid: (field: TicketField) => true | undefined;
+	describe: (field: TicketField, hint?: string) => string | undefined;
+	fieldError: (field: TicketField) => React.ReactNode;
+}) {
+	return (
+		<SwitchRow
+			label="Needs approval"
+			hint="you accept each"
+			description={
+				draft.needsApproval
+					? "Guests apply, and you accept or reject each one in Guests. No pass is sent, and nothing is paid, until you accept."
+					: "Off: guests get their pass as soon as they register."
+			}
+			checked={draft.needsApproval}
+			onChange={(needsApproval) =>
+				set({
+					needsApproval,
+					...(needsApproval ? { booking: "one", waitlist: false } : {}),
+				})
+			}
+		>
+			{draft.needsApproval ? (
+				<div className={styles.subRows}>
+					<p className={styles.rowDescription}>
+						Guests apply on the event page and are told you'll review it.
+						Applications don't take places: you can accept until the ticket is
+						full.{" "}
+						{draft.paid
+							? "Accepted guests are emailed a link to pay. Their place is held while they pay; not paid in time, it's freed."
+							: "Accepted guests are emailed their pass."}{" "}
+						When you reject, you can give a reason and let them change their
+						answers and apply again.
+					</p>
+					{draft.paid ? (
+						<NumberField
+							id={`${id}payHours`}
+							label="Time to pay (hours)"
+							value={draft.offerHours}
+							invalid={invalid("offerHours")}
+							describedBy={describe("offerHours")}
+							onChange={(offerHours) => set({ offerHours })}
+						/>
+					) : null}
+					{fieldError("offerHours")}
+				</div>
+			) : null}
+			{fieldError("needsApproval")}
+		</SwitchRow>
+	);
+}
+
 function BookingRow({
 	id,
 	draft,
@@ -1100,8 +1239,9 @@ function BookingRow({
 }) {
 	const labelId = useId();
 	const descriptionId = useId();
-	const description =
-		draft.booking === "group"
+	const description = draft.needsApproval
+		? "One place a booking while Needs approval is on: each application is one person's."
+		: draft.booking === "group"
 			? "One buyer books several places; every pass goes to them."
 			: draft.booking === "team"
 				? "Each member gets their own pass by email. No waiting list."
@@ -1135,6 +1275,7 @@ function BookingRow({
 								name={`${id}booking`}
 								className={styles.srOnly}
 								checked={draft.booking === choice.value}
+								disabled={draft.needsApproval && choice.value !== "one"}
 								onChange={() => choose(choice.value)}
 							/>
 							{choice.label}

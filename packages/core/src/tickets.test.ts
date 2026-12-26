@@ -28,6 +28,7 @@ const form = (over: Partial<TicketInput> = {}): TicketInput => ({
 	availableFrom: "",
 	availableUntil: "",
 	hideUnavailable: false,
+	needsApproval: false,
 	...over,
 });
 const days = ["2026-12-10", "2026-12-11", "2026-12-12"];
@@ -312,4 +313,32 @@ test("the waiting list: Waitlist on, and how long an offer holds", () => {
 	assert.ok(off.ok);
 	assert.equal(off.values.waitlistAfter, null);
 	assert.equal(off.values.waitlistAuto, false);
+});
+
+test("needs approval: one place a booking, no waiting list, hours to pay", () => {
+	assert.equal(field(form({ needsApproval: true })), "ok");
+	assert.equal(
+		field(form({ needsApproval: true, booking: "group" })),
+		"needsApproval",
+	);
+	assert.equal(
+		field(form({ needsApproval: true, waitlist: true })),
+		"needsApproval",
+	);
+	// Paid: the accepted guest's hours to pay are kept, and checked.
+	const paid = checkTicket(
+		form({ needsApproval: true, paid: true, price: "500", offerHours: "48" }),
+		context,
+	);
+	assert.ok(paid.ok);
+	assert.equal(paid.values.needsApproval, true);
+	assert.equal(paid.values.offerHours, 48);
+	assert.equal(
+		field(
+			form({ needsApproval: true, paid: true, price: "500", offerHours: "0" }),
+		),
+		"offerHours",
+	);
+	// Free: no hours to pay, so they aren't asked.
+	assert.equal(field(form({ needsApproval: true, offerHours: "x" })), "ok");
 });

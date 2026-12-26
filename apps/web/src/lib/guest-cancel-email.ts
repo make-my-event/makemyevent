@@ -22,6 +22,9 @@ export type GuestCancelEmail = {
 	guestEmail: string;
 	/** Left the waiting list, rather than gave up a place. */
 	wasWaiting: boolean;
+	/** An application (Needs approval): withdrawn while waiting for the
+	 * host, or a place turned down after being accepted, before paying. */
+	application?: "pending" | "accepted" | null;
 	/** The team's own words, for byTeam; null for none. */
 	message: string | null;
 };
@@ -92,7 +95,29 @@ export function byTeamHtml(p: GuestCancelEmail): string {
 
 // --- By the guest ----------------------------------------------------------
 
+/** What the guest did, in one sentence; `at` names the event, if wanted. */
+function selfLine(p: GuestCancelEmail, at: string | null): string {
+	const where = at ? ` for ${at}` : "";
+	if (p.application === "pending")
+		return `You withdrew your application for the ${p.ticketName} ticket${at ? ` at ${at}` : ""}.`;
+	if (p.application === "accepted")
+		return `You turned down the ${p.ticketName} place you were accepted for${where}.`;
+	return p.wasWaiting
+		? `You left the waiting list for the ${p.ticketName} ticket${at ? ` at ${at}` : ""}.`
+		: `You cancelled your ${p.ticketName} place${at ? ` at ${at}` : ""}. Your pass no longer works.`;
+}
+
+function againLine(p: GuestCancelEmail): string {
+	return p.application
+		? "Changed your mind? Apply again on the event page while applications are open."
+		: "Changed your mind? Register again on the event page while places are open.";
+}
+
 export function bySelfSubject(p: GuestCancelEmail): string {
+	if (p.application === "pending")
+		return `You withdrew your application for ${p.eventTitle}`;
+	if (p.application === "accepted")
+		return `You turned down your place at ${p.eventTitle}`;
 	return p.wasWaiting
 		? `You left the waiting list for ${p.eventTitle}`
 		: `You cancelled your place at ${p.eventTitle}`;
@@ -102,56 +127,73 @@ export function bySelfText(p: GuestCancelEmail): string {
 	return [
 		`Hi ${p.guestName},`,
 		"",
-		p.wasWaiting
-			? `You left the waiting list for the ${p.ticketName} ticket at ${p.eventTitle}${p.when ? ` (${p.when})` : ""}.`
-			: `You cancelled your ${p.ticketName} place at ${p.eventTitle}${p.when ? ` (${p.when})` : ""}. Your pass no longer works.`,
+		selfLine(p, `${p.eventTitle}${p.when ? ` (${p.when})` : ""}`),
 		"",
-		"Changed your mind? Register again on the event page while places are open.",
+		againLine(p),
 	].join("\n");
 }
 
 export function bySelfHtml(p: GuestCancelEmail): string {
 	const e = escapeHtml;
 	return frame(
-		p.wasWaiting ? "You left the waiting list" : "Place cancelled",
+		p.application === "pending"
+			? "Application withdrawn"
+			: p.application === "accepted"
+				? "Place turned down"
+				: p.wasWaiting
+					? "You left the waiting list"
+					: "Place cancelled",
 		e(p.eventTitle),
-		para(
-			p.wasWaiting
-				? `${p.when ? `${e(p.when)}. ` : ""}You left the waiting list for the ${e(p.ticketName)} ticket.`
-				: `${p.when ? `${e(p.when)}. ` : ""}You cancelled your ${e(p.ticketName)} place. Your pass no longer works.`,
-		),
-		"Changed your mind? Register again on the event page while places are open.",
+		para(`${p.when ? `${e(p.when)}. ` : ""}${e(selfLine(p, null))}`),
+		e(againLine(p)),
 	);
 }
 
 // --- To the host -----------------------------------------------------------
 
 export function hostNoteSubject(p: GuestCancelEmail): string {
+	if (p.application === "pending")
+		return `${p.guestName} withdrew their application for ${p.eventTitle}`;
+	if (p.application === "accepted")
+		return `${p.guestName} turned down their place at ${p.eventTitle}`;
 	return p.wasWaiting
 		? `${p.guestName} left the waiting list for ${p.eventTitle}`
 		: `${p.guestName} cancelled their place at ${p.eventTitle}`;
 }
 
+function hostLine(p: GuestCancelEmail): string {
+	const who = `${p.guestName} (${p.guestEmail})`;
+	if (p.application === "pending")
+		return `${who} withdrew their application for the ${p.ticketName} ticket.`;
+	if (p.application === "accepted")
+		return `${who} turned down the ${p.ticketName} place you accepted them for, before paying. It's free again.`;
+	return p.wasWaiting
+		? `${who} left the waiting list for the ${p.ticketName} ticket.`
+		: `${who} cancelled their ${p.ticketName} place. It's free again, and goes to the waiting list first if the ticket has one.`;
+}
+
+function hostFoot(p: GuestCancelEmail): string {
+	return p.application
+		? "Nothing for you to do. They can apply again from the event page."
+		: "You can restore it from Guests.";
+}
+
 export function hostNoteText(p: GuestCancelEmail): string {
-	return [
-		p.wasWaiting
-			? `${p.guestName} (${p.guestEmail}) left the waiting list for the ${p.ticketName} ticket.`
-			: `${p.guestName} (${p.guestEmail}) cancelled their ${p.ticketName} place. It's free again, and goes to the waiting list first if the ticket has one.`,
-		"",
-		"You can restore it from Guests.",
-	].join("\n");
+	return [hostLine(p), "", hostFoot(p)].join("\n");
 }
 
 export function hostNoteHtml(p: GuestCancelEmail): string {
 	const e = escapeHtml;
 	return frame(
-		p.wasWaiting ? "Left the waiting list" : "A guest cancelled",
+		p.application === "pending"
+			? "Application withdrawn"
+			: p.application === "accepted"
+				? "Place turned down"
+				: p.wasWaiting
+					? "Left the waiting list"
+					: "A guest cancelled",
 		e(p.eventTitle),
-		para(
-			p.wasWaiting
-				? `${e(p.guestName)} (${e(p.guestEmail)}) left the waiting list for the ${e(p.ticketName)} ticket.`
-				: `${e(p.guestName)} (${e(p.guestEmail)}) cancelled their ${e(p.ticketName)} place. It's free again, and goes to the waiting list first if the ticket has one.`,
-		),
-		"You can restore it from Guests.",
+		para(e(hostLine(p))),
+		e(hostFoot(p)),
 	);
 }

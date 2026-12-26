@@ -325,6 +325,16 @@
 	composes: input from "../../../../components/ui/ui.module.css";
 }
 
+/* Reject's reason: the same field as the time's, a few lines tall. */
+.reasonField {
+	composes: timeField;
+}
+
+.reasonInput {
+	composes: input from "../../../../components/ui/ui.module.css";
+	resize: vertical;
+}
+
 .confirmBody[data-error] {
 	color: var(--alert);
 }

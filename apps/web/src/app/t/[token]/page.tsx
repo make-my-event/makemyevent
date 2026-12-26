@@ -1,4 +1,5 @@
 import {
+	type Answer,
 	answerText,
 	type FeePaidBy,
 	type FormField,
@@ -17,6 +18,8 @@ import { PAGE_PASS_FONTS } from "@/lib/pass-fonts";
 import { masterKey, readView, signPass } from "@/lib/pass-token";
 import { qrModules, qrSvg } from "@/lib/qr";
 import { limited } from "@/lib/rate-limit";
+import { applicationView } from "@/lib/application-view";
+import { ApplyAgain } from "./apply-again";
 import { CopyCode } from "./copy-code";
 import { CancelSelf } from "./cancel-self";
 import { OfferClaim } from "./offer-claim";
@@ -36,8 +39,16 @@ type Props = { params: Promise<{ token: string }> };
 type View = {
 	attendeeName: string;
 	ticketCode: string;
-	status: "confirmed" | "waitlisted" | "cancelled" | string;
+	status:
+		| "confirmed"
+		| "waitlisted"
+		| "cancelled"
+		| "pending"
+		| "rejected"
+		| string;
 	ticketName: string;
+	/** Group Guests: their group while groups are on (20270103090000). */
+	group?: string | null;
 	design: {
 		base: string;
 		accent: string | null;
@@ -135,6 +146,17 @@ export default async function TicketPage({ params }: Props) {
 			: null;
 	const offerLive = offer !== null && !offer.lapsed;
 
+	// An application (Needs approval): waiting, rejected, or accepted and
+	// to be paid for, which is an offer like the waiting list's.
+	const application =
+		view.status === "pending" ||
+		view.status === "rejected" ||
+		view.status === "waitlisted"
+			? await applicationView(claims.registrationId, claims.eventId)
+			: null;
+	const accepted =
+		view.status === "waitlisted" && Boolean(application?.approved);
+
 	const reissued = view.event.keyVersion !== claims.version;
 
 	// Whether they can cancel it here (app.can_cancel_self): free or
@@ -160,7 +182,7 @@ export default async function TicketPage({ params }: Props) {
 		given_to: string | null;
 	};
 	const transfer =
-		!reissued && view.status !== "waitlisted"
+		!reissued && (view.status === "confirmed" || view.status === "cancelled")
 			? ((
 					await asVisitor(
 						(tx) =>
@@ -184,15 +206,23 @@ export default async function TicketPage({ params }: Props) {
 			? transfer?.given_to
 				? `You transferred this ticket to ${transfer.given_to}. Their pass is the one that works now.`
 				: "This ticket was cancelled."
-			: view.status !== "confirmed"
-				? offerLive
-					? `A place is yours if you want it. It's held for you until ${offerUntil(offer.offer_expires_at, view.event.timeZone)}; after that it goes to the next person waiting.`
-					: offer
-						? "The place offered to you wasn't claimed in time, so it went to the next person. You're still on the waiting list."
-						: "You're on the waiting list. You'll get an email if a place is offered to you."
-				: ended
-					? "This event has ended."
-					: null;
+			: view.status === "pending"
+				? "Your application is with the host. We'll email you when they decide."
+				: view.status === "rejected"
+					? `The host didn't accept your application.${application?.reason ? ` Their reason: “${application.reason}”` : ""}${application?.resubmit && application.eventOpen ? " You can change your answers and apply again." : ""}`
+					: accepted
+						? offerLive
+							? `You're accepted. Your place is held until ${offerUntil(offer.offer_expires_at, view.event.timeZone)} while you pay for it.`
+							: "You were accepted, but the time to pay ran out. Contact the host if you still want a place."
+						: view.status !== "confirmed"
+							? offerLive
+								? `A place is yours if you want it. It's held for you until ${offerUntil(offer.offer_expires_at, view.event.timeZone)}; after that it goes to the next person waiting.`
+								: offer
+									? "The place offered to you wasn't claimed in time, so it went to the next person. You're still on the waiting list."
+									: "You're on the waiting list. You'll get an email if a place is offered to you."
+							: ended
+								? "This event has ended."
+								: null;
 	const live = why === null;
 
 	// The answers the design prints, as words.
@@ -232,15 +262,46 @@ export default async function TicketPage({ params }: Props) {
 				? transfer?.given_to
 					? "Transferred"
 					: "Cancelled"
-				: view.status !== "confirmed"
-					? "Waiting\nlist"
-					: "Event\nended",
+				: view.status === "pending"
+					? "Awaiting\napproval"
+					: view.status === "rejected"
+						? "Not\naccepted"
+						: accepted
+							? "Accepted"
+							: view.status !== "confirmed"
+								? "Waiting\nlist"
+								: "Event\nended",
 		fonts: PAGE_PASS_FONTS,
 		uid: "ticket",
 		title: `${view.attendeeName}'s ${view.ticketName} ticket for ${view.event.title}`,
 	});
 	const where = whereText(event);
 	const date = eventPassValues(event);
+
+	// Applying again: the event's form, with what they sent in it.
+	function againForm(app: NonNullable<typeof application>) {
+		const read = readForm(app.questions ?? []);
+		if (!read.ok || read.fields.some((f) => f.kind === "file")) return null;
+		const initialAnswers: Record<string, Answer> = {};
+		const initialOther: Record<string, string> = {};
+		for (const [id, a] of Object.entries(app.answers ?? {})) {
+			initialAnswers[id] = a.value as Answer;
+			if (a.otherText) initialOther[id] = a.otherText;
+		}
+		for (const f of read.fields) {
+			if (f.core === "name") initialAnswers[f.id] = app.name;
+			if (f.core === "email") initialAnswers[f.id] = app.email;
+		}
+		return (
+			<ApplyAgain
+				token={decodeURIComponent(token)}
+				fields={read.fields}
+				ticketId={app.ticketId}
+				email={app.email}
+				initial={{ answers: initialAnswers, other: initialOther }}
+			/>
+		);
+	}
 
 	return (
 		<Shell>
@@ -263,6 +324,14 @@ export default async function TicketPage({ params }: Props) {
 							{why}
 						</p>
 					) : null}
+
+					{view.status === "rejected" &&
+					application?.resubmit &&
+					application.eventOpen &&
+					!reissued &&
+					!ended
+						? againForm(application)
+						: null}
 
 					{offerLive && !reissued ? (
 						<OfferClaim
@@ -306,6 +375,12 @@ export default async function TicketPage({ params }: Props) {
 							<dt>Ticket</dt>
 							<dd>{view.ticketName}</dd>
 						</div>
+						{view.group ? (
+							<div>
+								<dt>Group</dt>
+								<dd>{view.group}</dd>
+							</div>
+						) : null}
 						<div>
 							<dt>When</dt>
 							<dd>
@@ -327,7 +402,9 @@ export default async function TicketPage({ params }: Props) {
 					</dl>
 
 					<p className={styles.hint}>
-						This page is your ticket. Don't share its link.
+						{view.status === "pending" || view.status === "rejected" || accepted
+							? "This page shows where your application stands. Don't share its link."
+							: "This page is your ticket. Don't share its link."}
 					</p>
 
 					{transferable ? (
@@ -341,6 +418,8 @@ export default async function TicketPage({ params }: Props) {
 						<CancelSelf
 							token={decodeURIComponent(token)}
 							waiting={view.status === "waitlisted"}
+							applying={view.status === "pending" || view.status === "rejected"}
+							accepted={accepted}
 						/>
 					) : null}
 				</aside>

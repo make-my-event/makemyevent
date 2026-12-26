@@ -1,4 +1,4 @@
-import { readForm, utcToZoned } from "@makemyevent/core";
+import { canShowAtDoor, readForm, utcToZoned } from "@makemyevent/core";
 import type { Metadata } from "next";
 import { asUser } from "@/lib/db";
 import { emailConfigured } from "@/lib/email";
@@ -49,12 +49,13 @@ export default async function ScanPage({ params }: Props) {
 						required: true,
 						settings: true,
 						showIf: true,
+						doorCheck: true,
 					},
 				})
 			: [];
 		const doorState = await tx.event.findUniqueOrThrow({
 			where: { id: event.id },
-			select: { doorsEnabled: true, checkoutEnabled: true },
+			select: { doorsEnabled: true, checkoutEnabled: true, doorConfirm: true },
 		});
 		const doors = await tx.eventDoor.findMany({
 			where: { eventId: event.id, retiredAt: null },
@@ -82,6 +83,7 @@ export default async function ScanPage({ params }: Props) {
 			fields,
 			doorsEnabled: doorState.doorsEnabled,
 			checkout: doorState.checkoutEnabled,
+			doorConfirm: doorState.doorConfirm,
 			doors,
 			members,
 		};
@@ -105,6 +107,16 @@ export default async function ScanPage({ params }: Props) {
 		? read.fields.filter((f) => f.core !== null || f.required)
 		: [];
 
+	// Door checks: the questions that may show at the door, in form order,
+	// and those picked, in the order staff see them.
+	const doorQuestions = data.fields
+		.filter(canShowAtDoor)
+		.map((f) => ({ id: f.id, label: f.label }));
+	const doorPicked = data.fields
+		.filter((f) => f.doorCheck !== null)
+		.sort((a, b) => (a.doorCheck ?? 0) - (b.doorCheck ?? 0))
+		.map((f) => f.id);
+
 	return (
 		<main>
 			<h2 className={shell.srOnly}>Scan QR</h2>
@@ -126,6 +138,16 @@ export default async function ScanPage({ params }: Props) {
 									name: m.displayName,
 									doorId: m.door?.doorId ?? null,
 								})),
+							}
+						: null
+				}
+				doorChecks={
+					canManage
+						? {
+								questions: doorQuestions,
+								picked: doorPicked,
+								confirm: data.doorConfirm,
+								formHref: `/dashboard/${slug}/form-builder`,
 							}
 						: null
 				}

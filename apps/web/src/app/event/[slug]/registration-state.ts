@@ -111,3 +111,22 @@ export function ticketState(
 		most: Math.max(1, Math.min(ticket.maxPerPerson ?? 1, ...left)),
 	};
 }
+
+/**
+ * A ticket that releases the next (Tickets → Who sees it): sold out, its
+ * sales closed, or past its own dates. Its own count only; an event that is
+ * full is full for every ticket anyway. app.register_self checks the same.
+ */
+export function releases(
+	ticket: Pick<TicketFacts, "capacity" | "closed" | "availableUntil">,
+	taken: number,
+	now: Date = new Date(),
+): boolean {
+	if (ticket.closed) return true;
+	if (
+		ticket.availableUntil &&
+		now.getTime() >= Date.parse(ticket.availableUntil)
+	)
+		return true;
+	return ticket.capacity !== null && taken >= ticket.capacity;
+}
