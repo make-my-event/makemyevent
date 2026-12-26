@@ -74,7 +74,7 @@ const REFUSALS: [RegExp, string][] = [
 
 /**
  * Makes a private draft copy of an event its owner chose: details, links,
- * tickets, pass designs, form, doors and team, in one step of the database
+ * tickets, pass designs, form, doors, door checks, groups and team, in one step of the database
  * (app.duplicate_event). Never its guests, dates or orders.
  *
  * Then its images are copied to the copy's own folder, so changing either

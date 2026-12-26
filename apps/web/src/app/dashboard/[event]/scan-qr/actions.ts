@@ -1,7 +1,12 @@
 "use server";
 
 import {
+	type Answer,
+	answerText,
+	doorAnswer,
+	type FieldSettings,
 	groupName,
+	isFieldKind,
 	readTicketCode,
 	recordId,
 	type ScanOutcome,
@@ -26,8 +31,10 @@ import { type DoorCount, doorCountFor, forgetDoorCount } from "./door-count";
  * in". With doors on, each check-in records the door: the scanner's, or
  * an assigned volunteer's own (the database fills and holds it).
  *
- * Door staff see a guest's name, ticket and ticket code: never their email
- * or phone, since the screen is seen by the queue.
+ * Door staff see a guest's name, ticket and ticket code, and the answers
+ * the organizers picked as door checks: never their email or phone, since
+ * the screen is seen by the queue. With "Ask before letting in" on, a first
+ * check-in waits ("check_first") until staff let the guest in.
  */
 
 export type ScanResult =
@@ -42,6 +49,8 @@ export type ScanResult =
 				code: string;
 				/** Group Guests on: the group they're in, to tell them. */
 				group: string | null;
+				/** Door checks: the picked answers, in order. */
+				checks?: { label: string; answer: string }[];
 			};
 			/** For admitted: when, by the database's clock. */
 			at?: string;
@@ -86,7 +95,7 @@ type Found = {
 	ticketCode: string;
 	ticketType: { name: string };
 	group: { position: number; name: string | null } | null;
-	event: { groupsEnabled: boolean };
+	event: { groupsEnabled: boolean; doorConfirm: boolean };
 };
 
 const FOUND = {
@@ -96,7 +105,7 @@ const FOUND = {
 	ticketCode: true,
 	ticketType: { select: { name: true } },
 	group: { select: { position: true, name: true } },
-	event: { select: { groupsEnabled: true } },
+	event: { select: { groupsEnabled: true, doorConfirm: true } },
 } as const;
 
 const who = (guest: Found) => ({
@@ -143,6 +152,40 @@ async function earlierCheckIn(
 		: null;
 }
 
+/**
+ * The answers the organizers picked to show at the door, in their order:
+ * two small reads by index, none of them email or phone (the database
+ * refuses those kinds as door checks).
+ */
+async function checksOf(
+	tx: Tx,
+	eventId: string,
+	registrationId: string,
+): Promise<{ label: string; answer: string }[]> {
+	const fields = await tx.formField.findMany({
+		where: { eventId, doorCheck: { not: null } },
+		orderBy: { doorCheck: "asc" },
+		select: { id: true, kind: true, label: true, settings: true },
+	});
+	if (fields.length === 0) return [];
+	const answers = await tx.registrationAnswer.findMany({
+		where: { registrationId, fieldId: { in: fields.map((f) => f.id) } },
+		select: { fieldId: true, value: true, otherText: true },
+	});
+	return fields.map((f) => {
+		const a = answers.find((x) => x.fieldId === f.id);
+		const text =
+			a && isFieldKind(f.kind)
+				? answerText(
+						{ kind: f.kind, settings: f.settings as FieldSettings },
+						a.value as Answer,
+						a.otherText,
+					)
+				: "";
+		return { label: f.label, answer: doorAnswer(text) };
+	});
+}
+
 /** In: let in (or back in). Out: scanned out as they leave. */
 export type Direction = "in" | "out";
 
@@ -165,6 +208,8 @@ async function admit(
 	method: "scan" | "manual",
 	find: (tx: Tx) => Promise<Found | null>,
 	direction: Direction = "in",
+	/** Staff tapped Let in after a held scan: don't hold again. */
+	letIn = false,
 ): Promise<ScanResult> {
 	let result: ScanResult;
 	try {
@@ -217,7 +262,11 @@ async function admit(
 						return {
 							ok: true,
 							outcome: "back_in",
-							guest: { ...who(guest), group: await groupNow(tx, guest) },
+							guest: {
+								...who(guest),
+								group: await groupNow(tx, guest),
+								checks: await checksOf(tx, eventId, guest.id),
+							},
 							at: new Date().toISOString(),
 						};
 				}
@@ -225,10 +274,23 @@ async function admit(
 				return {
 					ok: true,
 					outcome: "already_in",
-					guest: who(guest),
+					guest: {
+						...who(guest),
+						checks: await checksOf(tx, eventId, guest.id),
+					},
 					...(earlier ? { earlier } : {}),
 				};
 			}
+			// Ask before letting in: nothing is written until staff say so.
+			if (guest.event.doorConfirm && !letIn)
+				return {
+					ok: true,
+					outcome: "check_first",
+					guest: {
+						...who(guest),
+						checks: await checksOf(tx, eventId, guest.id),
+					},
+				};
 			const made = await tx.checkIn.create({
 				data: {
 					registrationId: guest.id,
@@ -242,7 +304,11 @@ async function admit(
 			return {
 				ok: true,
 				outcome: "admitted",
-				guest: { ...who(guest), group: await groupNow(tx, guest) },
+				guest: {
+					...who(guest),
+					group: await groupNow(tx, guest),
+					checks: await checksOf(tx, eventId, guest.id),
+				},
 				at: made.checkedInAt.toISOString(),
 				door: made.door?.name ?? null,
 			};
@@ -398,12 +464,16 @@ export async function scanCode(
 	);
 }
 
-/** A guest picked from the list or the name lookup, or just added. */
+/**
+ * A guest picked from the list or the name lookup, or just added; or let in
+ * after a held scan (letIn, with how they were found: scanned or typed).
+ */
 export async function checkInGuest(
 	eventId: string,
 	registrationId: string,
 	doorId?: string | null,
 	direction?: Direction,
+	confirmed?: { letIn: boolean; method: "scan" | "manual" },
 ): Promise<ScanResult> {
 	const start = await ready(eventId);
 	if (!start.ok) return start;
@@ -413,13 +483,14 @@ export async function checkInGuest(
 		start.user,
 		eventId,
 		doorOf(doorId),
-		"manual",
+		confirmed?.method === "scan" ? "scan" : "manual",
 		(tx) =>
 			tx.registration.findFirst({
 				where: { id: registrationId, eventId },
 				select: FOUND,
 			}),
 		directionOf(direction),
+		confirmed?.letIn === true,
 	);
 }
 

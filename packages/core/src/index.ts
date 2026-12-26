@@ -30,3 +30,4 @@ export * from "./person-name";
 export * from "./coupons";
 export * from "./ticket-presentation";
 export * from "./groups";
+export * from "./door-checks";

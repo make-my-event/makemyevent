@@ -384,6 +384,9 @@ model Event {
   // are placed: check_in or register. Written only by app.set_up_groups.
   groupsEnabled    Boolean       @default(false) @map("groups_enabled")
   groupMode        String        @default("check_in") @map("group_mode")
+  // "Ask before letting in": every valid scan waits for staff. Set only by
+  // app.set_door_checks.
+  doorConfirm      Boolean       @default(false) @map("door_confirm")
 
   // Post Event → Photos and recap: https links, shown once the event ends.
   recapVideoUrl  String?            @map("recap_video_url")
@@ -456,6 +459,9 @@ model FormField {
   showIf      Json?     @map("show_if")
   // Deleted after guests answered it: off the form, answers kept.
   archivedAt  DateTime? @map("archived_at") @db.Timestamptz
+  // 1 to 3: its place among the answers door staff see on a scan. Set only
+  // by app.set_door_checks.
+  doorCheck   Int?      @map("door_check") @db.SmallInt
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime  @default(now()) @map("updated_at") @db.Timestamptz
 
@@ -466,6 +472,7 @@ model FormField {
 
   @@unique([eventId, position])
   @@unique([eventId, core])
+  @@unique([eventId, doorCheck])
   @@map("form_fields")
 }
 

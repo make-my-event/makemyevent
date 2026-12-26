@@ -122,6 +122,7 @@
 .direction:has(:focus-visible),
 .gate:focus-visible,
 .bannerButton:focus-visible,
+.bannerLetIn:focus-visible,
 .bannerClose:focus-visible,
 .camTool:focus-visible,
 .camStop:focus-visible,
@@ -1043,4 +1044,97 @@ span.gate {
 	.toggleInput::after {
 		transition: none;
 	}
+}
+
+/* ---- Door checks ---------------------------------------------------------------- */
+
+.checkPlaces {
+	display: grid;
+	gap: var(--space-s);
+}
+
+.checkPlace {
+	display: grid;
+	gap: var(--space-2xs);
+}
+
+.checkPlaceName {
+	color: var(--ink);
+	font-size: var(--text-small);
+	font-weight: 600;
+}
+
+.checkSelect {
+	composes: select from "../../../../components/ui/ui.module.css";
+	width: 100%;
+}
+
+.textLink {
+	color: var(--stamp);
+	font-weight: 600;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.textLink:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+	border-radius: var(--radius-compact);
+}
+
+/* Ask before letting in: a valid pass, waiting for staff. */
+.banner[data-kind="hold"] {
+	--banner: var(--ink);
+	flex-wrap: wrap;
+	background: var(--surface);
+	border-width: 2px;
+}
+
+.bannerHold {
+	display: flex;
+	flex: 1 1 100%;
+	gap: var(--space-xs);
+}
+
+.bannerLetIn {
+	composes: primary from "../../../../components/ui/ui.module.css";
+	flex: 1;
+}
+
+.bannerHold .bannerButton {
+	min-height: var(--control);
+}
+
+/* Door checks: the answers staff check, one per line, large enough to read
+   at arm's length. */
+.bannerChecks {
+	display: grid;
+	gap: var(--space-2xs);
+	margin: var(--space-xs) 0 0;
+}
+
+.bannerCheck {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0 var(--space-xs);
+}
+
+.bannerCheck dt {
+	color: var(--muted);
+	font-size: var(--text-small);
+}
+
+.bannerCheck dd {
+	margin: 0;
+	color: var(--ink);
+	font-size: var(--text-body);
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+
+.bannerCheck dd[data-empty] {
+	color: var(--muted);
+	font-weight: 400;
+	font-style: italic;
 }

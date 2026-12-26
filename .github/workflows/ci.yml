@@ -249,6 +249,9 @@ jobs:
       - name: Guests are grouped evenly, and only by the database
         run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/group-guests.sql
 
+      - name: Door checks are picked only by the team, never email or phone
+        run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/door-checks.sql
+
       - name: Type check
         run: pnpm typecheck
 
