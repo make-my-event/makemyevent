@@ -333,3 +333,10 @@
 	line-height: 1.4;
 	overflow-wrap: anywhere;
 }
+
+/* Applying again: the event's form, in the side column. */
+.againForm {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-m);
+}

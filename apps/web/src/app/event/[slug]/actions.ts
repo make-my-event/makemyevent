@@ -12,6 +12,8 @@ import type { Person, Tx } from "@makemyevent/db";
 import { after } from "next/server";
 import { z } from "zod";
 import { CashfreeError, cashfreeConfig, createOrder } from "@/lib/cashfree";
+import { sendApplicationEmail } from "@/lib/application-mail";
+import { applicationView } from "@/lib/application-view";
 import { asUser, asVisitor } from "@/lib/db";
 import { emailConfigured } from "@/lib/email";
 import { env } from "@/lib/env";
@@ -55,10 +57,21 @@ import { scheduleDue } from "@/lib/waitlist";
 export type RegisterState = {
 	/**
 	 * exists: the email already had a place; its pass was emailed again.
+	 * applied: an application for a ticket that needs the host's approval.
 	 * paying: a paid ticket's place is held; the page opens Cashfree's
 	 * checkout with `pay`.
 	 */
-	status: "idle" | "registered" | "waitlisted" | "exists" | "paying";
+	status:
+		| "idle"
+		| "registered"
+		| "waitlisted"
+		| "exists"
+		| "applied"
+		| "paying";
+	/** exists: no pass was emailed (still waiting, applying, or just sent). */
+	noPass?: boolean;
+	/** applied: a paid ticket, paid for once accepted. */
+	payLater?: boolean;
 	/** For paying: Cashfree's session, and its mode. Nothing else. */
 	pay?: { session: string; mode: "sandbox" | "production" };
 	/** Where the pass went. */
@@ -139,6 +152,14 @@ function refusal(text: string): string | null {
 		[/registration: ticket ended/, "This ticket is no longer available."],
 		[/registration: invite only/, "This ticket is by invitation only."],
 		[
+			/registration: ticket not released/,
+			"This ticket isn't on sale yet. It opens once an earlier ticket sells out or closes.",
+		],
+		[
+			/registration: ticket not for answer/,
+			"This ticket isn't open for your answers. Check your answers, or choose another ticket.",
+		],
+		[
 			/registration: invite invalid/,
 			"That invitation isn't valid any more. Ask the host for a new one.",
 		],
@@ -215,10 +236,42 @@ function refusal(text: string): string | null {
 	return null;
 }
 
+/**
+ * Someone applied again with an email whose application is still waiting
+ * or was rejected: that inbox gets the link to where it stands, at most
+ * once an hour for the same application.
+ */
+async function remindApplicant(
+	event: {
+		title: string;
+		startsAt: Date | null;
+		timeZone: string | null;
+		ticketKeyVersion: number;
+	},
+	eventId: string,
+	registrationId: string,
+): Promise<void> {
+	const view = await applicationView(registrationId, eventId).catch(() => null);
+	if (!view || (view.status !== "pending" && view.status !== "rejected"))
+		return;
+	const hour = Math.floor(Date.now() / 3_600_000);
+	await sendApplicationEmail({
+		event: { ...event, id: eventId },
+		registrationId,
+		to: view.email,
+		ticketName: view.ticketName,
+		kind: view.status === "pending" ? "reminder" : "rejected",
+		payLater: view.priceMinor > 0,
+		reason: view.reason,
+		resubmit: view.resubmit && view.eventOpen,
+		idempotencyKey: `application-reminder:${registrationId}:${hour}`,
+	});
+}
+
 type Registered = {
 	registration_id: string;
 	ticket_code: string;
-	outcome: "registered" | "waitlisted" | "exists";
+	outcome: "registered" | "waitlisted" | "exists" | "pending";
 	send_pass: boolean;
 	attendee_name: string;
 	attendee_email: string;
@@ -266,6 +319,7 @@ export async function register(
 				waitlistEnabled: true,
 				priceMinor: true,
 				booking: true,
+				needsApproval: true,
 			},
 		});
 		const formFields = await tx.formField.findMany({
@@ -349,8 +403,9 @@ export async function register(
 	}));
 
 	// A paid ticket's waiting list is joined free, below; the place is paid
-	// for when it's offered, from the guest's ticket page.
-	if (paid && !parsed.waitlist) {
+	// for when it's offered, from the guest's ticket page. So is an
+	// application, paid for once accepted.
+	if (paid && !parsed.waitlist && !ticket.needsApproval) {
 		return startCheckout({
 			event,
 			ticketId: parsed.ticketId,
@@ -407,7 +462,7 @@ export async function register(
 	// that owns the email. Typing an email that is already registered gets
 	// its pass emailed to that inbox, never shown here: the QR is the way in.
 	const ticketHref =
-		result.outcome === "registered" && master
+		(result.outcome === "registered" || result.outcome === "pending") && master
 			? `/t/${signView(master, {
 					eventId,
 					registrationId: result.registration_id,
@@ -416,7 +471,7 @@ export async function register(
 			: owner && result.outcome === "exists"
 				? `/dashboard/attending/${result.registration_id}`
 				: undefined;
-	const status = result.outcome;
+	const status = result.outcome === "pending" ? "applied" : result.outcome;
 	const done = {
 		email: submission.email,
 		...(places.length > 1 ? { places: places.length } : {}),
@@ -427,7 +482,29 @@ export async function register(
 		at,
 	};
 	if (status === "waitlisted") return { status, ...done };
-	if (!result.send_pass) return { status, ...done };
+	if (status === "applied") {
+		// After the page has its answer: the email is a copy of it, with
+		// the link to their page.
+		after(() =>
+			sendApplicationEmail({
+				event: { ...event, id: eventId },
+				registrationId: result.registration_id,
+				to: submission.email,
+				ticketName: ticket.name,
+				kind: "received",
+				payLater: paid,
+				idempotencyKey: `application-received:${result.registration_id}`,
+			}),
+		);
+		return { status, payLater: paid, ...done };
+	}
+	if (!result.send_pass) {
+		if (status !== "exists") return { status, ...done };
+		// Already applied with this email: where it stands goes to that
+		// inbox, never shown here (anyone can type an email).
+		after(() => remindApplicant(event, eventId, result.registration_id));
+		return { status, noPass: true, ...done };
+	}
 
 	const inbox = await limited("passes.recipient", { email: submission.email });
 	if (!master || !emailConfigured() || inbox)

@@ -79,6 +79,23 @@ export default async function GuestsPage({ params, searchParams }: Props) {
 			where: { eventId: event.id },
 		});
 		const checkedIn = await tx.checkIn.count({ where: { eventId: event.id } });
+		// Needs approval: applications waiting (registrations_review_queue_idx),
+		// and whether the event takes, or took, any.
+		const pending = await tx.registration.count({
+			where: { eventId: event.id, status: "pending" },
+		});
+		const takesApplications =
+			pending > 0 ||
+			(await tx.ticketType.count({
+				where: { eventId: event.id, needsApproval: true },
+			})) > 0 ||
+			(await tx.registration.findFirst({
+				where: {
+					eventId: event.id,
+					OR: [{ approvedAt: { not: null } }, { status: "rejected" }],
+				},
+				select: { id: true },
+			})) !== null;
 		// With check-out scan on: who is inside now, from the door's own
 		// shared count (a few seconds old at most).
 		const day = await checkInDay(tx, event.id);
@@ -100,6 +117,7 @@ export default async function GuestsPage({ params, searchParams }: Props) {
 			blocked,
 			checkedIn,
 			inside,
+			applications: { show: takesApplications, pending },
 		};
 	});
 
@@ -154,6 +172,7 @@ export default async function GuestsPage({ params, searchParams }: Props) {
 				timeZone={event.timeZone}
 				eventDates={eventDates(event)}
 				now={now}
+				applications={data.applications}
 			/>
 		</main>
 	);

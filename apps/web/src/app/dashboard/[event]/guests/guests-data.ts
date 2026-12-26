@@ -12,8 +12,9 @@ import {
 } from "@makemyevent/core";
 import type { Prisma, Tx } from "@makemyevent/db";
 
-/** Guests the list shows: everyone with a place or waiting for one. */
-const LISTED = ["confirmed", "waitlisted"];
+/** Guests the list shows: everyone with a place, waiting for one, or
+ * waiting for the team to accept their application. */
+const LISTED = ["confirmed", "waitlisted", "pending"];
 
 export type GuestRow = {
 	id: string;
@@ -33,6 +34,8 @@ export type GuestRow = {
 	transferredFrom: string | null;
 	/** Waitlisted and offered a place that's still held for them. */
 	offered: boolean;
+	/** Their application was accepted (Needs approval). */
+	approved: boolean;
 	/** Paid online with a discount code: the code. */
 	coupon: string | null;
 	/** Answers by field id, as words, for the optional columns. */
@@ -57,8 +60,12 @@ export function guestWhere(
 	const and: Prisma.RegistrationWhereInput[] = [
 		query.cancelled
 			? { eventId, status: "cancelled" }
-			: { eventId, status: { in: LISTED } },
+			: query.approval === "rejected"
+				? { eventId, status: "rejected" }
+				: { eventId, status: { in: LISTED } },
 	];
+	if (query.approval === "pending") and.push({ status: "pending" });
+	if (query.approval === "accepted") and.push({ approvedAt: { not: null } });
 	if (query.q) {
 		const code = ticketCodeSearch(query.q);
 		and.push({
@@ -122,6 +129,7 @@ export async function guestPage(
 			transferredFrom: { select: { attendeeName: true } },
 			offerExpiresAt: true,
 			offerLapsedAt: true,
+			approvedAt: true,
 			checkIns: {
 				orderBy: { checkedInAt: "desc" },
 				take: 1,
@@ -223,6 +231,7 @@ export async function guestPage(
 					: null,
 			team: row.teamName,
 			transferredFrom: row.transferredFrom?.attendeeName ?? null,
+			approved: row.approvedAt !== null,
 			offered:
 				row.offerLapsedAt === null &&
 				row.offerExpiresAt !== null &&

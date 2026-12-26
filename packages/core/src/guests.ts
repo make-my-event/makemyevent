@@ -21,11 +21,18 @@ import { EMAIL } from "./links.ts";
 import { cleanName } from "./person-name.ts";
 import { phoneDigits } from "./phone.ts";
 
+/** The most a rejection's reason says (registration_reviews_reason). */
+export const REVIEW_REASON_MAX = 500;
+
 /** Guests per page: a screenful and a half, on one index scan. */
 export const GUEST_PAGE_SIZE = 50;
 
 export type CheckedFilter = "all" | "in" | "out";
 export type SourceFilter = "all" | "self" | "invite" | "bulk" | "paid";
+/** Applications for tickets that need approval: waiting, accepted (a
+ * place, or one held while they pay), or rejected (a list of their own, as
+ * cancelled guests are). */
+export type ApprovalFilter = "all" | "pending" | "accepted" | "rejected";
 
 export type GuestQuery = {
 	/** What was searched for, trimmed; empty for none. */
@@ -34,6 +41,7 @@ export type GuestQuery = {
 	ticket: string | null;
 	checked: CheckedFilter;
 	source: SourceFilter;
+	approval: ApprovalFilter;
 	/** Cancelled guests instead of the list: kept, out of the counts. */
 	cancelled: boolean;
 	/** Where the page starts: after this guest, newest first. */
@@ -62,6 +70,7 @@ export function readGuestQuery(
 	const ticket = one(params.ticket);
 	const checked = one(params.checked);
 	const source = one(params.source);
+	const approval = one(params.approval);
 	return {
 		q,
 		ticket: UUID.test(ticket) ? ticket.toLowerCase() : null,
@@ -72,6 +81,12 @@ export function readGuestQuery(
 			source === "bulk" ||
 			source === "paid"
 				? source
+				: "all",
+		approval:
+			approval === "pending" ||
+			approval === "accepted" ||
+			approval === "rejected"
+				? approval
 				: "all",
 		cancelled: one(params.cancelled) === "1",
 		after: decodeCursor(one(params.after)),
@@ -87,6 +102,8 @@ export function guestQueryString(query: Partial<GuestQuery>): string {
 		params.set("checked", query.checked);
 	if (query.source && query.source !== "all")
 		params.set("source", query.source);
+	if (query.approval && query.approval !== "all")
+		params.set("approval", query.approval);
 	if (query.cancelled) params.set("cancelled", "1");
 	if (query.after) params.set("after", encodeCursor(query.after));
 	const text = params.toString();

@@ -22,6 +22,7 @@ import {
 import { useFlip } from "@/components/use-flip";
 import {
 	CloseIcon,
+	EyeIcon,
 	ColumnsIcon,
 	DownloadIcon,
 	EditIcon,
@@ -103,6 +104,7 @@ export function GuestsList({
 	timeZone,
 	eventDates,
 	now,
+	applications,
 }: {
 	eventId: string;
 	query: GuestQuery;
@@ -131,6 +133,9 @@ export function GuestsList({
 	/** The event's days, for a late check-in (SelectionBar). */
 	eventDates: { first: string; last: string; startTime: string } | null;
 	now: Date;
+	/** Needs approval: whether the event takes applications, and how many
+	 * wait for the team. */
+	applications: { show: boolean; pending: number };
 }) {
 	const id = useId();
 	const router = useRouter();
@@ -165,6 +170,7 @@ export function GuestsList({
 		query.ticket !== null ||
 		query.checked !== "all" ||
 		query.source !== "all" ||
+		query.approval !== "all" ||
 		query.cancelled;
 
 	const go = useCallback(
@@ -376,6 +382,24 @@ export function GuestsList({
 									<option value="paid">Paid</option>
 								</select>
 							</FilterField>
+							{applications.show ? (
+								<FilterField label="Approval">
+									<select
+										className={styles.select}
+										value={query.approval}
+										onChange={(event) =>
+											go({
+												approval: event.target.value as GuestQuery["approval"],
+											})
+										}
+									>
+										<option value="all">Everyone</option>
+										<option value="pending">Waiting for approval</option>
+										<option value="accepted">Accepted</option>
+										<option value="rejected">Rejected</option>
+									</select>
+								</FilterField>
+							) : null}
 							<label className={styles.check}>
 								<input
 									type="checkbox"
@@ -441,6 +465,18 @@ export function GuestsList({
 								onClear={() => go({ source: "all" })}
 							/>
 						) : null}
+						{query.approval !== "all" ? (
+							<FilterChip
+								label={
+									{
+										pending: "Waiting for approval",
+										accepted: "Accepted",
+										rejected: "Rejected",
+									}[query.approval]
+								}
+								onClear={() => go({ approval: "all" })}
+							/>
+						) : null}
 						{query.cancelled ? (
 							<FilterChip
 								label="Cancelled"
@@ -456,6 +492,7 @@ export function GuestsList({
 									ticket: null,
 									checked: "all",
 									source: "all",
+									approval: "all",
 									cancelled: false,
 								})
 							}
@@ -468,6 +505,27 @@ export function GuestsList({
 				<p className={styles.srOnly} role="status">
 					{navigating ? "Loading guests" : (message?.text ?? "")}
 				</p>
+				{canManage &&
+				applications.pending > 0 &&
+				query.approval !== "pending" &&
+				!query.cancelled ? (
+					<p className={styles.reviewNote}>
+						<EyeIcon />
+						<span>
+							{applications.pending === 1
+								? "1 application is"
+								: `${count.format(applications.pending)} applications are`}{" "}
+							waiting for you to accept or reject.
+						</span>
+						<button
+							type="button"
+							className={styles.reviewGo}
+							onClick={() => go({ approval: "pending" })}
+						>
+							Review
+						</button>
+					</p>
+				) : null}
 				{message ? (
 					<p className={styles.message} data-tone={message.tone}>
 						{message.text}
@@ -499,6 +557,7 @@ export function GuestsList({
 											ticket: null,
 											checked: "all",
 											source: "all",
+											approval: "all",
 											cancelled: false,
 										})
 									}
@@ -638,7 +697,15 @@ export function GuestsList({
 											) : null}
 											<td data-label="Status">
 												<span className={styles.statuses}>
-													{row.checkedInAt ? (
+													{row.status === "pending" ? (
+														<StatusMark label="Waiting for approval">
+															<EyeIcon />
+														</StatusMark>
+													) : row.status === "rejected" ? (
+														<StatusMark label="Rejected">
+															<CloseIcon />
+														</StatusMark>
+													) : row.checkedInAt ? (
 														<StatusMark tone="in" label="Checked in">
 															<TickIcon />
 														</StatusMark>
@@ -649,9 +716,13 @@ export function GuestsList({
 														<StatusMark
 															tone="wait"
 															label={
-																row.offered
-																	? "On the waitlist, offered a place"
-																	: "On the waitlist"
+																row.approved
+																	? row.offered
+																		? "Accepted, place held while they pay"
+																		: "Accepted, didn't pay in time"
+																	: row.offered
+																		? "On the waitlist, offered a place"
+																		: "On the waitlist"
 															}
 														/>
 													) : null}

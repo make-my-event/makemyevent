@@ -56,7 +56,8 @@ type Due = {
 	next_end: Date | null;
 };
 
-const when = (moment: Date, zone: string | null) =>
+/** "Sat, 12 Dec, 10:00 AM IST", on the event's clock, for offer emails. */
+export const offerWhen = (moment: Date, zone: string | null) =>
 	new Intl.DateTimeFormat("en-IN", {
 		weekday: "short",
 		day: "numeric",
@@ -107,8 +108,8 @@ export async function runWaitlist(eventId: string): Promise<number> {
 		const details = {
 			eventTitle: row.event_title ?? "",
 			ticketName: row.ticket_name ?? "",
-			when: row.starts_at ? when(row.starts_at, row.time_zone) : null,
-			until: when(row.offer_expires_at, row.time_zone),
+			when: row.starts_at ? offerWhen(row.starts_at, row.time_zone) : null,
+			until: offerWhen(row.offer_expires_at, row.time_zone),
 			price: price ? formatRupees(price) : null,
 			url,
 		};

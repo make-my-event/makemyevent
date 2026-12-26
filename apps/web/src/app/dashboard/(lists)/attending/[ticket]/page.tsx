@@ -153,6 +153,10 @@ function noPass(
 		return "This ticket was cancelled. Ask the host if that is a surprise.";
 	if (ticket.status === "waitlisted")
 		return "You're on the waitlist. Your pass appears here once you have a place.";
+	if (ticket.status === "pending")
+		return "Your application is with the host. Your pass appears here if they accept it.";
+	if (ticket.status === "rejected")
+		return "The host didn't accept your application. The link in your email has the details.";
 	return allowed
 		? `The QR can't be shown right now. Read out your code at the door: ${ticket.ticketCode}`
 		: "There is no pass for this ticket.";

@@ -2,6 +2,7 @@
 
 import {
 	guestInitials,
+	REVIEW_REASON_MAX,
 	utcOffsetLabel,
 	utcToZoned,
 	zonedToUtc,
@@ -24,10 +25,12 @@ import {
 	arrivalTime,
 	passesText,
 	placesText,
+	reviewText,
 } from "./bulk-text";
 import { cancelPlaces, givePlaces } from "./guest-writes";
 import type { GuestRow } from "./guests-data";
 import { sendPasses } from "./passes";
+import { reviewGuests } from "./review-actions";
 import styles from "./selection-bar.module.css";
 
 /** Passes go ten at a time (sendPasses' own batch). */
@@ -75,7 +78,12 @@ export function SelectionBar({
 	const [doing, setDoing] = useState<string | null>(null);
 	// The small card open above the bar: Check in's arrival time, or the
 	// Cancel places confirm.
-	const [open, setOpen] = useState<"arrival" | "cancel" | null>(null);
+	const [open, setOpen] = useState<"arrival" | "cancel" | "reject" | null>(
+		null,
+	);
+	// Rejecting picked applications: one reason and choice for them all.
+	const [rejectReason, setRejectReason] = useState("");
+	const [allowResubmit, setAllowResubmit] = useState(false);
 	const zone = timeZone ?? "UTC";
 	const today = utcToZoned(new Date(), zone).date;
 	const plan = arrivalPlan(today, eventDates);
@@ -116,6 +124,14 @@ export function SelectionBar({
 		(g) => g.source === "paid" && g.status !== "cancelled",
 	).length;
 	const waiting = picked.some((g) => g.status === "waitlisted");
+	// Applications (Needs approval): pending ones can be accepted or
+	// rejected; rejected ones accepted after all.
+	const applying = picked.filter((g) => g.status === "pending").length;
+	const acceptable = picked.filter(
+		(g) => g.status === "pending" || g.status === "rejected",
+	).length;
+	// Only applications picked: no pass to send, nobody to check in.
+	const onlyApplications = acceptable === n;
 	const cancellable = n - paid;
 
 	const when = arrivalNow();
@@ -214,6 +230,31 @@ export function SelectionBar({
 		});
 	}
 
+	function accept() {
+		run("accept", async () => {
+			const result = await reviewGuests(eventId, ids, { accept: true });
+			if (!result.ok)
+				return onDone({ tone: "error", text: result.message }, false);
+			onDone(reviewText(true, result), result.done > 0);
+		});
+	}
+
+	function reject() {
+		setOpen(null);
+		run("reject", async () => {
+			const result = await reviewGuests(eventId, ids, {
+				accept: false,
+				reason: rejectReason,
+				allowResubmit,
+			});
+			if (!result.ok)
+				return onDone({ tone: "error", text: result.message }, false);
+			setRejectReason("");
+			setAllowResubmit(false);
+			onDone(reviewText(false, result), result.done > 0);
+		});
+	}
+
 	function cancel() {
 		setOpen(null);
 		run("cancel", async () => {
@@ -302,6 +343,53 @@ export function SelectionBar({
 					</button>
 				</div>
 			) : null}
+			{open === "reject" ? (
+				<div
+					ref={cardRef}
+					className={styles.confirm}
+					role="dialog"
+					aria-labelledby={`${id}reject`}
+				>
+					<p className={styles.confirmTitle} id={`${id}reject`}>
+						Reject {applying} {applying === 1 ? "application" : "applications"}?
+					</p>
+					<p className={styles.confirmBody}>
+						They won't get a place. You can still accept them later.
+					</p>
+					<label className={styles.reasonField}>
+						<span className={styles.timeLabel}>
+							Reason, shown to them (optional)
+						</span>
+						<textarea
+							className={styles.reasonInput}
+							value={rejectReason}
+							maxLength={REVIEW_REASON_MAX}
+							rows={3}
+							onChange={(event) => setRejectReason(event.target.value)}
+						/>
+					</label>
+					<label className={styles.check}>
+						<input
+							type="checkbox"
+							checked={allowResubmit}
+							onChange={(event) => setAllowResubmit(event.target.checked)}
+						/>
+						Let them change their answers and apply again
+					</label>
+					<div className={styles.confirmActions}>
+						<button
+							type="button"
+							className={styles.keep}
+							onClick={() => setOpen(null)}
+						>
+							Keep waiting
+						</button>
+						<button type="button" className={styles.danger} onClick={reject}>
+							Reject
+						</button>
+					</div>
+				</div>
+			) : null}
 			{open === "cancel" ? (
 				<div
 					ref={cardRef}
@@ -376,7 +464,7 @@ export function SelectionBar({
 				</div>
 				<span className={styles.perforation} aria-hidden="true" />
 				<div className={styles.actions}>
-					{canManage && !cancelledView ? (
+					{canManage && !cancelledView && !onlyApplications ? (
 						<button
 							type="button"
 							className={styles.action}
@@ -388,7 +476,7 @@ export function SelectionBar({
 							{doing === "resend" ? "Sending…" : "Resend passes"}
 						</button>
 					) : null}
-					{!cancelledView ? (
+					{!cancelledView && !onlyApplications ? (
 						<button
 							type="button"
 							className={`${styles.action} ${styles.goAction}`}
@@ -403,6 +491,31 @@ export function SelectionBar({
 						>
 							<TickIcon />
 							{doing === "checkin" ? "Checking in…" : "Check in"}
+						</button>
+					) : null}
+					{canManage && acceptable > 0 && !cancelledView ? (
+						<button
+							type="button"
+							className={`${styles.action} ${styles.goAction}`}
+							disabled={busy}
+							aria-busy={doing === "accept" || undefined}
+							onClick={accept}
+						>
+							<TickIcon />
+							{doing === "accept" ? "Accepting…" : `Accept ${acceptable}`}
+						</button>
+					) : null}
+					{canManage && applying > 0 && !cancelledView ? (
+						<button
+							type="button"
+							className={styles.action}
+							disabled={busy}
+							aria-expanded={open === "reject"}
+							aria-busy={doing === "reject" || undefined}
+							onClick={() => setOpen(open === "reject" ? null : "reject")}
+						>
+							<CloseIcon />
+							{doing === "reject" ? "Rejecting…" : `Reject ${applying}`}
 						</button>
 					) : null}
 					{canManage && (waiting || cancelledView) ? (

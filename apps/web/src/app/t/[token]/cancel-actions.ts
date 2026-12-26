@@ -14,6 +14,7 @@ import {
 	hostNoteText,
 } from "@/lib/guest-cancel-email";
 import { masterKey, readView } from "@/lib/pass-token";
+import { applicationView } from "@/lib/application-view";
 import { limited } from "@/lib/rate-limit";
 import { runWaitlist } from "@/lib/waitlist";
 import { sendEventEmail } from "@/lib/event-email";
@@ -63,6 +64,19 @@ export async function cancelSelf(token: string): Promise<CancelResult> {
 	const slow = await limited("guest.self_cancel", {});
 	if (slow) return { ok: false, message: slow.message };
 
+	// An application, withdrawn (waiting or rejected) or (accepted, not yet paid) turned down:
+	// told as that, not as a place or the waiting list.
+	const before = await applicationView(
+		claims.registrationId,
+		claims.eventId,
+	).catch(() => null);
+	const application =
+		before?.status === "pending" || before?.status === "rejected"
+			? ("pending" as const)
+			: before?.status === "waitlisted" && before.approved
+				? ("accepted" as const)
+				: null;
+
 	let row: Cancelled | undefined;
 	try {
 		row = (
@@ -90,6 +104,7 @@ export async function cancelSelf(token: string): Promise<CancelResult> {
 			guestName: done.attendee_name,
 			guestEmail: done.attendee_email,
 			wasWaiting: done.was_waiting,
+			application,
 			message: null,
 		};
 		if (!(await limited("guest.cancel_email", { email: done.attendee_email })))

@@ -512,6 +512,12 @@
 	color: var(--paper);
 }
 
+/* A choice a rule rules out (Needs approval: One only), as a disabled button. */
+.choice:has(:disabled) {
+	opacity: 0.6;
+	cursor: not-allowed;
+}
+
 .choice:has(:focus-visible) {
 	outline: 2px solid var(--stamp);
 	outline-offset: 2px;
@@ -915,4 +921,132 @@
 .codeInput {
 	font-family: var(--font-mono);
 	letter-spacing: 0.04em;
+}
+
+/* ---- How it is presented (presentation-fields.tsx) ------------------- */
+
+.select {
+	composes: select from "../../../../components/ui/ui.module.css";
+}
+
+.groupTitle {
+	margin: 0;
+	font-size: var(--text-small);
+	font-weight: 500;
+}
+
+/* The label's dot colour, then the label as guests will see it. */
+.labelTools {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-xs) var(--space-s);
+}
+
+.tones {
+	display: inline-flex;
+	gap: 2px;
+}
+
+.tone {
+	composes: touch from "../../../../components/ui/ui.module.css";
+	position: relative;
+	display: inline-grid;
+	width: var(--control-compact);
+	height: var(--control-compact);
+	place-items: center;
+	border-radius: var(--radius-full);
+	cursor: pointer;
+}
+
+.tone:has(:checked) {
+	box-shadow: inset 0 0 0 2px var(--border-active);
+}
+
+.tone:has(:focus-visible) {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+/* No dot: an empty ring. */
+.toneNone {
+	width: 14px;
+	height: 14px;
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-full);
+}
+
+/* Ink on tint, so the words always read; the colour is the dot alone. */
+.labelBadge {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2xs);
+	max-width: 100%;
+	padding: 2px var(--space-xs);
+	border-radius: var(--radius-badge);
+	background: var(--tint);
+	color: var(--ink);
+	font-size: var(--text-caption);
+	font-weight: 500;
+	line-height: 1.4;
+	overflow-wrap: anywhere;
+}
+
+.labelDot {
+	flex: none;
+	width: 8px;
+	height: 8px;
+	border-radius: var(--radius-full);
+}
+
+.labelDot[data-tone="1"] {
+	background: var(--series-1);
+}
+
+.labelDot[data-tone="2"] {
+	background: var(--series-2);
+}
+
+.labelDot[data-tone="3"] {
+	background: var(--series-3);
+}
+
+.labelDot[data-tone="4"] {
+	background: var(--series-4);
+}
+
+.labelDot[data-tone="5"] {
+	background: var(--series-5);
+}
+
+/* Bigger in the colour picker, to see and tap. */
+.tone .labelDot {
+	width: 14px;
+	height: 14px;
+}
+
+/* The ticket's own link and its Copy. */
+.linkRow {
+	display: flex;
+	gap: var(--space-xs);
+	min-width: 0;
+}
+
+.linkInput {
+	flex: 1 1 0;
+	min-width: 0;
+	color: var(--muted);
+	font-family: var(--font-mono);
+	font-size: var(--text-caption);
+	text-overflow: ellipsis;
+}
+
+.linkRow .secondary {
+	flex: none;
+	gap: var(--space-2xs);
+}
+
+/* In a column of fields the segmented choice keeps its own width. */
+.subRows > .choices {
+	align-self: flex-start;
 }

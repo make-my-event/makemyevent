@@ -213,6 +213,25 @@ export const LIMITS = {
 		withoutRedis: "local",
 		says: "Too many emails right now.",
 	},
+	/** Emails about an application, to one inbox: received, rejected, and
+	 * the reminder sent when someone applies again with that email. */
+	"application.email": {
+		rules: [
+			{ by: "email", count: 10, per: DAY },
+			{ by: "site", count: 2000, per: HOUR },
+		],
+		withoutRedis: "local",
+		says: "Too many emails right now.",
+	},
+	/** Changing a rejected application's answers, from the ticket page. */
+	"guest.resubmit": {
+		rules: [
+			{ by: "ip", count: 20, per: 10 * MINUTE },
+			{ by: "site", count: 2000, per: HOUR },
+		],
+		withoutRedis: "refuse",
+		says: "Too many tries. Wait a few minutes and try again.",
+	},
 	/** Starting or taking back a transfer, from the ticket page. */
 	"guest.transfer": {
 		rules: [
