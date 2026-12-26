@@ -9,7 +9,7 @@ import { contentSecurityPolicy, NONCE_HEADER } from "../csp";
 import { env } from "../env";
 import { type SessionEnd, sessionEnd } from "../session-limits";
 import { hardenCookie } from "./cookies";
-import { DISPLAY_NAME_HEADER, encodeDisplayName } from "./identity";
+import { DISPLAY_NAME_HEADER, encodeDisplayName } from "./display-name";
 
 /** Supabase names every auth cookie, session and PKCE verifier alike, `sb-…`. */
 function hasAuthCookie(request: NextRequest): boolean {
@@ -125,7 +125,8 @@ export async function updateSession(request: NextRequest) {
 	// this makes a network call), and verifies the token's signature and
 	// expiry locally against the project's cached public key (ES256). It
 	// decides nothing about access, so a local check is enough here; anything
-	// that gates access calls getCurrentUser, which asks Supabase live.
+	// that gates access calls getCurrentUser, which also asks the database
+	// whether the session is still alive.
 	const { data } = await supabase.auth.getClaims();
 	let claims = data?.claims;
 

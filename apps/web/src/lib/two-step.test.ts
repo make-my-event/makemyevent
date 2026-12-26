@@ -5,7 +5,13 @@ import {
 	readRecoveryCode,
 	recoveryDigest,
 } from "./recovery-codes.ts";
-import { assuranceOf, isFresh, nextStep, readCode } from "./two-step.ts";
+import {
+	assuranceFrom,
+	assuranceOf,
+	isFresh,
+	nextStep,
+	readCode,
+} from "./two-step.ts";
 
 const token = (claims: object) =>
 	`h.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.s`;
@@ -52,6 +58,26 @@ test("anything but a clear aal2 is aal1", () => {
 		`h.${Buffer.from("null").toString("base64url")}.s`,
 	])
 		assert.equal(assuranceOf(bad, on).aal, "aal1");
+});
+
+test("the level from verified claims and the database's answer", () => {
+	const amr = [
+		{ method: "oauth", timestamp: minutesAgo(60) },
+		{ method: "totp", timestamp: minutesAgo(3) },
+	];
+	assert.deepEqual(assuranceFrom({ aal: "aal2", amr }, true), {
+		aal: "aal2",
+		hasAuthenticator: true,
+		codeGivenAt: new Date(minutesAgo(3) * 1000),
+	});
+	// The authenticator was removed elsewhere: the token's level no longer counts.
+	assert.deepEqual(assuranceFrom({ aal: "aal2", amr }, false), {
+		aal: "aal1",
+		hasAuthenticator: false,
+		codeGivenAt: null,
+	});
+	assert.equal(assuranceFrom({ aal: "aal1", amr }, true).aal, "aal1");
+	assert.equal(assuranceFrom({}, true).codeGivenAt, null);
 });
 
 test("who is asked for what", () => {

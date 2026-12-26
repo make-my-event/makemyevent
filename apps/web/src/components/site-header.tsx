@@ -1,4 +1,4 @@
-import { getDisplayName } from "@/lib/supabase/identity";
+import { getDisplayName } from "@/lib/supabase/display-name";
 import { HeaderNav } from "./header-nav";
 
 /**

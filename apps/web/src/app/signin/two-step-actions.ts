@@ -9,7 +9,7 @@ import { verifyHref } from "@/lib/require-user";
 import { limited } from "@/lib/rate-limit";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 import { removeAuthenticators } from "@/lib/supabase/admin";
-import { type CurrentUser, getCurrentUser } from "@/lib/supabase/identity";
+import { getLiveUser, type LiveUser } from "@/lib/supabase/identity";
 import { createClient } from "@/lib/supabase/server";
 import { isFresh, readCode, verifiedTotp } from "@/lib/two-step";
 import { sendTwoStepNotice } from "@/lib/two-step-email";
@@ -75,14 +75,18 @@ function destination(form: FormData): string {
 	return safeRedirectPath(typeof raw === "string" ? raw : null);
 }
 
-async function signedIn(next: string): Promise<CurrentUser> {
-	const user = await getCurrentUser();
+/**
+ * The person as Supabase has them now, with their authenticators: every
+ * step here sets one up, checks a code from one, or replaces one.
+ */
+async function signedIn(next: string): Promise<LiveUser> {
+	const user = await getLiveUser();
 	if (!user) redirect(`/signin?${new URLSearchParams({ next })}`);
 	return user;
 }
 
 /** The same person, as of the right code they have just given. */
-function atAal2(user: CurrentUser): CurrentUser {
+function atAal2(user: LiveUser): LiveUser {
 	return {
 		...user,
 		aal: "aal2",
@@ -92,7 +96,7 @@ function atAal2(user: CurrentUser): CurrentUser {
 }
 
 /** Changing an authenticator they have takes a code given just now. */
-function needsFreshCode(user: CurrentUser): boolean {
+function needsFreshCode(user: LiveUser): boolean {
 	return user.hasAuthenticator && !isFresh(user, new Date());
 }
 

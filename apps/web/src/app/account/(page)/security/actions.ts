@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { actingUser, mustKeepTwoStep, verifyHref } from "@/lib/require-user";
-import type { CurrentUser } from "@/lib/supabase/identity";
+import { type CurrentUser, getLiveUser } from "@/lib/supabase/identity";
 import { createClient } from "@/lib/supabase/server";
 import { limited } from "@/lib/rate-limit";
 import { isFresh, verifiedTotp } from "@/lib/two-step";
@@ -70,8 +70,11 @@ export async function turnOff(previous: SecurityState): Promise<SecurityState> {
 				"You run an event, so two-step sign-in stays on. You can move it to another phone.",
 			attempt: 1,
 		};
+	// Which authenticators to remove: only Supabase's own record lists them.
+	const live = await getLiveUser();
+	if (!live) return failed(previous);
 	const supabase = await createClient();
-	for (const factor of verifiedTotp(user.factors)) {
+	for (const factor of verifiedTotp(live.factors)) {
 		const { error } = await supabase.auth.mfa.unenroll({ factorId: factor.id });
 		if (error) return failed(previous);
 	}
