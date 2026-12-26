@@ -1,7 +1,6 @@
 /**
  * Two-step sign-in, the parts that decide and calculate. Nothing here talks
- * to Supabase, the database or the request, so every rule can be tested. No Node modules either: the middleware
- * loads this file, through identity.ts, where there are none.
+ * to Supabase, the database or the request, so every rule can be tested.
  */
 
 export type Aal = "aal1" | "aal2";
@@ -26,7 +25,8 @@ export function verifiedTotp<T extends Factor>(
 	);
 }
 
-function claimsOf(accessToken: string): Record<string, unknown> {
+/** A token's claims, unchecked: only for one already verified. */
+export function claimsOf(accessToken: string): Record<string, unknown> {
 	try {
 		const body = accessToken.split(".")[1] ?? "";
 		const claims: unknown = JSON.parse(
@@ -52,8 +52,17 @@ export function assuranceOf(
 	accessToken: string,
 	factors: readonly Factor[] | undefined,
 ): Assurance {
-	const claims = claimsOf(accessToken);
-	const hasAuthenticator = verifiedTotp(factors).length > 0;
+	return assuranceFrom(claimsOf(accessToken), verifiedTotp(factors).length > 0);
+}
+
+/**
+ * The same, from claims whose signature has just been checked and whether
+ * the account has a verified authenticator now (the database's answer).
+ */
+export function assuranceFrom(
+	claims: Record<string, unknown>,
+	hasAuthenticator: boolean,
+): Assurance {
 	const aal = claims.aal === "aal2" && hasAuthenticator ? "aal2" : "aal1";
 
 	let last = 0;

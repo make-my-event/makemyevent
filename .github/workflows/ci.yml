@@ -198,6 +198,9 @@ jobs:
       - name: An organization's money is its owner's and admins', withdrawn in one batch
         run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/org-finance.sql
 
+      - name: A session counts only while it lives, and only for its owner
+        run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/session-state.sql
+
       - name: Only Cashfree's settlements make money available, once each
         run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/settlements.sql
 
