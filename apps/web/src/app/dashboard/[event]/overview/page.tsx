@@ -20,6 +20,7 @@ import { ShareCard } from "./share-card";
 import { eventOrgTeam, type OrgTeamRow } from "./org-team";
 import { TeamCard, type TeamMember } from "./team-card";
 import { ThankYouNudge } from "./thank-you-nudge";
+import { LiveRefresh } from "@/components/live-refresh";
 
 export const metadata: Metadata = {
 	title: "Overview",
@@ -162,6 +163,8 @@ export default async function EventOverviewPage({ params }: Props) {
 	return (
 		<main>
 			<h2 className={styles.srOnly}>Overview</h2>
+			{/* New registrations and check-ins appear on their own. */}
+			<LiveRefresh />
 			{toThank > 0 ? (
 				<ThankYouNudge slug={event.slug} guests={toThank} />
 			) : null}

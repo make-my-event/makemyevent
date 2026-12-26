@@ -19,6 +19,7 @@ import { GlanceCard } from "../overview/glance";
 import { columnsCookie, readColumns } from "./columns-cookie";
 import { columnsOf, guestPage } from "./guests-data";
 import { GuestsList } from "./guests-list";
+import { LiveRefresh } from "@/components/live-refresh";
 
 export const metadata: Metadata = {
 	title: "Guests",
@@ -157,6 +158,8 @@ export default async function GuestsPage({ params, searchParams }: Props) {
 	return (
 		<main>
 			<h2 className={styles.srOnly}>Guests</h2>
+			{/* New registrations and check-ins appear on their own. */}
+			<LiveRefresh />
 			<GlanceCard
 				glance={glance}
 				timeZone={event.timeZone}
