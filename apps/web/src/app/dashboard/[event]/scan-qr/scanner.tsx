@@ -460,7 +460,12 @@ export function Scanner({
 	const spoken = answer
 		? "message" in answer
 			? answer.message
-			: [words?.title, guest?.name, answer.kind === "stop" ? words?.detail : ""]
+			: [
+					words?.title,
+					guest?.name,
+					answer.kind === "stop" ? words?.detail : "",
+					answer.kind !== "stop" && guest?.group ? `Group ${guest.group}` : "",
+				]
 					.filter(Boolean)
 					.join(". ")
 		: "";
@@ -600,6 +605,11 @@ export function Scanner({
 													.filter(Boolean)
 													.join(", ")}
 								</p>
+								{answer.kind !== "stop" && guest?.group ? (
+									<p className={styles.bannerGroup}>
+										Group <strong>{guest.group}</strong>
+									</p>
+								) : null}
 							</>
 						)}
 					</div>

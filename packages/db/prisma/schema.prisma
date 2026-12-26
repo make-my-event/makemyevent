@@ -380,6 +380,10 @@ model Event {
   // scanning people out and back in at the door.
   ticketsFirst     Boolean       @default(false) @map("tickets_first")
   checkoutEnabled  Boolean       @default(false) @map("checkout_enabled")
+  // Group Guests (20270103090000_group_guests): the switch, and when guests
+  // are placed: check_in or register. Written only by app.set_up_groups.
+  groupsEnabled    Boolean       @default(false) @map("groups_enabled")
+  groupMode        String        @default("check_in") @map("group_mode")
 
   // Post Event → Photos and recap: https links, shown once the event ends.
   recapVideoUrl  String?            @map("recap_video_url")
@@ -395,6 +399,7 @@ model Event {
   transfers      TicketTransfer[]
   members        EventMember[]
   doors          EventDoor[]
+  groups         EventGroup[]
   formFields     FormField[]
   blocked        BlockedContact[]
   addresses      EventAddress[]
@@ -753,6 +758,10 @@ model Registration {
   approvedAt         DateTime? @map("approved_at") @db.Timestamptz
   reviewReason       String?   @map("review_reason")
   resubmitAllowed    Boolean   @default(false) @map("resubmit_allowed")
+  // Group Guests: their group, and whether the team moved them by hand
+  // (placing and evening out leave them be). Written only by the database.
+  groupId            String?   @map("group_id") @db.Uuid
+  groupPinned        Boolean   @default(false) @map("group_pinned")
   createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt          DateTime  @default(now()) @map("updated_at") @db.Timestamptz
 
@@ -777,6 +786,7 @@ model Registration {
   transfersOut    TicketTransfer[]     @relation("transferFrom")
   transferIn      TicketTransfer?      @relation("transferTo")
   reviews         RegistrationReview[]
+  group           EventGroup?          @relation(fields: [groupId], references: [id], onDelete: SetNull, onUpdate: NoAction)
 
   @@unique([id, eventId])
   // The newest-first lists: Overview and Guests, keyset-paged.
@@ -788,6 +798,7 @@ model Registration {
   @@index([attendeeEmail])
   @@index([bookingId])
   @@index([eventId, teamName])
+  @@index([groupId])
   @@index([userId])
   @@index([invitedById])
   @@index([eventId, source])
@@ -1033,6 +1044,22 @@ model EventDoor {
   @@unique([id, eventId])
   @@index([eventId, position])
   @@map("event_doors")
+}
+
+// Group Guests: 2 to 50 groups per event, by position (0-based). An empty
+// name shows as "Group n". Written only by app.set_up_groups.
+model EventGroup {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventId   String   @map("event_id") @db.Uuid
+  position  Int      @db.SmallInt
+  name      String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  event         Event          @relation(fields: [eventId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  registrations Registration[]
+
+  @@unique([eventId, position])
+  @@map("event_groups")
 }
 
 // A volunteer held to one door: their check-ins record it, and only it.

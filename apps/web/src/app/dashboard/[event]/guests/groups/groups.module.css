@@ -1,0 +1,462 @@
+/* Groups: the setup card, then the board, one card per group. Laid out as
+   the blocklist is: a back link, the title, then cards on the dot matrix. */
+
+.srOnly {
+	composes: srOnly from "../../../../../components/ui/ui.module.css";
+}
+
+.input {
+	composes: input from "../../../../../components/ui/ui.module.css";
+}
+
+.secondary {
+	composes: secondary from "../../../../../components/ui/ui.module.css";
+}
+
+.switch {
+	composes: switch from "../../../../../components/ui/ui.module.css";
+}
+
+.switchThumb {
+	composes: switchThumb from "../../../../../components/ui/ui.module.css";
+}
+
+.fieldError {
+	composes: fieldError from "../../../../../components/ui/ui.module.css";
+	grid-column: 2;
+	font-size: var(--text-caption);
+}
+
+.expand {
+	composes: expand from "../../../../../components/ui/ui.module.css";
+}
+
+.expandInner {
+	composes: expandInner from "../../../../../components/ui/ui.module.css";
+}
+
+.page {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-m);
+}
+
+.head {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2xs);
+}
+
+.back {
+	composes: touch from "../../../../../components/ui/ui.module.css";
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	align-self: flex-start;
+	gap: var(--space-2xs);
+	min-height: var(--control-compact);
+	color: var(--muted);
+	font-size: var(--text-small);
+	text-decoration: none;
+}
+
+.back:hover {
+	color: var(--ink);
+}
+
+.back:focus-visible,
+.step:focus-visible,
+.askText:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+.flip {
+	rotate: 180deg;
+}
+
+.title {
+	margin: 0;
+	font-family: var(--font-display);
+	font-size: var(--text-h3);
+	font-weight: 700;
+	line-height: 1.25;
+}
+
+.lead {
+	max-width: 60ch;
+	margin: 0;
+	color: var(--muted);
+	font-size: var(--text-small);
+}
+
+/* ---- Set up ---------------------------------------------------------- */
+
+.card,
+.board {
+	border: 1px solid var(--card-edge);
+	border-radius: var(--radius-l);
+	background: var(--surface);
+	box-shadow: var(--shadow-card);
+}
+
+.cardHead {
+	padding: var(--space-s);
+	border-bottom: 1px dashed var(--perforation);
+}
+
+.cardTitle,
+.boardTitle {
+	margin: 0;
+	font-family: var(--font-display);
+	font-size: var(--text-card-title);
+	font-weight: 700;
+}
+
+.row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-xs) var(--space-s);
+	margin: 0;
+	padding: var(--space-s);
+	border: 0;
+	border-bottom: 1px dashed var(--perforation);
+	min-inline-size: 0;
+}
+
+.rowText {
+	display: flex;
+	flex: 1 1 12rem;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.rowLabel {
+	margin: 0;
+	padding: 0;
+	font-size: var(--text-small);
+	font-weight: 500;
+}
+
+.rowHint {
+	max-width: 60ch;
+	margin: 0;
+	color: var(--muted);
+	font-size: var(--text-caption);
+	line-height: 1.45;
+}
+
+.optional {
+	color: var(--muted);
+	font-weight: 400;
+}
+
+.stepper {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2xs);
+}
+
+.step {
+	composes: touch from "../../../../../components/ui/ui.module.css";
+	position: relative;
+	display: grid;
+	width: var(--control);
+	height: var(--control);
+	padding: 0;
+	place-items: center;
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-m);
+	background: var(--raise-fill);
+	color: var(--ink);
+	box-shadow: var(--raise);
+	font: inherit;
+	font-size: var(--text-body);
+	cursor: pointer;
+	touch-action: manipulation;
+}
+
+.step:disabled {
+	cursor: not-allowed;
+	opacity: 0.5;
+}
+
+.countInput {
+	composes: input from "../../../../../components/ui/ui.module.css";
+	width: calc(var(--control) * 1.5);
+	font-family: var(--font-mono);
+	text-align: center;
+	appearance: textfield;
+}
+
+.countInput::-webkit-inner-spin-button,
+.countInput::-webkit-outer-spin-button {
+	margin: 0;
+	appearance: none;
+}
+
+/* When to place: two choices side by side, as Tickets' booking choice. */
+.choices {
+	display: inline-flex;
+	flex-shrink: 0;
+	gap: 2px;
+	padding: 3px;
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-segment);
+	background: var(--tint);
+}
+
+.choice {
+	composes: touch from "../../../../../components/ui/ui.module.css";
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--control-compact);
+	padding: 0 var(--space-s);
+	border-radius: var(--radius-compact);
+	color: var(--muted);
+	font-size: var(--text-small);
+	font-weight: 500;
+	cursor: pointer;
+	touch-action: manipulation;
+}
+
+.choice:has(:checked) {
+	background: var(--ink);
+	color: var(--paper);
+}
+
+.choice:has(:focus-visible) {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+.names {
+	margin: 0;
+	padding: var(--space-s);
+	border: 0;
+	min-inline-size: 0;
+}
+
+.nameList {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--space-xs) var(--space-s);
+	margin: var(--space-xs) 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+@media (min-width: 720px) {
+	.nameList {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (min-width: 1100px) {
+	.nameList {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+.nameItem {
+	display: grid;
+	grid-template-columns: var(--control-compact) minmax(0, 1fr);
+	align-items: center;
+	gap: var(--space-2xs) var(--space-xs);
+}
+
+.nameNumber {
+	display: grid;
+	height: var(--control-compact);
+	place-items: center;
+	border-radius: var(--radius-compact);
+	background: var(--tint);
+	color: var(--muted);
+	font-family: var(--font-mono);
+	font-size: var(--text-caption);
+}
+
+.saveBar {
+	border-radius: 0 0 var(--radius-l) var(--radius-l);
+}
+
+/* ---- The board -------------------------------------------------------- */
+
+.boardHead {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-xs) var(--space-s);
+	padding: var(--space-s);
+	border-bottom: 1px dashed var(--perforation);
+}
+
+.boardText {
+	display: flex;
+	flex: 1 1 12rem;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.boardActions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-xs);
+}
+
+.offNote {
+	margin: var(--space-s) var(--space-s) 0;
+	padding: var(--space-xs) var(--space-s);
+	border-radius: var(--radius-m);
+	background: var(--tint);
+	color: var(--muted);
+	font-size: var(--text-small);
+}
+
+.ask {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-xs);
+	margin: var(--space-s) var(--space-s) 0;
+	padding: var(--space-s);
+	border: 1px dashed var(--perforation);
+	border-radius: var(--radius-m);
+}
+
+.askText {
+	max-width: 60ch;
+	margin: 0;
+	font-size: var(--text-small);
+}
+
+.askButtons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-xs);
+}
+
+.askConfirm {
+	composes: button hold from "../../../../../components/ui/ui.module.css";
+	border-color: var(--alert);
+	background: var(--alert);
+	color: var(--paper);
+}
+
+.note {
+	min-height: calc(var(--text-small) * 1.4);
+	margin: var(--space-xs) var(--space-s) 0;
+	font-size: var(--text-small);
+}
+
+.note:empty {
+	min-height: 0;
+	margin-top: 0;
+}
+
+.note[data-tone="error"] {
+	color: var(--alert);
+}
+
+.groups {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+	gap: var(--space-s);
+	margin: 0;
+	padding: var(--space-s);
+	list-style: none;
+}
+
+.group {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-m);
+	background: var(--paper);
+}
+
+.groupHead {
+	display: flex;
+	align-items: center;
+	gap: var(--space-xs);
+	padding: var(--space-xs) var(--space-s);
+	border-bottom: 1px dashed var(--perforation);
+}
+
+.groupName {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+	font-size: var(--text-small);
+	font-weight: 700;
+	overflow-wrap: anywhere;
+}
+
+.groupCount {
+	min-width: var(--control-compact);
+	padding: 2px var(--space-xs);
+	border-radius: var(--radius-full);
+	background: var(--tint);
+	font-family: var(--font-mono);
+	font-size: var(--text-caption);
+	text-align: center;
+}
+
+.groupEmpty {
+	margin: 0;
+	padding: var(--space-s);
+	color: var(--muted);
+	font-size: var(--text-small);
+}
+
+.members {
+	max-height: 18rem;
+	margin: 0;
+	padding: var(--space-2xs) 0;
+	overflow-y: auto;
+	list-style: none;
+}
+
+.member {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0 var(--space-xs);
+	padding: var(--space-2xs) var(--space-s);
+	font-size: var(--text-small);
+}
+
+.memberName {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.memberTeam {
+	color: var(--muted);
+	font-size: var(--text-caption);
+}
+
+.pinned {
+	padding: 0 var(--space-2xs);
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-compact);
+	color: var(--muted);
+	font-size: var(--text-caption);
+}
+
+.more {
+	padding: var(--space-2xs) var(--space-s);
+	color: var(--muted);
+	font-size: var(--text-caption);
+}
+
+/* The setup card's height, for the loading frame. */
+.skeleton {
+	min-height: calc(var(--control) * 7);
+}

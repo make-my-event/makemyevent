@@ -58,6 +58,9 @@ export type GuestDetail = {
 	 * sends a link to pay). */
 	approved: boolean;
 	paidTicket: boolean;
+	/** Confirmed: the group they're in (null for none), and whether the
+	 * team put them there or out by hand. Null for anyone not confirmed. */
+	group: { id: string | null; pinned: boolean } | null;
 	/** Rejected: what they were told, and whether they may apply again. */
 	rejection: { reason: string | null; resubmit: boolean } | null;
 	/** Every decision on their application, oldest first. */
@@ -119,6 +122,8 @@ export async function getGuest(
 				offerSentAt: true,
 				offerLapsedAt: true,
 				approvedAt: true,
+				groupId: true,
+				groupPinned: true,
 				reviewReason: true,
 				resubmitAllowed: true,
 				reviews: {
@@ -218,6 +223,10 @@ export async function getGuest(
 						}
 					: null,
 			approved: guest.approvedAt !== null,
+			group:
+				guest.status === "confirmed"
+					? { id: guest.groupId, pinned: guest.groupPinned }
+					: null,
 			paidTicket: guest.ticketType.priceMinor > 0n,
 			rejection:
 				guest.status === "rejected"

@@ -50,7 +50,13 @@
 
 @media (min-width: 900px) {
 	.cards {
-		grid-template-columns: repeat(3, minmax(0, 1fr));
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (min-width: 1400px) {
+	.cards {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
 	}
 }
 
@@ -166,6 +172,13 @@ a.cardItem:hover .cardGo {
 	a.cardItem:hover .cardGo {
 		translate: none;
 	}
+}
+
+/* Groups switched off: a word where the count would be. */
+.cardOff {
+	color: var(--muted);
+	font-family: var(--font-body);
+	font-size: var(--text-small);
 }
 
 .cardItem .soonTag {
@@ -1034,6 +1047,43 @@ a.cardItem:hover .cardGo {
 	font-size: var(--text-small);
 	font-weight: 500;
 	overflow-wrap: anywhere;
+}
+
+/* A quieter word after a fact: "· moved by hand". */
+.factNote {
+	color: var(--muted);
+	font-weight: 400;
+}
+
+/* Group Guests: moving one guest, under the facts. */
+.groupMove {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: var(--space-xs);
+}
+
+.groupMoveField {
+	display: flex;
+	flex: 1 1 12rem;
+	flex-direction: column;
+	gap: var(--space-2xs);
+	min-width: 0;
+}
+
+.groupMoveLabel {
+	color: var(--muted);
+	font-size: var(--text-caption);
+}
+
+.groupMoveNote {
+	flex-basis: 100%;
+	margin: 0;
+	font-size: var(--text-small);
+}
+
+.groupMoveNote[data-tone="error"] {
+	color: var(--alert);
 }
 
 .code {

@@ -246,6 +246,9 @@ jobs:
       - name: Applications wait for the team's accept or reject
         run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/registration-approval.sql
 
+      - name: Guests are grouped evenly, and only by the database
+        run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/group-guests.sql
+
       - name: Type check
         run: pnpm typecheck
 

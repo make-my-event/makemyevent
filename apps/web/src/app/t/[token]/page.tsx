@@ -47,6 +47,8 @@ type View = {
 		| "rejected"
 		| string;
 	ticketName: string;
+	/** Group Guests: their group while groups are on (20270103090000). */
+	group?: string | null;
 	design: {
 		base: string;
 		accent: string | null;
@@ -373,6 +375,12 @@ export default async function TicketPage({ params }: Props) {
 							<dt>Ticket</dt>
 							<dd>{view.ticketName}</dd>
 						</div>
+						{view.group ? (
+							<div>
+								<dt>Group</dt>
+								<dd>{view.group}</dd>
+							</div>
+						) : null}
 						<div>
 							<dt>When</dt>
 							<dd>

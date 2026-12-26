@@ -24,6 +24,7 @@ test("the list's address is read safely, and written back without defaults", () 
 		checked: "all",
 		source: "all",
 		approval: "all",
+		group: null,
 		cancelled: false,
 		after: null,
 	});
@@ -58,6 +59,10 @@ test("the list's address is read safely, and written back without defaults", () 
 	assert.equal(guestQueryString({ cancelled: true }), "?cancelled=1");
 	assert.equal(readGuestQuery({ approval: "pending" }).approval, "pending");
 	assert.equal(readGuestQuery({ approval: "maybe" }).approval, "all");
+	assert.equal(readGuestQuery({ group: ID.toUpperCase() }).group, ID);
+	assert.equal(readGuestQuery({ group: "none" }).group, "none");
+	assert.equal(readGuestQuery({ group: "Red" }).group, null);
+	assert.equal(guestQueryString({ group: "none" }), "?group=none");
 	assert.equal(
 		guestQueryString({ approval: "rejected" }),
 		"?approval=rejected",

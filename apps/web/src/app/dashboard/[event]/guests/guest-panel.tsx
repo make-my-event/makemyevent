@@ -22,6 +22,7 @@ import {
 import { exactTime } from "../overview/time-ago";
 import { Popup } from "../../popup";
 import { checkIn, type GuestDetail, getGuest, undoCheckIn } from "./actions";
+import { moveGuestGroup } from "./groups/actions";
 import { offerPlace, setCancelled } from "./guest-writes";
 import { offerAgain, type ReviewDecision, reviewGuest } from "./review-actions";
 import { getPass, type PassView, sendPasses } from "./passes";
@@ -53,6 +54,7 @@ export function GuestPanel({
 	order,
 	timeZone,
 	canManage,
+	groups,
 	onOpen,
 	onEdit,
 	onChanged,
@@ -64,6 +66,8 @@ export function GuestPanel({
 	timeZone: string | null;
 	/** Owner, admin or organizer: may edit, cancel and restore. */
 	canManage: boolean;
+	/** Group Guests on: the groups in order, named; null while off. */
+	groups: { id: string; name: string }[] | null;
 	onOpen: (id: string | null) => void;
 	/** Opens Edit submission for this guest. */
 	onEdit: (id: string) => void;
@@ -83,7 +87,14 @@ export function GuestPanel({
 	const [checking, startCheck] = useTransition();
 	const [mailing, startMail] = useTransition();
 	const [cancelling, startCancel] = useTransition();
-	const pending = checking || mailing || cancelling;
+	const [moving, startMove] = useTransition();
+	const pending = checking || mailing || cancelling || moving;
+	// Moving to another group: where to, and what happened.
+	const [moveTo, setMoveTo] = useState("");
+	const [moved, setMoved] = useState<{
+		tone: "ok" | "error";
+		text: string;
+	} | null>(null);
 	const [reload, setReload] = useState(0);
 	const [confirmCancel, setConfirmCancel] = useState(false);
 	// Cancelling: email the guest (on by default), with an optional note.
@@ -126,6 +137,8 @@ export function GuestPanel({
 	// biome-ignore lint/correctness/useExhaustiveDependencies: openId is the trigger
 	useEffect(() => {
 		setMail(null);
+		setMoved(null);
+		setMoveTo("");
 	}, [openId]);
 
 	useEffect(() => {
@@ -159,6 +172,30 @@ export function GuestPanel({
 				setError(result.message);
 				return;
 			}
+			setReload((n) => n + 1);
+			onChanged();
+		});
+	}
+
+	function moveGroup() {
+		if (!shown || !moveTo) return;
+		const to = moveTo;
+		startMove(async () => {
+			const result = await moveGuestGroup(eventId, shown.id, to);
+			if (!result.ok) {
+				setMoved({ tone: "error", text: result.message });
+				return;
+			}
+			setMoved({
+				tone: "ok",
+				text:
+					to === "auto"
+						? "Placed automatically again."
+						: to === "out"
+							? "Taken out of every group."
+							: `Moved to ${groups?.find((g) => g.id === to)?.name ?? "the group"}.`,
+			});
+			setMoveTo("");
 			setReload((n) => n + 1);
 			onChanged();
 		});
@@ -417,7 +454,71 @@ export function GuestPanel({
 									<dd>{shown.refund}</dd>
 								</div>
 							) : null}
+							{groups && shown.group ? (
+								<div className={styles.fact}>
+									<dt>Group</dt>
+									<dd>
+										{shown.group.id
+											? (groups.find((g) => g.id === shown.group?.id)?.name ??
+												"A group")
+											: shown.group.pinned
+												? "Kept out of groups"
+												: "Not placed yet"}
+										{shown.group.pinned && shown.group.id ? (
+											<span className={styles.factNote}> · moved by hand</span>
+										) : null}
+									</dd>
+								</div>
+							) : null}
 						</dl>
+
+						{canManage && groups && shown.group ? (
+							<div className={styles.groupMove}>
+								<label className={styles.groupMoveField}>
+									<span className={styles.groupMoveLabel}>Move to</span>
+									<select
+										className={styles.select}
+										value={moveTo}
+										disabled={pending}
+										onChange={(event) => {
+											setMoveTo(event.target.value);
+											setMoved(null);
+										}}
+									>
+										<option value="">Choose a group</option>
+										{groups
+											.filter((g) => g.id !== shown.group?.id)
+											.map((g) => (
+												<option key={g.id} value={g.id}>
+													{g.name}
+												</option>
+											))}
+										{shown.group.id || !shown.group.pinned ? (
+											<option value="out">Out of every group</option>
+										) : null}
+										{shown.group.pinned ? (
+											<option value="auto">Place automatically</option>
+										) : null}
+									</select>
+								</label>
+								<button
+									type="button"
+									className={styles.secondary}
+									disabled={pending || !moveTo}
+									aria-busy={moving || undefined}
+									onClick={moveGroup}
+								>
+									{moving ? "Moving…" : "Move"}
+								</button>
+								<p
+									className={styles.groupMoveNote}
+									data-tone={moved?.tone}
+									role="status"
+								>
+									{moved?.text ?? ""}
+								</p>
+							</div>
+						) : null}
 
 						<div className={styles.checkState} data-in={checkedIn || undefined}>
 							{checkedIn ? (

@@ -491,6 +491,15 @@ export const LIMITS = {
 		withoutRedis: "local",
 		says: "Too many changes just now. Try again shortly.",
 	},
+	/** Setting up groups, evening out, starting over, moving a guest. */
+	"guest.groups": {
+		rules: [
+			{ by: "user", count: 60, per: 10 * MINUTE },
+			{ by: "ip", count: 600, per: 10 * MINUTE },
+		],
+		withoutRedis: "local",
+		says: "You're changing groups too fast. Try again shortly.",
+	},
 	"guest.block": {
 		rules: [
 			{ by: "user", count: 60, per: 10 * MINUTE },

@@ -42,6 +42,9 @@ export type GuestQuery = {
 	checked: CheckedFilter;
 	source: SourceFilter;
 	approval: ApprovalFilter;
+	/** Group Guests: a group's id, "none" for confirmed guests in no
+	 * group, or null for everyone. */
+	group: string | null;
 	/** Cancelled guests instead of the list: kept, out of the counts. */
 	cancelled: boolean;
 	/** Where the page starts: after this guest, newest first. */
@@ -71,6 +74,7 @@ export function readGuestQuery(
 	const checked = one(params.checked);
 	const source = one(params.source);
 	const approval = one(params.approval);
+	const group = one(params.group);
 	return {
 		q,
 		ticket: UUID.test(ticket) ? ticket.toLowerCase() : null,
@@ -88,6 +92,8 @@ export function readGuestQuery(
 			approval === "rejected"
 				? approval
 				: "all",
+		group:
+			group === "none" ? "none" : UUID.test(group) ? group.toLowerCase() : null,
 		cancelled: one(params.cancelled) === "1",
 		after: decodeCursor(one(params.after)),
 	};
@@ -104,6 +110,7 @@ export function guestQueryString(query: Partial<GuestQuery>): string {
 		params.set("source", query.source);
 	if (query.approval && query.approval !== "all")
 		params.set("approval", query.approval);
+	if (query.group) params.set("group", query.group);
 	if (query.cancelled) params.set("cancelled", "1");
 	if (query.after) params.set("after", encodeCursor(query.after));
 	const text = params.toString();

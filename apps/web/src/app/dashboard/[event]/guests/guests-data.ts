@@ -38,6 +38,8 @@ export type GuestRow = {
 	approved: boolean;
 	/** Paid online with a discount code: the code. */
 	coupon: string | null;
+	/** Group Guests: the group they're in, if any. */
+	groupId: string | null;
 	/** Answers by field id, as words, for the optional columns. */
 	answers: Record<string, string>;
 };
@@ -81,6 +83,9 @@ export function guestWhere(
 	if (query.source !== "all") and.push({ source: query.source });
 	if (query.checked === "in") and.push({ checkIns: { some: {} } });
 	if (query.checked === "out") and.push({ checkIns: { none: {} } });
+	// Only confirmed guests are ever in a group: "none" is those still out.
+	if (query.group === "none") and.push({ status: "confirmed", groupId: null });
+	else if (query.group) and.push({ groupId: query.group });
 	return { AND: and };
 }
 
@@ -130,6 +135,7 @@ export async function guestPage(
 			offerExpiresAt: true,
 			offerLapsedAt: true,
 			approvedAt: true,
+			groupId: true,
 			checkIns: {
 				orderBy: { checkedInAt: "desc" },
 				take: 1,
@@ -232,6 +238,7 @@ export async function guestPage(
 			team: row.teamName,
 			transferredFrom: row.transferredFrom?.attendeeName ?? null,
 			approved: row.approvedAt !== null,
+			groupId: row.groupId,
 			offered:
 				row.offerLapsedAt === null &&
 				row.offerExpiresAt !== null &&

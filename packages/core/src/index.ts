@@ -29,3 +29,4 @@ export * from "./mail-server";
 export * from "./person-name";
 export * from "./coupons";
 export * from "./ticket-presentation";
+export * from "./groups";

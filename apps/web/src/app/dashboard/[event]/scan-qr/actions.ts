@@ -1,6 +1,11 @@
 "use server";
 
-import { readTicketCode, recordId, type ScanOutcome } from "@makemyevent/core";
+import {
+	groupName,
+	readTicketCode,
+	recordId,
+	type ScanOutcome,
+} from "@makemyevent/core";
 import { Prisma, type Tx } from "@makemyevent/db";
 import { revalidatePath } from "next/cache";
 import { asUser } from "@/lib/db";
@@ -30,7 +35,14 @@ export type ScanResult =
 			ok: true;
 			outcome: ScanOutcome;
 			/** For admitted and already in. */
-			guest?: { id: string; name: string; ticket: string; code: string };
+			guest?: {
+				id: string;
+				name: string;
+				ticket: string;
+				code: string;
+				/** Group Guests on: the group they're in, to tell them. */
+				group: string | null;
+			};
 			/** For admitted: when, by the database's clock. */
 			at?: string;
 			/** For admitted: the door it recorded, if the event has doors. */
@@ -73,6 +85,8 @@ type Found = {
 	status: string;
 	ticketCode: string;
 	ticketType: { name: string };
+	group: { position: number; name: string | null } | null;
+	event: { groupsEnabled: boolean };
 };
 
 const FOUND = {
@@ -81,6 +95,8 @@ const FOUND = {
 	status: true,
 	ticketCode: true,
 	ticketType: { select: { name: true } },
+	group: { select: { position: true, name: true } },
+	event: { select: { groupsEnabled: true } },
 } as const;
 
 const who = (guest: Found) => ({
@@ -88,7 +104,22 @@ const who = (guest: Found) => ({
 	name: guest.attendeeName,
 	ticket: guest.ticketType.name,
 	code: guest.ticketCode,
+	group:
+		guest.event.groupsEnabled && guest.group ? groupName(guest.group) : null,
 });
+
+/**
+ * Their group just after checking in: placing at check-in happens in the
+ * same transaction, by the database (app.place_in_group).
+ */
+async function groupNow(tx: Tx, guest: Found): Promise<string | null> {
+	if (!guest.event.groupsEnabled) return null;
+	const row = await tx.registration.findUnique({
+		where: { id: guest.id },
+		select: { group: { select: { position: true, name: true } } },
+	});
+	return row?.group ? groupName(row.group) : null;
+}
 
 async function earlierCheckIn(
 	tx: Tx,
@@ -186,7 +217,7 @@ async function admit(
 						return {
 							ok: true,
 							outcome: "back_in",
-							guest: who(guest),
+							guest: { ...who(guest), group: await groupNow(tx, guest) },
 							at: new Date().toISOString(),
 						};
 				}
@@ -211,7 +242,7 @@ async function admit(
 			return {
 				ok: true,
 				outcome: "admitted",
-				guest: who(guest),
+				guest: { ...who(guest), group: await groupNow(tx, guest) },
 				at: made.checkedInAt.toISOString(),
 				door: made.door?.name ?? null,
 			};

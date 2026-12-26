@@ -94,6 +94,8 @@ export function GuestsList({
 	canManage,
 	twoStepHref,
 	blocklistHref,
+	groups,
+	groupsHref,
 	emailReady,
 	rows,
 	total,
@@ -120,6 +122,9 @@ export function GuestsList({
 	 */
 	twoStepHref: string | null;
 	blocklistHref: string;
+	/** Group Guests: on or off, and the groups in order, named. */
+	groups: { enabled: boolean; list: { id: string; name: string }[] };
+	groupsHref: string;
 	/** Email and pass signing are set up. */
 	emailReady: boolean;
 	rows: GuestRow[];
@@ -165,12 +170,19 @@ export function GuestsList({
 	);
 	// One ticket: every guest holds it, so the column would say nothing.
 	const showTicket = tickets.length > 1;
+	// Groups on: who is in which, as a column and a filter.
+	const showGroup = groups.enabled && groups.list.length > 0;
+	const groupById = useMemo(
+		() => new Map(groups.list.map((g) => [g.id, g.name])),
+		[groups.list],
+	);
 	const filtered =
 		query.q !== "" ||
 		query.ticket !== null ||
 		query.checked !== "all" ||
 		query.source !== "all" ||
 		query.approval !== "all" ||
+		query.group !== null ||
 		query.cancelled;
 
 	const go = useCallback(
@@ -232,6 +244,8 @@ export function GuestsList({
 						: setFormMode({ kind: "invite" })
 				}
 				blocklistHref={blocklistHref}
+				groups={{ enabled: groups.enabled, count: groups.list.length }}
+				groupsHref={groupsHref}
 			/>
 			<section className={styles.list} aria-labelledby={`${id}title`}>
 				<header className={styles.listHead}>
@@ -400,6 +414,25 @@ export function GuestsList({
 									</select>
 								</FilterField>
 							) : null}
+							{showGroup ? (
+								<FilterField label="Group">
+									<select
+										className={styles.select}
+										value={query.group ?? ""}
+										onChange={(event) =>
+											go({ group: event.target.value || null })
+										}
+									>
+										<option value="">Every group</option>
+										{groups.list.map((group) => (
+											<option key={group.id} value={group.id}>
+												{group.name}
+											</option>
+										))}
+										<option value="none">Not in a group</option>
+									</select>
+								</FilterField>
+							) : null}
 							<label className={styles.check}>
 								<input
 									type="checkbox"
@@ -477,6 +510,16 @@ export function GuestsList({
 								onClear={() => go({ approval: "all" })}
 							/>
 						) : null}
+						{query.group ? (
+							<FilterChip
+								label={
+									query.group === "none"
+										? "Not in a group"
+										: (groupById.get(query.group) ?? "A group")
+								}
+								onClear={() => go({ group: null })}
+							/>
+						) : null}
 						{query.cancelled ? (
 							<FilterChip
 								label="Cancelled"
@@ -493,6 +536,7 @@ export function GuestsList({
 									checked: "all",
 									source: "all",
 									approval: "all",
+									group: null,
 									cancelled: false,
 								})
 							}
@@ -558,6 +602,7 @@ export function GuestsList({
 											checked: "all",
 											source: "all",
 											approval: "all",
+											group: null,
 											cancelled: false,
 										})
 									}
@@ -607,6 +652,7 @@ export function GuestsList({
 									</th>
 									{showTicket ? <th scope="col">Ticket</th> : null}
 									<th scope="col">Status</th>
+									{showGroup ? <th scope="col">Group</th> : null}
 									{visibleColumns.map((column) => (
 										<th
 											key={column.id}
@@ -742,6 +788,20 @@ export function GuestsList({
 													) : null}
 												</span>
 											</td>
+											{showGroup ? (
+												<td data-label="Group">
+													{row.groupId ? (
+														(groupById.get(row.groupId) ?? "Group")
+													) : (
+														<span className={styles.none}>
+															<span aria-hidden="true">—</span>
+															<span className={styles.srOnly}>
+																Not in a group
+															</span>
+														</span>
+													)}
+												</td>
+											) : null}
 											{visibleColumns.map((column) => (
 												<td
 													key={column.id}
@@ -847,6 +907,7 @@ export function GuestsList({
 					order={rows.map((r) => r.id)}
 					timeZone={timeZone}
 					canManage={canManage}
+					groups={showGroup ? groups.list : null}
 					onOpen={setOpenId}
 					onEdit={(id) => setFormMode({ kind: "edit", id })}
 					onChanged={() => router.refresh()}
