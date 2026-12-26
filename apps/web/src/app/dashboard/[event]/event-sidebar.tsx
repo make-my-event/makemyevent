@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useSelectedLayoutSegment } from "next/navigation";
 import {
 	useEffect,
@@ -10,6 +9,7 @@ import {
 	useSyncExternalStore,
 } from "react";
 import type { EventRole } from "@makemyevent/core";
+import { HoverLink } from "@/components/hover-link";
 import { useCurrentMarker } from "@/components/use-current-marker";
 import { placeOf, usePendingNav } from "../pending-nav-context";
 import styles from "./event-shell.module.css";
@@ -233,7 +233,7 @@ export function EventSidebar({
 					<ul className={styles.list}>
 						{sections.map(({ segment: path, label, Icon }) => (
 							<li key={path}>
-								<Link
+								<HoverLink
 									className={styles.item}
 									href={`${base}/${path}`}
 									aria-current={path === current ? "page" : undefined}
@@ -244,7 +244,7 @@ export function EventSidebar({
 									<span className={styles.tip} aria-hidden="true">
 										{label}
 									</span>
-								</Link>
+								</HoverLink>
 							</li>
 						))}
 					</ul>
@@ -257,7 +257,7 @@ export function EventSidebar({
 			<nav ref={stripRef} className={styles.strip} aria-label="Event">
 				<span className={styles.chipMarker} aria-hidden="true" />
 				{sections.map(({ segment: path, label, Icon }) => (
-					<Link
+					<HoverLink
 						key={path}
 						className={styles.chip}
 						href={`${base}/${path}`}
@@ -265,7 +265,7 @@ export function EventSidebar({
 					>
 						<Icon className={styles.chipIcon} />
 						{label}
-					</Link>
+					</HoverLink>
 				))}
 			</nav>
 		</div>

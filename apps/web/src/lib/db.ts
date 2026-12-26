@@ -13,6 +13,7 @@ import {
 	SCHEMA_KEY,
 	type Tx,
 } from "@makemyevent/db";
+import { logStep } from "./timing";
 
 /**
  * The database, for server code only.
@@ -56,7 +57,36 @@ export function asUser<T>(
 	work: (tx: Tx) => Promise<T>,
 	limits?: Limits,
 ): Promise<T> {
-	return runAsUser(database(), person, work, limits);
+	const startedAt = performance.now();
+	const cpu = process.cpuUsage();
+	let began = startedAt;
+	let worked = startedAt;
+	return runAsUser(
+		database(),
+		person,
+		async (tx) => {
+			began = performance.now();
+			try {
+				return await work(tx);
+			} finally {
+				worked = performance.now();
+			}
+		},
+		limits,
+	).finally(() => {
+		// open: a connection, BEGIN and the role; work: the queries and the
+		// code between them; commit: the rest.
+		void logStep(
+			"db.asUser",
+			startedAt,
+			{
+				open: began - startedAt,
+				work: worked - began,
+				commit: performance.now() - worked,
+			},
+			cpu,
+		);
+	});
 }
 
 /**

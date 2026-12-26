@@ -6,6 +6,15 @@ const nextConfig = {
 	poweredByHeader: false,
 	// Workspace packages ship TypeScript source; Next compiles them with the app.
 	transpilePackages: ["@makemyevent/core", "@makemyevent/db"],
+	// The browser keeps a page it has shown for 30 seconds, so going back to
+	// a dashboard tab is instant instead of loading again. A save (a server
+	// action's revalidatePath, or router.refresh) clears it at once, and the
+	// live pages refresh themselves. "static" is a page loaded in full ahead
+	// of a click (components/hover-link.tsx): kept as briefly, not the
+	// default five minutes, so it is never older than a visited one.
+	experimental: {
+		staleTimes: { dynamic: 30, static: 30 },
+	},
 	// The pass email reads the logo from public/ when it sends (guests/passes.ts):
 	// public/ is served, not bundled, so the server functions get a copy.
 	outputFileTracingIncludes: {
