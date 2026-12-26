@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import type { User } from "@supabase/supabase-js";
 import { cache } from "react";
+import { timed } from "../timing";
 import { type Assurance, assuranceOf } from "../two-step";
 import { createClient } from "./server";
 
@@ -62,7 +63,9 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 	// Nothing in the session is believed before this: it came from a cookie.
 	const {
 		data: { user },
-	} = await supabase.auth.getUser(session.access_token);
+	} = await timed("auth.getUser", () =>
+		supabase.auth.getUser(session.access_token),
+	);
 	if (!user) return null;
 	return { ...user, ...assuranceOf(session.access_token, user.factors) };
 });
