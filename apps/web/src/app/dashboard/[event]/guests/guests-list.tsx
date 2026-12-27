@@ -45,6 +45,7 @@ import { columnsCookie } from "./columns-cookie";
 import type { GuestColumn, GuestRow } from "./guests-data";
 import styles from "./guests.module.css";
 import { SelectionBar } from "./selection-bar";
+import { IconButton } from "@/components/ui/icon-button";
 
 export type TicketOption = {
 	id: string;
@@ -827,18 +828,15 @@ export function GuestsList({
 											</td>
 											{canManage ? (
 												<td className={styles.actionsCell}>
-													<button
-														type="button"
-														className={`${styles.iconButton} ${styles.tipHost} ${styles.tipEnd}`}
+													<IconButton
+														label={`Edit ${row.name}'s submission`}
+														tipAlign="end"
 														onClick={() =>
 															setFormMode({ kind: "edit", id: row.id })
 														}
 													>
 														<EditIcon />
-														<span className={styles.tip}>
-															Edit {row.name}'s submission
-														</span>
-													</button>
+													</IconButton>
 												</td>
 											) : null}
 										</tr>

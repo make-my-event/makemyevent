@@ -62,6 +62,7 @@ import {
 	useCertFonts,
 } from "../../certificate-sheet";
 import styles from "./certificate-editor.module.css";
+import { IconButton } from "@/components/ui/icon-button";
 
 type Question = { id: string; label: string };
 export type PreviewGuest = { id: string; name: string; values: CertValues };
@@ -741,9 +742,10 @@ export function CertificateEditor({
 										}}
 									>
 										{selected.kind !== "qr" ? (
-											<button
-												type="button"
-												className={styles.floatButton}
+											<IconButton
+												look="quiet"
+												label="Duplicate"
+												tipSide="below"
 												disabled={
 													full ||
 													(selected.kind === "picture" &&
@@ -752,18 +754,17 @@ export function CertificateEditor({
 												onClick={() => duplicate(selected.id)}
 											>
 												<DuplicateIcon />
-												Duplicate
-											</button>
+											</IconButton>
 										) : null}
-										<button
-											type="button"
-											className={styles.floatButton}
-											data-danger
+										<IconButton
+											look="quiet"
+											danger
+											label="Remove"
+											tipSide="below"
 											onClick={() => removeLayer(selected.id)}
 										>
 											<TrashIcon />
-											Remove
-										</button>
+										</IconButton>
 									</div>
 								) : null}
 							</div>

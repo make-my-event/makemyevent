@@ -73,7 +73,7 @@ async function load(
 	if (found) return { event: found, preview: false };
 	const user = await getCurrentUser();
 	if (!user) return null;
-	const draft = await draftFor({ id: user.id, aal: user.aal }, slug);
+	const draft = await draftFor(user, slug);
 	return draft ? { event: draft, preview: true } : null;
 }
 

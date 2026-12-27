@@ -24,6 +24,7 @@ import {
 import { type SendResult, sendPasses } from "./passes";
 import styles from "./guests.module.css";
 import { isPaidTicket, PaymentChoice, paymentAsShown } from "./payment-choice";
+import { IconButton } from "@/components/ui/icon-button";
 
 type Ticket = { id: string; name: string; priceMinor?: string };
 
@@ -236,27 +237,28 @@ export function ImportPanel({
 				<header className={styles.panelHead}>
 					<div className={styles.panelHeadStart}>
 						{onBack ? (
-							<button
-								type="button"
-								className={styles.iconButton}
+							<IconButton
+								label="Back to Invite a guest"
+								tip="Back"
+								tipAlign="start"
+								tipSide="below"
 								onClick={() => guard.requestClose(onBack)}
 							>
 								<RightIcon className={styles.flip} />
-								<span className={styles.srOnly}>Back to Invite a guest</span>
-							</button>
+							</IconButton>
 						) : null}
 						<h3 className={styles.panelTitle} id={`${id}title`}>
 							Bulk upload
 						</h3>
 					</div>
-					<button
-						type="button"
-						className={styles.iconButton}
+					<IconButton
+						label="Close"
+						tipSide="below"
+						tipAlign="end"
 						onClick={() => guard.requestClose()}
 					>
 						<CloseIcon />
-						<span className={styles.srOnly}>Close</span>
-					</button>
+					</IconButton>
 				</header>
 
 				<div className={styles.panelBody}>

@@ -31,7 +31,10 @@ function confirmed(form: FormData, handle: string): boolean {
 /** The database's refusals from app.transfer_organization, said plainly. */
 const TRANSFER_REFUSALS: [RegExp, string][] = [
 	[/transfer: not yours/, "Only the owner can hand the organization on."],
-	[/transfer: two-step/, "Handing the organization on needs two-step sign-in."],
+	[
+		/transfer: two-step/,
+		"Enter your two-step sign-in code first, then hand the organization on again.",
+	],
 	[
 		/transfer: not an admin/,
 		"Choose an admin who has joined: they must have signed in once.",

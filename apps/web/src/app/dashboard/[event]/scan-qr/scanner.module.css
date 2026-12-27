@@ -940,30 +940,6 @@ span.gate {
 	min-width: 0;
 }
 
-.iconButton {
-	display: inline-flex;
-	flex: none;
-	align-items: center;
-	justify-content: center;
-	width: var(--control);
-	height: var(--control);
-	border: 1px solid var(--perforation);
-	border-radius: var(--radius-m);
-	background: var(--surface);
-	color: var(--alert);
-	cursor: pointer;
-}
-
-.iconButton svg {
-	width: var(--space-s);
-	height: var(--space-s);
-}
-
-.iconButton:focus-visible {
-	outline: 2px solid var(--stamp);
-	outline-offset: 2px;
-}
-
 .addDoor {
 	display: flex;
 	gap: var(--space-xs);

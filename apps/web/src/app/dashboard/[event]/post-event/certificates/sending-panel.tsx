@@ -11,6 +11,7 @@ import {
 	useTransition,
 } from "react";
 import { PickMenu } from "@/components/ui/pick-menu";
+import { copyText } from "@/components/ui/use-copy";
 import dialog from "../../../create-event.module.css";
 import { Popup } from "../../../popup";
 import styles from "./certificates.module.css";
@@ -584,8 +585,14 @@ function Report({
 	async function act(row: IssueRow, value: string) {
 		setMessage(null);
 		if (value === "copy") {
-			await navigator.clipboard.writeText(row.href);
-			setMessage({ ok: true, text: `Copied ${row.name}'s link.` });
+			setMessage(
+				(await copyText(row.href))
+					? { ok: true, text: `Copied ${row.name}'s link.` }
+					: {
+							ok: false,
+							text: "Couldn't copy. Open the link and copy it from there.",
+						},
+			);
 			return;
 		}
 		if (value === "open") {

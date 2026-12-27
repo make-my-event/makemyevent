@@ -14,6 +14,7 @@ import {
 } from "./guest-writes";
 import styles from "./guests.module.css";
 import { isPaidTicket, PaymentChoice, paymentAsShown } from "./payment-choice";
+import { IconButton } from "@/components/ui/icon-button";
 
 export type FormMode = { kind: "invite" } | { kind: "edit"; id: string } | null;
 
@@ -283,14 +284,14 @@ export function GuestFormPanel({
 								<UploadIcon /> Bulk upload
 							</button>
 						)}
-						<button
-							type="button"
-							className={styles.iconButton}
+						<IconButton
+							label="Close"
+							tipSide="below"
+							tipAlign="end"
 							onClick={() => guard.requestClose()}
 						>
 							<CloseIcon />
-							<span className={styles.srOnly}>Close</span>
-						</button>
+						</IconButton>
 					</div>
 				</header>
 

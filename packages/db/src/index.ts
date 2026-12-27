@@ -54,7 +54,17 @@ export const BULK_LIMITS: Limits = { maxWait: 10_000, timeout: 50_000 };
  * been confirmed to have passed a second step; the policies give an owner,
  * admin or organizer their role only then.
  */
-export type Person = { id: string; aal: "aal1" | "aal2" };
+export type Person = {
+	id: string;
+	aal: "aal1" | "aal2";
+	/**
+	 * The account has a verified authenticator: the database's own answer
+	 * (app.session_state), never the browser's. With one, an owner, admin or
+	 * organizer has their role only at aal2; without, at once
+	 * (app.has_two_step, 20270106090000).
+	 */
+	hasAuthenticator: boolean;
+};
 
 /**
  * Runs `work` in one transaction as the signed-in person, under row-level
@@ -84,7 +94,9 @@ export function asUser<T>(
 		await tx.$executeRawUnsafe("SET LOCAL ROLE app_user");
 		await tx.$queryRaw`
 			SELECT set_config('app.user_id', ${person?.id ?? ""}, true),
-			       set_config('app.aal', ${person?.aal ?? ""}, true)
+			       set_config('app.aal', ${person?.aal ?? ""}, true),
+			       set_config('app.has_authenticator',
+			         ${person ? String(person.hasAuthenticator) : ""}, true)
 		`;
 		return work(tx);
 	}, limits);

@@ -13,6 +13,7 @@ import { ownClose, useModalDialog } from "@/components/ui/use-modal-dialog";
 import { fold } from "@/lib/text";
 import { KindIcon } from "./kind-icon";
 import styles from "./form-builder.module.css";
+import { IconButton } from "@/components/ui/icon-button";
 
 /** Add Field's kinds, most asked-for first. */
 const KINDS: readonly FieldKind[] = [
@@ -85,10 +86,15 @@ export function AddFieldDialog({
 					<h3 className={styles.dialogTitle} id={`${id}title`}>
 						Add a field
 					</h3>
-					<button type="button" className={styles.iconButton} onClick={onClose}>
+					<IconButton
+						look="quiet"
+						label="Close"
+						tipAlign="end"
+						tipSide="below"
+						onClick={onClose}
+					>
 						<CloseIcon />
-						<span className={styles.srOnly}>Close</span>
-					</button>
+					</IconButton>
 				</div>
 
 				<div className={styles.dialogSearch}>

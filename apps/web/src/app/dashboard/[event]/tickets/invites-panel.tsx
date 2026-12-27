@@ -12,6 +12,9 @@ import {
 } from "./invite-actions";
 import { allowanceText, type InviteMail } from "@/lib/invite-mail";
 import styles from "./tickets.module.css";
+import { CopyIcon } from "@/components/icons";
+import { IconButton } from "@/components/ui/icon-button";
+import { copyText } from "@/components/ui/use-copy";
 
 /** One way into an invite-only ticket, as the Tickets section lists it. */
 export type InviteRow = {
@@ -99,15 +102,14 @@ export function InvitesPanel({
 	}
 
 	async function copy(text: string, what: string) {
-		try {
-			await navigator.clipboard.writeText(text);
-			setStatus({ tone: "ok", text: `${what} copied.` });
-		} catch {
-			setStatus({
-				tone: "error",
-				text: "Couldn't copy. Select it and copy it yourself.",
-			});
-		}
+		setStatus(
+			(await copyText(text))
+				? { tone: "ok", text: `${what} copied.` }
+				: {
+						tone: "error",
+						text: "Couldn't copy. Select it and copy it yourself.",
+					},
+		);
 	}
 
 	return (
@@ -159,14 +161,13 @@ export function InvitesPanel({
 								</div>
 								<div className={styles.inviteActions}>
 									{copyText ? (
-										<button
-											type="button"
-											className={styles.secondary}
+										<IconButton
+											label={`Copy ${what.toLowerCase()}${name ? ` for ${name}` : ""}`}
+											tip={`Copy ${what.toLowerCase()}`}
 											onClick={() => copy(copyText, what)}
-											aria-label={`Copy ${what.toLowerCase()}${name ? ` for ${name}` : ""}`}
 										>
-											Copy
-										</button>
+											<CopyIcon />
+										</IconButton>
 									) : null}
 									<button
 										type="button"

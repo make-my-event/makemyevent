@@ -68,7 +68,7 @@ const REFUSALS: [RegExp, string][] = [
 	[/duplicate: not yours/, NOT_YOURS],
 	[
 		/duplicate: two-step/,
-		"Copying the team invites people, so it needs two-step sign-in.",
+		"Copying the team invites people. Enter your two-step sign-in code first, then try again.",
 	],
 ];
 

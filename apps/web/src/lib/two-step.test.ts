@@ -80,29 +80,16 @@ test("the level from verified claims and the database's answer", () => {
 	assert.equal(assuranceFrom({}, true).codeGivenAt, null);
 });
 
-test("who is asked for what", () => {
+test("who is asked for what: only those who turned it on", () => {
 	const none = { aal: "aal1", hasAuthenticator: false } as const;
 	const waiting = { aal: "aal1", hasAuthenticator: true } as const;
 	const passed = { aal: "aal2", hasAuthenticator: true } as const;
 
-	// Runs events, no authenticator: set one up before any team page.
-	assert.equal(nextStep(none, "team", true), "set_up");
-	// A volunteer, an attendee or a private draft's owner goes on; bringing
-	// someone in stops anyone.
-	assert.equal(nextStep(none, "team", false), "go");
-	assert.equal(nextStep(none, "self", true), "go");
-	assert.equal(nextStep(none, "people", false), "set_up");
-	// Has one and has not used it in this session: always asked.
-	for (const need of ["self", "team", "people"] as const) {
-		assert.equal(nextStep(waiting, need, false), "enter_code");
-		assert.equal(nextStep(waiting, need, true), "enter_code");
-		assert.equal(nextStep(passed, need, true), "go");
-	}
-	// aal2 without an authenticator cannot be, and is not let through.
-	assert.equal(
-		nextStep({ aal: "aal2", hasAuthenticator: false }, "team", true),
-		"set_up",
-	);
+	// No authenticator: nobody is made to set one up, whatever they run.
+	assert.equal(nextStep(none), "go");
+	// Has one and has not used it in this session: asked.
+	assert.equal(nextStep(waiting), "enter_code");
+	assert.equal(nextStep(passed), "go");
 });
 
 test("a code stands for ten minutes of changes, and only at aal2", () => {

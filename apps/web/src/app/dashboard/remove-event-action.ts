@@ -61,7 +61,10 @@ const REFUSALS: [RegExp, string][] = [
 		/remove: payment in progress/,
 		"Someone is paying for a ticket right now. Try again in a few minutes.",
 	],
-	[/remove: two-step/, "Removing an event needs two-step sign-in."],
+	[
+		/remove: two-step/,
+		"Enter your two-step sign-in code first, then remove the event again.",
+	],
 ];
 
 /**

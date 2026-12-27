@@ -10,17 +10,18 @@ import {
 	signOutOthers,
 	turnOff,
 } from "./actions";
+import { type DeviceView, Devices } from "./devices";
 
 export function SecurityPanel({
 	isOn,
-	required,
+	devices,
 	codesLeft,
 	since,
 	setupHref,
 }: {
 	isOn: boolean;
-	/** They run an event: it cannot be turned off. */
-	required: boolean;
+	/** Signed in to the account, this one first. */
+	devices: DeviceView[];
 	codesLeft: number;
 	since: string | null;
 	setupHref: string;
@@ -50,10 +51,13 @@ export function SecurityPanel({
 		if (shown) codesRef.current?.focus();
 	}, [shown]);
 
+	const [ended, setEnded] = useState<SecurityState>(null);
 	const notice =
 		(off && "message" in off && !isOn && off.message) ||
 		(others && "message" in others && others.message) ||
+		(ended && "message" in ended && ended.message) ||
 		null;
+	const elsewhere = devices.filter((device) => !device.current).length;
 	const errorOf = (state: SecurityState) =>
 		state && "error" in state ? state : null;
 
@@ -86,8 +90,7 @@ export function SecurityPanel({
 				<p className={styles.text}>
 					{isOn
 						? `Signing in asks for a code from your authenticator app${since ? `, added on ${since}` : ""}.`
-						: "Sign in with a code from an app on your phone as well. Needed to run events."}
-					{isOn && required ? " You run an event, so it stays on." : ""}
+						: "Optional. Sign in with a code from an app on your phone as well, so someone who gets into your email can’t get into your account."}
 				</p>
 				<ErrorLine
 					id="off-error"
@@ -100,7 +103,7 @@ export function SecurityPanel({
 							<a className={styles.secondary} href="/account/security/move">
 								Move to a new phone
 							</a>
-							{required ? null : confirming ? (
+							{confirming ? (
 								<form className={styles.row} action={turnOffAction}>
 									<button
 										ref={confirmRef}
@@ -182,26 +185,32 @@ export function SecurityPanel({
 
 			<section className={styles.section} aria-labelledby="devices-title">
 				<h2 className={styles.h2} id="devices-title">
-					Other devices
+					Where you’re signed in
 				</h2>
 				<p className={styles.text}>
-					Sign out everywhere except here, such as a lost phone or a shared
-					computer.
+					{elsewhere === 0
+						? "Only on this device."
+						: "Sign out any device you don’t recognise or no longer use, such as a friend’s phone or a shared computer."}
 				</p>
-				<ErrorLine
-					id="others-error"
-					message={errorOf(others)?.error}
-					attempt={errorOf(others)?.attempt ?? 0}
-				/>
-				<form action={endOthers}>
-					<button
-						type="submit"
-						className={styles.secondary}
-						disabled={endingOthers}
-					>
-						{endingOthers ? "Signing out…" : "Sign out other devices"}
-					</button>
-				</form>
+				<Devices devices={devices} onDone={setEnded} />
+				{elsewhere > 1 ? (
+					<>
+						<ErrorLine
+							id="others-error"
+							message={errorOf(others)?.error}
+							attempt={errorOf(others)?.attempt ?? 0}
+						/>
+						<form action={endOthers}>
+							<button
+								type="submit"
+								className={styles.secondary}
+								disabled={endingOthers}
+							>
+								{endingOthers ? "Signing out…" : "Sign out all other devices"}
+							</button>
+						</form>
+					</>
+				) : null}
 			</section>
 		</>
 	);

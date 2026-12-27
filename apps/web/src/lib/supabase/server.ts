@@ -1,12 +1,14 @@
 import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { env } from "../env";
 import { hardenCookie } from "./cookies";
+import { forwardedHeaders } from "./forwarded";
 
 export async function createClient() {
-	const cookieStore = await cookies();
+	const [cookieStore, incoming] = await Promise.all([cookies(), headers()]);
 
 	return createServerClient(env.supabaseUrl, env.supabasePublishableKey, {
+		global: { headers: forwardedHeaders((name) => incoming.get(name)) },
 		cookies: {
 			getAll() {
 				return cookieStore.getAll();

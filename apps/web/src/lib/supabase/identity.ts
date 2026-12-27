@@ -63,9 +63,9 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 
 	let state: SessionState | undefined;
 	try {
-		// The level is not needed to ask, and not yet known.
+		// The level is not needed to ask, and not yet known: the strictest.
 		[state] = await asUser(
-			{ id: person.id, aal: "aal1" },
+			{ id: person.id, aal: "aal1", hasAuthenticator: true },
 			(tx) => tx.$queryRaw<SessionState[]>`
 				SELECT alive, has_authenticator FROM app.session_state(${person.sessionId}::uuid)
 			`,

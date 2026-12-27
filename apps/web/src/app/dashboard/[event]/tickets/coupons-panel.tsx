@@ -10,6 +10,8 @@ import {
 import { useRouter } from "next/navigation";
 import { CopyIcon, MoreIcon } from "@/components/icons";
 import { PickMenu } from "@/components/ui/pick-menu";
+import ui from "@/components/ui/ui.module.css";
+import { copyText } from "@/components/ui/use-copy";
 import { useId, useState, useTransition } from "react";
 import {
 	type CouponForm,
@@ -19,6 +21,7 @@ import {
 	setCouponActive,
 } from "./coupon-actions";
 import styles from "./coupons.module.css";
+import { IconButton } from "@/components/ui/icon-button";
 
 /** A paid ticket a code can be for. */
 export type CouponTicket = { id: string; name: string; priceMinor: string };
@@ -155,15 +158,14 @@ export function CouponsPanel({
 	}
 
 	async function copy(c: CouponRow) {
-		try {
-			await navigator.clipboard.writeText(c.link);
-			setStatus({ tone: "ok", text: `Link for ${c.code} copied.` });
-		} catch {
-			setStatus({
-				tone: "error",
-				text: "Couldn't copy. Select the link and copy it yourself.",
-			});
-		}
+		setStatus(
+			(await copyText(c.link))
+				? { tone: "ok", text: `Link for ${c.code} copied.` }
+				: {
+						tone: "error",
+						text: "Couldn't copy. Select the link and copy it yourself.",
+					},
+		);
 	}
 
 	const noPaid = tickets.length === 0;
@@ -235,19 +237,15 @@ export function CouponsPanel({
 									<p className={styles.meta}>{metaText(c, tickets)}</p>
 								</div>
 								<div className={styles.actions}>
-									<button
-										type="button"
-										className={styles.iconButton}
+									<IconButton
+										label={`Copy link for ${c.code}`}
+										tip="Copy link"
 										onClick={() => copy(c)}
-										title="Copy link"
 									>
 										<CopyIcon />
-										<span className={styles.srOnly}>
-											Copy link for {c.code}
-										</span>
-									</button>
+									</IconButton>
 									<PickMenu
-										className={styles.iconButton}
+										className={ui.iconButton}
 										chevron={false}
 										srLabel={`More for ${c.code}:`}
 										busy={pending}

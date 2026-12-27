@@ -194,37 +194,9 @@
 	letter-spacing: 0.02em;
 }
 
-.iconButton {
-	composes: touch from "../../../components/ui/ui.module.css";
-	position: relative;
-	display: inline-grid;
-	flex: none;
-	width: var(--control-compact);
-	height: var(--control-compact);
-	place-items: center;
-	padding: 0;
-	border: 0;
-	border-radius: var(--radius-compact);
-	background: transparent;
-	color: var(--muted);
-	cursor: pointer;
-	touch-action: manipulation;
-}
-
-.iconButton:hover {
-	background: var(--tint);
-	color: var(--ink);
-}
-
-.iconButton:focus-visible,
 .actions a:focus-visible {
 	outline: 2px solid var(--stamp);
 	outline-offset: 2px;
-}
-
-.iconButton svg {
-	width: var(--space-s);
-	height: var(--space-s);
 }
 
 .actions {

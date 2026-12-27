@@ -35,6 +35,7 @@ import {
 	type RuleTicket,
 	WhoGetsIt,
 } from "./who-gets-it";
+import { IconButton } from "@/components/ui/icon-button";
 
 export type CertificateRow = {
 	id: string;
@@ -256,9 +257,10 @@ export function CertificatesView({
 									{open.name}
 								</h3>
 								<div className={styles.detailActions}>
-									<button
-										type="button"
-										className={styles.renameButton}
+									<IconButton
+										look="quiet"
+										label={`Rename ${open.name}`}
+										tip="Rename"
 										onClick={() =>
 											setNaming({
 												mode: "rename",
@@ -267,17 +269,19 @@ export function CertificatesView({
 											})
 										}
 									>
-										Rename
-									</button>
+										<EditIcon />
+									</IconButton>
 									{open.sending.firstSentAt ? null : (
-										<button
-											type="button"
-											className={styles.deleteButton}
+										<IconButton
+											look="quiet"
+											danger
+											label={`Delete ${open.name}`}
+											tip="Delete"
+											tipAlign="end"
 											onClick={() => setRemoving(open)}
 										>
 											<TrashIcon />
-											Delete
-										</button>
+										</IconButton>
 									)}
 								</div>
 							</header>

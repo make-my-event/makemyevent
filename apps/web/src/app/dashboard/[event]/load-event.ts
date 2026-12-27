@@ -97,7 +97,11 @@ async function queryEvent(slug: string, user: CurrentUser) {
 	const { event: rest, role, finance } = found;
 	// viewer: who is reading, for the section's own queries, which must run
 	// as them (never as the host) so their role's limits apply.
-	const viewer: Person = { id: user.id, aal: user.aal };
+	const viewer: Person = {
+		id: user.id,
+		aal: user.aal,
+		hasAuthenticator: user.hasAuthenticator,
+	};
 	return { ...rest, role, finance, viewer };
 }
 

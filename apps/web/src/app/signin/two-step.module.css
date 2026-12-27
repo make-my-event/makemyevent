@@ -289,3 +289,57 @@
 	width: 160px;
 	height: var(--control);
 }
+
+/* ---- Where you're signed in (account security) ------------------------ */
+
+.devices {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.device {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-s);
+	padding-block: var(--space-s);
+	border-top: 1px solid var(--perforation);
+}
+
+.device:first-child {
+	padding-top: 0;
+	border-top: 0;
+}
+
+.deviceName {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-xs);
+	margin: 0;
+	font-size: var(--text-body);
+	font-weight: 600;
+	color: var(--ink);
+}
+
+.deviceMeta {
+	margin: 0;
+	font-size: var(--text-small);
+	line-height: 1.4;
+	color: var(--muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.here {
+	padding-inline: var(--space-xs);
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-badge);
+	background: var(--tint);
+	color: var(--ink);
+	font-size: var(--text-caption);
+	font-weight: 500;
+}

@@ -432,8 +432,7 @@ a.cell:focus-visible {
 	list-style: none;
 }
 
-.iconLink,
-.iconButton {
+.iconLink {
 	display: inline-flex;
 	flex: none;
 	align-items: center;
@@ -449,13 +448,11 @@ a.cell:focus-visible {
 	transition: border-color var(--motion);
 }
 
-.iconLink:hover,
-.iconButton:hover {
+.iconLink:hover {
 	border-color: var(--border-strong);
 }
 
-.iconLink:focus-visible,
-.iconButton:focus-visible {
+.iconLink:focus-visible {
 	outline: 2px solid var(--stamp);
 	outline-offset: 2px;
 }

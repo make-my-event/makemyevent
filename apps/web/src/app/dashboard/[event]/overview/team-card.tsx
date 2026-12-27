@@ -27,6 +27,7 @@ import {
 } from "./team-actions";
 import styles from "./team-card.module.css";
 import { initialOf } from "@/lib/initials";
+import { IconButton } from "@/components/ui/icon-button";
 
 export type TeamMember = {
 	/** Null for the owner, who is the event's host rather than a team row. */
@@ -158,8 +159,8 @@ export function TeamCard({
 					{canManage ? (
 						twoStepHref ? (
 							<a className={styles.add} href={twoStepHref}>
-								Add member
 								<PlusIcon />
+								Add member
 							</a>
 						) : (
 							<AddMemberButton
@@ -358,8 +359,8 @@ function AddMemberButton({
 				aria-haspopup="dialog"
 				onClick={() => setOpen(true)}
 			>
-				Add member
 				<PlusIcon />
+				Add member
 			</button>
 			<Popup
 				open={open}
@@ -519,19 +520,19 @@ function RemoveMemberButton({
 
 	return (
 		<>
-			<button
-				type="button"
-				className={`${styles.iconButton} ${styles.danger}`}
+			<IconButton
+				danger
+				label={`Remove ${name}`}
+				tip="Remove"
+				tipAlign="end"
 				aria-haspopup="dialog"
-				title="Remove"
 				onClick={() => {
 					setError(null);
 					setOpen(true);
 				}}
 			>
-				<span className={styles.srOnly}>Remove {name}</span>
 				<TrashIcon />
-			</button>
+			</IconButton>
 			<Popup
 				open={open}
 				onClose={() => setOpen(false)}
