@@ -617,7 +617,7 @@ export const LIMITS = {
 		withoutRedis: "refuse",
 		says: "Too many tries to delete an account.",
 	},
-	/** Starting an authenticator, new recovery codes, turning off, signing out elsewhere. */
+	/** Starting an authenticator, new recovery codes, turning off, signing devices out. */
 	"two_step.change": {
 		rules: [
 			{ by: "user", count: 20, per: HOUR },

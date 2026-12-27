@@ -219,14 +219,14 @@ export function SetupFlow({
 					? "Move to a new phone"
 					: recovered
 						? "Set up a new authenticator"
-						: "Protect your events"}
+						: "Protect your account"}
 			</h1>
 			<p className={styles.lede}>
 				{move
 					? "Set up the app on your new phone. The old one stops working once you finish."
 					: recovered
 						? "Your old authenticator app was removed. Set one up again, and you’ll get new recovery codes."
-						: "People who run events also sign in with a code from an app on their phone, so a stolen email account can’t reach your guests. It takes about a minute."}
+						: "Optional. Also sign in with a code from an app on your phone, so someone who gets into your email can’t reach your events or guests. It takes about a minute."}
 			</p>
 			<form className={styles.actions} action={action}>
 				<input type="hidden" name="next" value={next} />
@@ -243,6 +243,12 @@ export function SetupFlow({
 				>
 					{pending ? "Starting…" : "Start"}
 				</button>
+				{move ? null : (
+					// Two-step sign-in is each person's choice.
+					<a className={`${styles.btn} ${styles.btnQuiet}`} href={next}>
+						Not now
+					</a>
+				)}
 			</form>
 		</>,
 	);

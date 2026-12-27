@@ -395,7 +395,9 @@ export async function register(
 	// Signed in: the place becomes theirs if the account's email is this one
 	// (the database compares; nothing sent decides it).
 	const user = await getCurrentUser();
-	const person: Person | null = user ? { id: user.id, aal: user.aal } : null;
+	const person: Person | null = user
+		? { id: user.id, aal: user.aal, hasAuthenticator: user.hasAuthenticator }
+		: null;
 	const answers = submission.rows.map((row) => ({
 		field_id: row.fieldId,
 		value: row.value,

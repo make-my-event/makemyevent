@@ -9,6 +9,7 @@ import { contentSecurityPolicy, NONCE_HEADER } from "../csp";
 import { env } from "../env";
 import { type SessionEnd, sessionEnd } from "../session-limits";
 import { hardenCookie } from "./cookies";
+import { forwardedHeaders } from "./forwarded";
 import { DISPLAY_NAME_HEADER, encodeDisplayName } from "./display-name";
 
 /** Supabase names every auth cookie, session and PKCE verifier alike, `sb-…`. */
@@ -106,6 +107,9 @@ export async function updateSession(request: NextRequest) {
 		env.supabaseUrl,
 		env.supabasePublishableKey,
 		{
+			global: {
+				headers: forwardedHeaders((name) => request.headers.get(name)),
+			},
 			cookies: {
 				getAll() {
 					return request.cookies.getAll();
