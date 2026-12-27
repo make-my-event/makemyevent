@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams, useSelectedLayoutSegment } from "next/navigation";
+import ui from "@/components/ui/ui.module.css";
 import styles from "./toolbar.module.css";
 import {
 	isWorkspace,
@@ -32,11 +33,13 @@ export function WorkspaceSettings({
 		<>
 			<span className={styles.divider} aria-hidden="true" />
 			<Link
-				className={styles.iconButton}
+				className={`${ui.iconButton} ${ui.iconQuiet} ${ui.iconLarge} ${ui.tipEnd} ${ui.tipBelow}`}
 				href={org.settingsHref}
-				title={`${org.name} settings`}
+				aria-label={`${org.name} settings`}
 			>
-				<span className={styles.srOnly}>{org.name} settings</span>
+				<span className={ui.tip} aria-hidden="true">
+					Settings
+				</span>
 				<svg
 					viewBox="0 0 24 24"
 					fill="none"

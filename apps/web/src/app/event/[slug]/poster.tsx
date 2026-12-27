@@ -5,6 +5,7 @@ import { CloseIcon } from "@/components/icons";
 import { ownClose, useModalDialog } from "@/components/ui/use-modal-dialog";
 import type { PosterShape } from "@/lib/poster-shape";
 import styles from "./event-page.module.css";
+import { IconButton } from "@/components/ui/icon-button";
 
 /**
  * The poster on the ticket strip, small and whole: square or 4:5, as it
@@ -67,14 +68,16 @@ export function Poster({
 					<h2 className={styles.dialogTitle} id={`${id}title`}>
 						{title}
 					</h2>
-					<button
-						type="button"
-						className={styles.iconButton}
+					<IconButton
+						look="quiet"
+						size="large"
+						label="Close"
+						tipAlign="end"
+						tipSide="below"
 						onClick={() => ref.current?.close()}
 					>
 						<CloseIcon />
-						<span className={styles.srOnly}>Close</span>
-					</button>
+					</IconButton>
 				</div>
 				{open ? (
 					// biome-ignore lint/performance/noImgElement: the same upload, at full size

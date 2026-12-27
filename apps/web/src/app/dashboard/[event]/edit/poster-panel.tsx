@@ -7,6 +7,7 @@ import { type PosterShape, posterShape, shapeOfSize } from "@/lib/poster-shape";
 import styles from "./event-page.module.css";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { postWithProgress } from "@/lib/upload-progress";
+import { IconButton } from "@/components/ui/icon-button";
 
 type Kind = "poster" | "logo";
 const ACCEPT = "image/jpeg,image/png,image/webp";
@@ -247,22 +248,24 @@ export function PosterPanel({
 				    its height whether or not there is a poster. */}
 				{media.poster ? (
 					<div className={styles.posterTools}>
-						<button
-							type="button"
-							className={styles.toolButton}
+						<IconButton
+							label="Replace poster"
+							tipSide="below"
 							onClick={() => posterInput.current?.click()}
 							disabled={busy !== null}
 						>
-							Replace
-						</button>
-						<button
-							type="button"
-							className={`${styles.toolButton} ${styles.toolDanger}`}
+							<UploadIcon />
+						</IconButton>
+						<IconButton
+							danger
+							label="Remove poster"
+							tipSide="below"
+							tipAlign="end"
 							onClick={() => void remove("poster")}
 							disabled={busy !== null}
 						>
-							Remove
-						</button>
+							<TrashIcon />
+						</IconButton>
 					</div>
 				) : null}
 			</div>

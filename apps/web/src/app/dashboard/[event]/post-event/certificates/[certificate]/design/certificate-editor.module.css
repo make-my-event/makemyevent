@@ -480,38 +480,6 @@
 	transform: translateY(var(--space-xs));
 }
 
-.floatButton {
-	display: inline-flex;
-	align-items: center;
-	gap: var(--space-2xs);
-	min-height: 28px;
-	padding: 0 var(--space-xs);
-	border: 0;
-	border-radius: var(--radius-s);
-	background: none;
-	color: var(--ink);
-	font: inherit;
-	font-size: var(--text-caption);
-	font-weight: 500;
-	white-space: nowrap;
-	cursor: pointer;
-}
-
-.floatButton:hover {
-	background: var(--tint);
-}
-
-.floatButton[data-danger]:hover {
-	background: color-mix(in srgb, var(--alert) 10%, var(--surface));
-	color: var(--alert);
-}
-
-.floatButton svg {
-	width: 14px;
-	height: 14px;
-}
-
-.floatButton:focus-visible,
 .undo:focus-visible,
 .dropZone:focus-visible,
 .addCode:focus-visible,

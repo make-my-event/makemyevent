@@ -28,6 +28,8 @@ import { offerAgain, type ReviewDecision, reviewGuest } from "./review-actions";
 import { getPass, type PassView, sendPasses } from "./passes";
 import styles from "./guests.module.css";
 import { knownDoor } from "../scan-qr/door-memory";
+import { IconButton } from "@/components/ui/icon-button";
+import { useCopy } from "@/components/ui/use-copy";
 
 /** A quoted reason, with a full stop after it unless it ends in one. */
 function quoted(reason: string): string {
@@ -81,7 +83,7 @@ export function GuestPanel({
 		"loading" | "ready" | "missing" | "failed"
 	>("loading");
 	const [error, setError] = useState<string | null>(null);
-	const [copied, setCopied] = useState<string | null>(null);
+	const { copiedKey: copied, copy } = useCopy();
 	// Each action has its own busy state, so a button only says it is working
 	// when it is the one at work; any of them busy holds the others back.
 	const [checking, startCheck] = useTransition();
@@ -141,26 +143,11 @@ export function GuestPanel({
 		setMoveTo("");
 	}, [openId]);
 
-	useEffect(() => {
-		if (!copied) return;
-		const timer = window.setTimeout(() => setCopied(null), 2000);
-		return () => window.clearTimeout(timer);
-	}, [copied]);
-
 	const at = openId ? order.indexOf(openId) : -1;
 	const previous = at > 0 ? order[at - 1] : undefined;
 	const next = at >= 0 && at < order.length - 1 ? order[at + 1] : undefined;
 	const shown = state === "ready" && guest?.id === openId ? guest : null;
 	const checkedIn = shown ? shown.checkIns.length > 0 : false;
-
-	async function copy(key: string, text: string) {
-		try {
-			await navigator.clipboard.writeText(text);
-			setCopied(key);
-		} catch {
-			// Refused: the text is still there to select by hand.
-		}
-	}
 
 	function toggleCheckIn() {
 		if (!shown) return;
@@ -329,32 +316,30 @@ export function GuestPanel({
 						) : null}
 					</h3>
 					<div className={styles.panelNav}>
-						<button
-							type="button"
-							className={styles.iconButton}
+						<IconButton
+							label="Previous guest"
+							tipSide="below"
 							disabled={!previous}
 							onClick={() => previous && onOpen(previous)}
 						>
 							<RightIcon className={styles.flip} />
-							<span className={styles.srOnly}>Previous guest</span>
-						</button>
-						<button
-							type="button"
-							className={styles.iconButton}
+						</IconButton>
+						<IconButton
+							label="Next guest"
+							tipSide="below"
 							disabled={!next}
 							onClick={() => next && onOpen(next)}
 						>
 							<RightIcon />
-							<span className={styles.srOnly}>Next guest</span>
-						</button>
-						<button
-							type="button"
-							className={styles.iconButton}
+						</IconButton>
+						<IconButton
+							label="Close"
+							tipSide="below"
+							tipAlign="end"
 							onClick={() => ref.current?.close()}
 						>
 							<CloseIcon />
-							<span className={styles.srOnly}>Close</span>
-						</button>
+						</IconButton>
 					</div>
 				</header>
 
@@ -399,7 +384,7 @@ export function GuestPanel({
 									<button
 										type="button"
 										className={styles.code}
-										onClick={() => copy("code", shown.ticketCode)}
+										onClick={() => copy(shown.ticketCode, "code")}
 									>
 										{shown.ticketCode}
 										<IconSwap
@@ -648,7 +633,7 @@ export function GuestPanel({
 													<button
 														type="button"
 														className={styles.copyAnswer}
-														onClick={() => copy(answer.id, answer.text)}
+														onClick={() => copy(answer.text, answer.id)}
 													>
 														{answer.text}
 														<span
@@ -816,23 +801,18 @@ export function GuestPanel({
 									</>
 								) : (
 									<>
-										<button
-											type="button"
-											className={`${styles.iconButton} ${styles.tipHost} ${styles.tipStart}`}
+										<IconButton
+											label={mailing ? "Sending pass" : "Send pass"}
+											tip={mailing ? "Sending…" : "Send pass"}
+											tipAlign="start"
 											disabled={pending || shown.status !== "confirmed"}
 											onClick={emailPass}
-											aria-label={mailing ? "Sending pass" : "Send pass"}
 											aria-busy={mailing}
 										>
 											<MailIcon />
-											<span className={styles.tip}>
-												{mailing ? "Sending…" : "Send pass"}
-											</span>
-										</button>
-										<button
-											type="button"
-											className={`${styles.iconButton} ${styles.tipHost}`}
-											aria-label="Edit submission"
+										</IconButton>
+										<IconButton
+											label="Edit submission"
 											onClick={() => {
 												const guestId = shown.id;
 												ref.current?.close();
@@ -840,22 +820,20 @@ export function GuestPanel({
 											}}
 										>
 											<EditIcon />
-											<span className={styles.tip}>Edit submission</span>
-										</button>
-										<button
-											type="button"
-											className={`${styles.iconButton} ${styles.deleteAction} ${styles.tipHost} ${styles.tipEnd}`}
+										</IconButton>
+										<IconButton
+											danger
+											label="Delete submission"
+											tipAlign="end"
 											disabled={pending}
 											onClick={() => {
 												setTellGuest(true);
 												setCancelNote("");
 												setConfirmCancel(true);
 											}}
-											aria-label="Delete submission"
 										>
 											<TrashIcon />
-											<span className={styles.tip}>Delete submission</span>
-										</button>
+										</IconButton>
 									</>
 								)}
 							</div>

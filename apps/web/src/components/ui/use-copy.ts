@@ -3,26 +3,37 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
- * Copies text and remembers, for two seconds, that it did. Refused
- * clipboard access changes nothing on screen: the text is still there to
- * select by hand.
+ * Puts text on the clipboard. False when the browser refused: the caller
+ * says so, and the text is still there to select by hand.
+ */
+export async function copyText(text: string): Promise<boolean> {
+	try {
+		await navigator.clipboard.writeText(text);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * Copies text and remembers, for two seconds, that it did. `copied` is
+ * whether anything was; `copiedKey` which item, for a panel that copies
+ * several things (`copy(text, key)`). A refused copy changes nothing on
+ * screen. Resolves to whether it worked.
  */
 export function useCopy() {
-	const [copied, setCopied] = useState(false);
+	const [copiedKey, setCopiedKey] = useState<string | null>(null);
 	const timer = useRef<number | undefined>(undefined);
 
 	useEffect(() => () => window.clearTimeout(timer.current), []);
 
-	const copy = useCallback(async (text: string) => {
-		try {
-			await navigator.clipboard.writeText(text);
-		} catch {
-			return;
-		}
-		setCopied(true);
+	const copy = useCallback(async (text: string, key = "copied") => {
+		if (!(await copyText(text))) return false;
+		setCopiedKey(key);
 		window.clearTimeout(timer.current);
-		timer.current = window.setTimeout(() => setCopied(false), 2000);
+		timer.current = window.setTimeout(() => setCopiedKey(null), 2000);
+		return true;
 	}, []);
 
-	return { copied, copy };
+	return { copied: copiedKey !== null, copiedKey, copy };
 }

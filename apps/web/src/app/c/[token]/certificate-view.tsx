@@ -22,6 +22,7 @@ import {
 import { noteCertificateView } from "./actions";
 import styles from "./certificate.module.css";
 import { NameFix, type NameFixState } from "./name-fix";
+import { IconButton } from "@/components/ui/icon-button";
 
 /** "Asha Rao - Participation certificate", safe as a file name anywhere. */
 function fileName(name: string, certificate: string): string {
@@ -208,18 +209,19 @@ export function CertificateView({
 						<dt>Certificate ID</dt>
 						<dd className={styles.idRow}>
 							<output className={styles.id}>{certificateId}</output>
-							<button
-								type="button"
-								className={styles.iconButton}
+							<IconButton
+								look="quiet"
+								label="Copy certificate ID"
+								tip={id.copied ? "Copied" : "Copy ID"}
+								tipAlign="end"
 								onClick={() => id.copy(certificateId)}
-								aria-label="Copy certificate ID"
 							>
 								<IconSwap
 									swapped={id.copied}
 									from={<CopyIcon />}
 									to={<TickIcon />}
 								/>
-							</button>
+							</IconButton>
 						</dd>
 					</div>
 				</dl>

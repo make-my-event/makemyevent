@@ -14,6 +14,7 @@ import {
 	setDoors,
 } from "./doors-actions";
 import styles from "./scanner.module.css";
+import { IconButton } from "@/components/ui/icon-button";
 
 export type Door = { id: string; name: string };
 export type DoorState = {
@@ -228,15 +229,17 @@ export function DoorsPanel({
 									if (e.key === "Enter") e.currentTarget.blur();
 								}}
 							/>
-							<button
-								type="button"
-								className={styles.iconButton}
-								aria-label={`Remove ${d.name}`}
+							<IconButton
+								size="large"
+								danger
+								label={`Remove ${d.name}`}
+								tip="Remove door"
+								tipAlign="end"
 								disabled={pending}
 								onClick={() => act(() => removeDoor(eventId, d.id))}
 							>
 								<TrashIcon />
-							</button>
+							</IconButton>
 						</li>
 					))}
 				</ul>
