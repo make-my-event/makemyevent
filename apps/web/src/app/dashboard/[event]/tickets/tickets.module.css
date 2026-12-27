@@ -688,11 +688,20 @@
 	font-weight: 700;
 }
 
+/* A card header's action (Close sales, Edit design): the same compact
+   button as New ticket, so every header action is one size. */
+.headAction {
+	composes: newButton;
+	text-decoration: none;
+}
+
+.headAction:disabled {
+	cursor: default;
+	opacity: 0.6;
+}
+
 .passEdit {
-	composes: secondary from "../../../../components/ui/ui.module.css";
-	display: inline-flex;
-	align-items: center;
-	gap: var(--space-xs);
+	composes: headAction;
 }
 
 .passEdit:focus-visible {
