@@ -1,17 +1,22 @@
 import Link from "next/link";
+import { graph, JsonLd, webPage } from "@/components/json-ld";
+import { LastUpdated } from "@/components/last-updated";
 import {
 	BUSINESS,
 	PAID_TICKET_FEE,
 	PAID_TICKET_FEE_TEXT,
 } from "@/lib/business";
+import { PAGE_UPDATED } from "@/lib/page-dates";
 import { publicPageMetadata } from "@/lib/site";
 import styles from "../../content.module.css";
 import pricing from "./pricing.module.css";
 
+const DESCRIPTION = `Free events cost nothing on MakeMyEvent. Paid events pay ${PAID_TICKET_FEE_TEXT} per paid ticket, payment gateway fee included, with nothing upfront.`;
+
 export const metadata = publicPageMetadata({
 	path: "/pricing",
 	title: "Pricing",
-	description: `Free events cost nothing on MakeMyEvent. Paid events pay ${PAID_TICKET_FEE_TEXT} per paid ticket, payment gateway fee included, with nothing upfront.`,
+	description: DESCRIPTION,
 });
 
 /** A worked example, in whole rupees. */
@@ -38,9 +43,20 @@ function Tick() {
 export default function PricingPage() {
 	return (
 		<main className={styles.page}>
+			<JsonLd
+				data={graph(
+					webPage({
+						path: "/pricing",
+						name: "Pricing",
+						description: DESCRIPTION,
+						dateModified: PAGE_UPDATED["/pricing"],
+					}),
+				)}
+			/>
 			<div className={styles.inner}>
 				<div className={styles.column}>
 					<h1 className={styles.h1}>Simple, transparent pricing.</h1>
+					<LastUpdated date={PAGE_UPDATED["/pricing"]} />
 					<p className={styles.lede}>
 						Nothing upfront and no monthly fee. Free events stay free, and paid
 						events pay a small fee only on tickets actually sold.
@@ -130,12 +146,24 @@ export default function PricingPage() {
 							the bank reference.
 						</p>
 
+						<h2>Who pays the fee</h2>
+						<p>
+							The organiser chooses, for each paid ticket. By default the
+							attendee pays the fee on top of the ticket price, and sees both
+							before paying. The organiser can instead take the fee from the
+							ticket price, so the attendee pays exactly the price shown and the
+							fee comes out of the organiser&rsquo;s share.
+						</p>
+
 						<h2>An example</h2>
 						<p>
 							On a ₹{EXAMPLE_PRICE} ticket the fee is {PAID_TICKET_FEE.percent}%
 							of ₹{EXAMPLE_PRICE} plus ₹{PAID_TICKET_FEE.fixedRupees}, which is
-							₹{EXAMPLE_FEE}. The attendee sees the ticket price and the fee
-							before they pay.
+							₹{EXAMPLE_FEE}. If the attendee pays it, they pay ₹
+							{EXAMPLE_PRICE + EXAMPLE_FEE} and the organiser receives ₹
+							{EXAMPLE_PRICE}. If the organiser takes it from the price, the
+							attendee pays ₹{EXAMPLE_PRICE} and the organiser receives ₹
+							{EXAMPLE_PRICE - EXAMPLE_FEE}.
 						</p>
 
 						<h2>Good to know</h2>

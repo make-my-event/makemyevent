@@ -627,6 +627,30 @@
 	color: var(--muted);
 }
 
+.trustLink {
+	display: inline-flex;
+	align-items: center;
+	min-height: 24px;
+	color: inherit;
+	text-decoration: underline;
+	text-decoration-color: var(--perforation);
+	text-underline-offset: 0.25em;
+	transition:
+		color var(--motion),
+		text-decoration-color var(--motion);
+}
+
+.trustLink:hover {
+	color: var(--ink);
+	text-decoration-color: currentColor;
+}
+
+.trustLink:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+	border-radius: var(--radius-s);
+}
+
 .trustLead {
 	margin: 0;
 	color: var(--ink);

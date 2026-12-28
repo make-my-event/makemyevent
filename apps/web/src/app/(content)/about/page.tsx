@@ -1,21 +1,37 @@
 import Link from "next/link";
 import { ADDRESS_LINE, BUSINESS, PAID_TICKET_FEE_TEXT } from "@/lib/business";
+import { graph, JsonLd, webPage } from "@/components/json-ld";
+import { LastUpdated } from "@/components/last-updated";
+import { PAGE_UPDATED } from "@/lib/page-dates";
 import { publicPageMetadata } from "@/lib/site";
 import styles from "../../content.module.css";
+
+const DESCRIPTION =
+	"Why MakeMyEvent exists, who owns and runs it, and what it costs to use.";
 
 export const metadata = publicPageMetadata({
 	path: "/about",
 	title: "About",
-	description:
-		"Why MakeMyEvent exists, who owns and runs it, and what it costs to use.",
+	description: DESCRIPTION,
 });
 
 export default function AboutPage() {
 	return (
 		<main className={styles.page}>
+			<JsonLd
+				data={graph(
+					webPage({
+						path: "/about",
+						name: "About",
+						description: DESCRIPTION,
+						dateModified: PAGE_UPDATED["/about"],
+					}),
+				)}
+			/>
 			<div className={styles.inner}>
 				<div className={styles.column}>
 					<h1 className={styles.h1}>Built for the people who organise.</h1>
+					<LastUpdated date={PAGE_UPDATED["/about"]} />
 					<p className={styles.lede}>
 						MakeMyEvent gives community organisers the ticketing tools that
 						large conferences take for granted, without the cost or the setup.
