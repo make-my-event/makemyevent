@@ -1,47 +1,55 @@
 import type { CertFont } from "@makemyevent/core";
-import {
-	Bricolage_Grotesque,
-	Great_Vibes,
-	IBM_Plex_Sans,
-	IBM_Plex_Serif,
-	Playfair_Display,
-} from "next/font/google";
+import localFont from "next/font/local";
 
 /**
  * The faces a certificate is printed in (design-spec.md, Certificate
  * colours), for the pages that draw one: the editor and the certificate's
  * own page. Not preloaded: only those pages use them. Regular and bold of
- * each, as a layer may be either; Great Vibes has one weight.
+ * each, as a layer may be either; Great Vibes has one weight. The files live
+ * in the repo (assets/fonts), so a build never downloads them.
  */
-const playfair = Playfair_Display({
-	subsets: ["latin"],
-	weight: ["400", "700"],
+const playfair = localFont({
+	src: [
+		{ path: "../assets/fonts/playfair-display-400.woff2", weight: "400" },
+		{ path: "../assets/fonts/playfair-display-700.woff2", weight: "700" },
+	],
 	display: "swap",
 	preload: false,
+	adjustFontFallback: "Times New Roman",
 });
-const greatVibes = Great_Vibes({
-	subsets: ["latin"],
-	weight: ["400"],
+const greatVibes = localFont({
+	src: "../assets/fonts/great-vibes-400.woff2",
+	weight: "400",
 	display: "swap",
 	preload: false,
+	adjustFontFallback: "Times New Roman",
 });
-const plexSerif = IBM_Plex_Serif({
-	subsets: ["latin"],
-	weight: ["400", "700"],
+const plexSerif = localFont({
+	src: [
+		{ path: "../assets/fonts/ibm-plex-serif-400.woff2", weight: "400" },
+		{ path: "../assets/fonts/ibm-plex-serif-700.woff2", weight: "700" },
+	],
 	display: "swap",
 	preload: false,
+	adjustFontFallback: "Times New Roman",
 });
-const plexSans = IBM_Plex_Sans({
-	subsets: ["latin"],
-	weight: ["400", "700"],
+const plexSans = localFont({
+	src: [
+		{ path: "../assets/fonts/ibm-plex-sans-400.woff2", weight: "400" },
+		{ path: "../assets/fonts/ibm-plex-sans-700.woff2", weight: "700" },
+	],
 	display: "swap",
 	preload: false,
+	adjustFontFallback: "Arial",
 });
-const bricolage = Bricolage_Grotesque({
-	subsets: ["latin"],
-	weight: ["400", "700"],
+const bricolage = localFont({
+	src: [
+		{ path: "../assets/fonts/bricolage-grotesque-400.woff2", weight: "400" },
+		{ path: "../assets/fonts/bricolage-grotesque-700.woff2", weight: "700" },
+	],
 	display: "swap",
 	preload: false,
+	adjustFontFallback: "Arial",
 });
 
 const FACES = {

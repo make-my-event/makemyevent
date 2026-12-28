@@ -1,9 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import {
-	Bricolage_Grotesque,
-	IBM_Plex_Mono,
-	IBM_Plex_Sans,
-} from "next/font/google";
+import localFont from "next/font/local";
 import { headers } from "next/headers";
 import { NONCE_HEADER } from "@/lib/csp";
 import { SITE_ORIGIN } from "@/lib/site";
@@ -11,25 +7,30 @@ import { THEME_SCRIPT } from "@/lib/theme-script.mjs";
 import "./globals.css";
 
 // Weights from design-spec.md: display 700; body 400, 500, 700.
-const display = Bricolage_Grotesque({
-	subsets: ["latin"],
-	weight: ["700"],
+// The files live in the repo (assets/fonts), so a build never downloads
+// them: fetching from Google at build time failed builds at random.
+const display = localFont({
+	src: "../assets/fonts/bricolage-grotesque-700.woff2",
+	weight: "700",
 	variable: "--face-display",
 	display: "swap",
 });
 
-const body = IBM_Plex_Sans({
-	subsets: ["latin"],
-	weight: ["400", "500", "700"],
+const body = localFont({
+	src: [
+		{ path: "../assets/fonts/ibm-plex-sans-400.woff2", weight: "400" },
+		{ path: "../assets/fonts/ibm-plex-sans-500.woff2", weight: "500" },
+		{ path: "../assets/fonts/ibm-plex-sans-700.woff2", weight: "700" },
+	],
 	variable: "--face-body",
 	display: "swap",
 });
 
 // Only small details use the mono face — ticket codes and IDs — so it must
 // not compete for bandwidth with the text that decides first paint.
-const mono = IBM_Plex_Mono({
-	subsets: ["latin"],
-	weight: ["400"],
+const mono = localFont({
+	src: "../assets/fonts/ibm-plex-mono-400.woff2",
+	weight: "400",
 	variable: "--face-mono",
 	display: "swap",
 	preload: false,
