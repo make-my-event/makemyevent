@@ -36,6 +36,8 @@ export function DoorGuests({
 	onCheckIn,
 	onUndo,
 	onWalkIn,
+	onOpen,
+	give = null,
 }: {
 	eventId: string;
 	/** Bumped after a check-in or an undo here: read the list again. */
@@ -48,6 +50,10 @@ export function DoorGuests({
 	onUndo: (guest: DoorGuest) => Promise<void>;
 	/** Shown to those who may add guests. */
 	onWalkIn: (() => void) | null;
+	/** Opens the guest's panel, as in Guests. */
+	onOpen: (guest: DoorGuest) => void;
+	/** Handing out an item: each row gives it, instead of Check in. */
+	give?: { item: string; onGive: (guest: DoorGuest) => Promise<void> } | null;
 }) {
 	const id = useId();
 	const [filter, setFilter] = useState<DoorFilter>("all");
@@ -226,7 +232,13 @@ export function DoorGuests({
 										aria-hidden="true"
 									/>
 									<span className={styles.rowText}>
-										<span className={styles.rowName}>{g.name}</span>
+										<button
+											type="button"
+											className={styles.rowName}
+											onClick={() => onOpen(g)}
+										>
+											{g.name}
+										</button>
 										<span className={styles.meta}>
 											{g.ticket}, <span className={styles.mono}>{g.code}</span>
 										</span>
@@ -242,7 +254,7 @@ export function DoorGuests({
 											{clock(new Date(g.in.at).getTime())}
 											{g.in.door ? `, ${g.in.door}` : ""}
 										</button>
-									) : (
+									) : give ? null : (
 										<button
 											type="button"
 											className={styles.secondaryButton}
@@ -253,6 +265,18 @@ export function DoorGuests({
 											{busy === g.id ? "Checking…" : "Check in"}
 										</button>
 									)}
+									{give ? (
+										<button
+											type="button"
+											className={styles.secondaryButton}
+											disabled={busy === g.id}
+											aria-busy={busy === g.id || undefined}
+											aria-label={`Give ${give.item} to ${g.name}`}
+											onClick={() => void act(g, give.onGive)}
+										>
+											{busy === g.id ? "Giving…" : "Give"}
+										</button>
+									) : null}
 								</div>
 								{g.in && expanded ? (
 									<div className={styles.rowMore} id={`${id}${g.id}`}>

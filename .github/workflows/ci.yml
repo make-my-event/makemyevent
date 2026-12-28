@@ -261,6 +261,9 @@ jobs:
       - name: Door checks are picked only by the team, never email or phone
         run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/door-checks.sql
 
+      - name: Goodies go only to checked-in guests, once each, while stock lasts
+        run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/goodies.sql
+
       - name: Type check
         run: pnpm typecheck
 
