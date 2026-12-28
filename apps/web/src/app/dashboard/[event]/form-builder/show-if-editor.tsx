@@ -16,6 +16,7 @@ import {
 import { useId } from "react";
 import { AlertIcon } from "./kind-icon";
 import styles from "./form-builder.module.css";
+import { IconButton } from "@/components/ui/icon-button";
 
 type Ticket = { id: string; name: string };
 
@@ -251,18 +252,17 @@ export function ShowIfEditor({
 											}
 										/>
 
-										<button
-											type="button"
-											className={styles.iconButton}
+										<IconButton
+											look="quiet"
+											label={`Remove condition ${i + 1}`}
+											tip="Remove condition"
+											tipAlign="end"
 											onClick={() =>
 												update(showIf.conditions.filter((_, j) => j !== i))
 											}
 										>
 											<CloseIcon />
-											<span className={styles.srOnly}>
-												Remove condition {i + 1}
-											</span>
-										</button>
+										</IconButton>
 									</div>
 									{problem ? (
 										<p className={styles.fieldError} id={`${rowId}e`}>

@@ -4,7 +4,15 @@ import { ChevronDownIcon } from "@/components/icons";
 import { useId, useRef, useState } from "react";
 import styles from "./pick-menu.module.css";
 
-export type PickOption = { value: string; label: string };
+export type PickOption = {
+	value: string;
+	label: string;
+	/**
+	 * A tick box, not a choice: pressing it toggles it (onPick with its
+	 * value) and the list stays open, so several can be ticked in one go.
+	 */
+	checked?: boolean;
+};
 export type PickGroup = { label?: string; options: readonly PickOption[] };
 
 /**
@@ -132,7 +140,11 @@ export function PickMenu({
 		list[(at + step + list.length) % list.length]?.focus();
 	}
 
-	function pick(next: string) {
+	function pick(next: string, box: boolean) {
+		if (box) {
+			onPick(next);
+			return;
+		}
 		panelRef.current?.hidePopover();
 		buttonRef.current?.focus();
 		if (next !== value) onPick(next);
@@ -183,7 +195,8 @@ export function PickMenu({
 	);
 
 	function renderItem(option: PickOption) {
-		const current = option.value === value;
+		const box = option.checked !== undefined;
+		const current = !box && option.value === value;
 		return (
 			<button
 				key={option.value}
@@ -191,9 +204,15 @@ export function PickMenu({
 				className={styles.item}
 				data-value={option.value}
 				aria-current={current || undefined}
-				onClick={() => pick(option.value)}
+				aria-pressed={box ? option.checked : undefined}
+				onClick={() => pick(option.value, box)}
 				onKeyDown={onItemKey}
 			>
+				{box ? (
+					<span className={styles.box} aria-hidden="true">
+						{option.checked ? <Tick /> : null}
+					</span>
+				) : null}
 				<span className={styles.itemText}>{option.label}</span>
 				{current ? <Tick /> : null}
 			</button>

@@ -2,6 +2,9 @@
 
 import {
 	type FormField,
+	GIVE_WORDS,
+	giveKind,
+	giveTitle,
 	repeatGuard,
 	SCAN_WORDS,
 	type ScanKind,
@@ -9,9 +12,13 @@ import {
 } from "@makemyevent/core";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { CloseIcon } from "@/components/icons";
+import { CloseIcon, SoundOffIcon, SoundOnIcon } from "@/components/icons";
+import { IconButton } from "@/components/ui/icon-button";
+import { PickMenu } from "@/components/ui/pick-menu";
+import { undoHandout } from "../goodies/actions";
 import { undoCheckIn } from "../guests/actions";
-import { GuestFormPanel } from "../guests/guest-form-panel";
+import { type FormMode, GuestFormPanel } from "../guests/guest-form-panel";
+import { GuestPanel } from "../guests/guest-panel";
 import { sendPasses } from "../guests/passes";
 import {
 	checkInGuest,
@@ -25,6 +32,12 @@ import {
 } from "./actions";
 import { type DoorChecks, DoorChecksPanel } from "./door-checks";
 import { DoorGuests } from "./door-guests";
+import {
+	type GiveResult,
+	type GiveTo,
+	giveAlso,
+	giveGoodie,
+} from "./goodie-actions";
 import { knownDoor, rememberDoor } from "./door-memory";
 import {
 	DoorPicker,
@@ -52,9 +65,20 @@ const REPEAT_MS = 5000;
 const FRAME_MS = 120;
 const COUNT_MS = 5000;
 const KEYS = { sound: "scanner-sound", auto: "scanner-auto" };
+/** What this phone hands out at an event, if not check-in: an item's id. */
+const giveKey = (eventId: string) => `scanner-give:${eventId}`;
+/** What this phone also hands out at each check-in: item ids, as JSON. */
+const alsoKey = (eventId: string) => `scanner-also:${eventId}`;
 
+type Gift = Extract<GiveResult, { ok: true }>;
 type Answer =
-	| { kind: ScanKind; result: Extract<ScanResult, { ok: true }> }
+	| {
+			kind: ScanKind;
+			result: Extract<ScanResult, { ok: true }>;
+			/** "Also hand out": what each ticked item came to. */
+			gifts?: GiveResult[];
+	  }
+	| { kind: ScanKind; gift: Gift }
 	| { kind: "stop"; message: string }
 	| { kind: "note"; message: string };
 type Phase =
@@ -104,6 +128,8 @@ export function Scanner({
 	eventId,
 	dayLabel,
 	checkout,
+	goodies,
+	guestPanel,
 	initialCount,
 	doors,
 	doorSetup,
@@ -114,6 +140,14 @@ export function Scanner({
 	dayLabel: string | null;
 	/** Check-out scan is on: the door scans people out and back in. */
 	checkout: boolean;
+	/** Goodies on the scanner: staff may hand one out instead of checking in. */
+	goodies: { id: string; name: string; eachCount: number }[];
+	/** The Guests section's panel, opened from a name in the door's list. */
+	guestPanel: {
+		timeZone: string | null;
+		canManage: boolean;
+		groups: { id: string; name: string }[] | null;
+	};
 	initialCount: DoorCount | null;
 	/** The event's doors, and this person's if they're held to one. */
 	doors: DoorState;
@@ -160,9 +194,21 @@ export function Scanner({
 	const [torch, setTorch] = useState<boolean | null>(null);
 	const online = useOnline();
 	const [version, setVersion] = useState(0);
-	const [adding, setAdding] = useState(false);
+	// The walk-in form, or Edit submission from the guest panel.
+	const [formMode, setFormMode] = useState<FormMode>(null);
+	const [openGuest, setOpenGuest] = useState<string | null>(null);
 	const [undoing, setUndoing] = useState(false);
 	const [, tick] = useState(0);
+	// Check in (null), or hand out this item: remembered on this phone.
+	const [givingId, setGiving] = useState<string | null>(null);
+	const giving = goodies.find((g) => g.id === givingId) ?? null;
+	const givingRef = useRef<string | null>(giving?.id ?? null);
+	givingRef.current = giving?.id ?? null;
+	// Checking in, and handing these out with each check-in.
+	const [alsoIds, setAlso] = useState<string[]>([]);
+	const also = goodies.filter((g) => alsoIds.includes(g.id));
+	const alsoRef = useRef<string[]>([]);
+	alsoRef.current = giving ? [] : also.map((g) => g.id);
 
 	const soundRef = useRef(sound);
 	soundRef.current = sound;
@@ -181,6 +227,34 @@ export function Scanner({
 		if (stored(KEYS.sound) === "off") setSound(false);
 		if (stored(KEYS.auto) === "off") setAuto(false);
 	}, []);
+	useEffect(() => {
+		const known = stored(giveKey(eventId));
+		setGiving(known && goodies.some((g) => g.id === known) ? known : null);
+		try {
+			const ticked: unknown = JSON.parse(stored(alsoKey(eventId)) ?? "[]");
+			setAlso(
+				Array.isArray(ticked)
+					? goodies.filter((g) => ticked.includes(g.id)).map((g) => g.id)
+					: [],
+			);
+		} catch {
+			setAlso([]);
+		}
+	}, [eventId, goodies]);
+
+	function tickAlso(id: string, on: boolean) {
+		const next = on ? [...alsoIds, id] : alsoIds.filter((x) => x !== id);
+		setAlso(next);
+		store(alsoKey(eventId), JSON.stringify(next));
+	}
+
+	function pickTask(next: string | null) {
+		setGiving(next);
+		store(giveKey(eventId), next ?? "");
+		window.clearTimeout(holdRef.current);
+		setAnswer(null);
+		busyRef.current = false;
+	}
 
 	// The door this phone remembers, and what the Guests page will use.
 	useEffect(() => {
@@ -250,11 +324,11 @@ export function Scanner({
 
 	/** Says the answer: banner, aloud for screen readers, a sound, a buzz. */
 	const say = useCallback(
-		(result: ScanResult) => {
+		(result: ScanResult, gifts?: GiveResult[]) => {
 			const kind: ScanKind = result.ok ? scanKind(result.outcome) : "stop";
 			setAnswer(
 				result.ok
-					? { kind, result }
+					? { kind, result, ...(gifts?.length ? { gifts } : {}) }
 					: { kind: "stop", message: result.message },
 			);
 			const ctx = audioRef.current;
@@ -288,7 +362,29 @@ export function Scanner({
 			busyRef.current = true;
 			heldHowRef.current = how;
 			try {
-				say(await send());
+				const result = await send();
+				// Let in (or already in): hand out what this phone ticks too.
+				const ticked = alsoRef.current;
+				const gifts =
+					ticked.length > 0 &&
+					result.ok &&
+					result.guest &&
+					(result.outcome === "admitted" ||
+						result.outcome === "back_in" ||
+						result.outcome === "already_in")
+						? await giveAlso(
+								eventId,
+								ticked,
+								result.guest.id,
+								doorRef.current,
+							).catch((): GiveResult[] => [
+								{
+									ok: false,
+									message: "The goodies couldn't be handed out. Try again.",
+								},
+							])
+						: undefined;
+				say(result, gifts);
 			} catch {
 				say({
 					ok: false,
@@ -298,8 +394,94 @@ export function Scanner({
 				});
 			}
 		},
-		[say],
+		[say, eventId],
 	);
+
+	/** Says a hand-out's answer, as say() does a check-in's. */
+	const sayGift = useCallback((result: GiveResult) => {
+		const kind: ScanKind = result.ok ? giveKind(result.outcome) : "stop";
+		setAnswer(
+			result.ok
+				? { kind, gift: result }
+				: { kind: "stop", message: result.message },
+		);
+		const ctx = audioRef.current;
+		if (ctx && soundRef.current) playFor(ctx, kind);
+		navigator.vibrate?.(VIBRATE[kind]);
+		window.clearTimeout(holdRef.current);
+		if (autoRef.current && kind !== "hold")
+			holdRef.current = window.setTimeout(() => {
+				busyRef.current = false;
+			}, HOLD_MS[kind]);
+	}, []);
+
+	/** Hands the picked item to whoever was found. */
+	const give = useCallback(
+		async (to: GiveTo, how: "scan" | "manual" = "manual") => {
+			const item = givingRef.current;
+			if (!item) return;
+			busyRef.current = true;
+			heldHowRef.current = how;
+			try {
+				sayGift(await giveGoodie(eventId, item, to, doorRef.current));
+			} catch {
+				sayGift({
+					ok: false,
+					message: navigator.onLine
+						? "That couldn't be handed out. Try again."
+						: "No connection: it can't be handed out until it's back.",
+				});
+			}
+		},
+		[eventId, sayGift],
+	);
+
+	/** Not checked in yet: staff check them in, then give it, in one tap. */
+	async function checkInAndGive(guestId: string) {
+		setLettingIn(true);
+		try {
+			const result = await checkInGuest(
+				eventId,
+				guestId,
+				doorRef.current,
+				"in",
+				{
+					letIn: true,
+					method: heldHowRef.current,
+				},
+			);
+			if (
+				result.ok &&
+				(result.outcome === "admitted" ||
+					result.outcome === "back_in" ||
+					result.outcome === "already_in")
+			) {
+				setVersion((v) => v + 1);
+				void refreshCount();
+				await give({ guest: guestId }, heldHowRef.current);
+			} else say(result);
+		} catch {
+			say({ ok: false, message: "That couldn't be checked. Try again." });
+		} finally {
+			setLettingIn(false);
+		}
+		if (mode === "type") requestAnimationFrame(() => typeRef.current?.focus());
+	}
+
+	async function takeBack(gift: Gift) {
+		if (!gift.handout || !gift.guest) return;
+		setUndoing(true);
+		const result = await undoHandout(eventId, gift.handout);
+		setUndoing(false);
+		setAnswer(
+			result.ok
+				? {
+						kind: "note",
+						message: `Taken back: ${gift.item.name} from ${gift.guest.name}.`,
+					}
+				: { kind: "stop", message: result.message },
+		);
+	}
 
 	function dismiss() {
 		window.clearTimeout(holdRef.current);
@@ -352,12 +534,20 @@ export function Scanner({
 			) {
 				try {
 					const text = await read(video);
-					if (text && guardRef.current(text, Date.now()))
-						await check(
-							() =>
-								scanPass(eventId, text, doorRef.current, directionRef.current),
-							"scan",
-						);
+					if (text && guardRef.current(text, Date.now())) {
+						if (givingRef.current) await give({ pass: text }, "scan");
+						else
+							await check(
+								() =>
+									scanPass(
+										eventId,
+										text,
+										doorRef.current,
+										directionRef.current,
+									),
+								"scan",
+							);
+					}
 				} catch {
 					// A frame that couldn't be read: the next one will be.
 				}
@@ -369,7 +559,7 @@ export function Scanner({
 			stopped = true;
 			window.clearTimeout(timer);
 		};
-	}, [phase, mode, eventId, check]);
+	}, [phase, mode, eventId, check, give]);
 
 	async function start(side = facing) {
 		if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
@@ -488,30 +678,90 @@ export function Scanner({
 	});
 
 	async function undo(guestId: string, name: string) {
+		// What this check-in also handed out goes back with it.
+		const handouts =
+			answer && "result" in answer && answer.result.guest?.id === guestId
+				? (answer.gifts ?? []).flatMap((g) =>
+						g.ok && g.outcome === "given" && g.handout ? [g.handout] : [],
+					)
+				: [];
 		setUndoing(true);
 		const result = await undoCheckIn(eventId, guestId);
+		const back = result.ok
+			? await Promise.all(
+					handouts.map((h) =>
+						undoHandout(eventId, h).then(
+							(r) => r.ok,
+							() => false,
+						),
+					),
+				)
+			: [];
 		setUndoing(false);
 		if (result.ok) {
-			setAnswer({ kind: "note", message: `Check-in undone for ${name}.` });
+			setAnswer({
+				kind: "note",
+				message:
+					back.length === 0
+						? `Check-in undone for ${name}.`
+						: back.every(Boolean)
+							? `Check-in undone for ${name}, and their goodies taken back.`
+							: `Check-in undone for ${name}. Some goodies couldn't be taken back: an organizer can, from Goodies.`,
+			});
 			setVersion((v) => v + 1);
 			void refreshCount();
 		} else setAnswer({ kind: "stop", message: result.message });
 	}
 
+	const gift = answer && "gift" in answer ? answer.gift : null;
+	const giftTitle = gift
+		? giveTitle(gift.outcome, gift.item.name, gift.item.units)
+		: "";
 	const shown = answer && "result" in answer ? answer.result : null;
+	// "Also hand out", one line an item: given is good news, the rest a note.
+	const alsoLines = (
+		answer && "result" in answer ? (answer.gifts ?? []) : []
+	).map((g, i) =>
+		g.ok
+			? {
+					key: `${g.item.name}${i}`,
+					given: g.outcome === "given",
+					text:
+						giveTitle(g.outcome, g.item.name, g.item.units) +
+						(g.outcome === "given" && typeof g.left === "number"
+							? ` (${g.left === 0 ? "that was the last" : `${g.left.toLocaleString("en-IN")} left`})`
+							: g.outcome === "given" || g.outcome === "already"
+								? ""
+								: `: ${GIVE_WORDS[g.outcome]}`),
+				}
+			: { key: `x${i}`, given: false, text: g.message },
+	);
 	const words = shown ? SCAN_WORDS[shown.outcome] : null;
 	const guest = shown?.guest;
 	const spoken = answer
 		? "message" in answer
 			? answer.message
-			: [
-					words?.title,
-					guest?.name,
-					answer.kind === "stop" ? words?.detail : "",
-					answer.kind !== "stop" && guest?.group ? `Group ${guest.group}` : "",
-				]
-					.filter(Boolean)
-					.join(". ")
+			: gift
+				? [
+						giftTitle,
+						gift.guest?.name,
+						answer.kind === "stop" || answer.kind === "hold"
+							? GIVE_WORDS[gift.outcome]
+							: "",
+					]
+						.filter(Boolean)
+						.join(". ")
+				: [
+						words?.title,
+						guest?.name,
+						answer.kind === "stop" ? words?.detail : "",
+						answer.kind !== "stop" && guest?.group
+							? `Group ${guest.group}`
+							: "",
+						...alsoLines.map((l) => l.text),
+					]
+						.filter(Boolean)
+						.join(". ")
 		: "";
 
 	return (
@@ -538,7 +788,52 @@ export function Scanner({
 						</label>
 					))}
 				</fieldset>
-				{checkout ? (
+				{goodies.length > 0 ? (
+					<PickMenu
+						className={styles.task}
+						srLabel="At this scanner:"
+						value={giving ? `give:${giving.id}` : "checkin"}
+						groups={[
+							{ options: [{ value: "checkin", label: "Check in" }] },
+							{
+								label: "Also hand out at check-in",
+								options: goodies.map((g) => ({
+									value: `also:${g.id}`,
+									label: g.name,
+									checked: alsoIds.includes(g.id),
+								})),
+							},
+							{
+								label: "Only hand out",
+								options: goodies.map((g) => ({
+									value: `give:${g.id}`,
+									label: g.name,
+								})),
+							},
+						]}
+						onPick={(picked) => {
+							if (picked === "checkin") pickTask(null);
+							else if (picked.startsWith("give:")) pickTask(picked.slice(5));
+							else if (picked.startsWith("also:")) {
+								const item = picked.slice(5);
+								tickAlso(item, !alsoIds.includes(item));
+								// Ticking an item means checking in with it.
+								if (giving) pickTask(null);
+							}
+						}}
+					>
+						<span data-giving={giving ? true : undefined}>
+							{giving
+								? `Hand out ${giving.name}`
+								: also.length === 0
+									? "Check in"
+									: also.length === 1
+										? `Check in + ${also[0]?.name}`
+										: `Check in + ${also.length} items`}
+						</span>
+					</PickMenu>
+				) : null}
+				{checkout && !giving ? (
 					<fieldset className={styles.directions}>
 						<legend className={styles.srOnly}>Guests are</legend>
 						{(
@@ -634,6 +929,35 @@ export function Scanner({
 					<div className={styles.bannerText}>
 						{"message" in answer ? (
 							<p className={styles.bannerTitle}>{answer.message}</p>
+						) : gift ? (
+							<>
+								<p className={styles.bannerTitle}>
+									{giftTitle}
+									{gift.guest ? `: ${gift.guest.name}` : ""}
+									{gift.guest ? (
+										<span className={styles.bannerTicket}>
+											{" "}
+											{gift.guest.ticket}
+										</span>
+									) : null}
+								</p>
+								<p className={styles.bannerMeta}>
+									{answer.kind === "stop" || answer.kind === "hold"
+										? GIVE_WORDS[gift.outcome]
+										: gift.earlier
+											? `Got it at ${clock(new Date(gift.earlier.at).getTime())}${gift.earlier.by ? ` from ${gift.earlier.by}` : ""}${gift.earlier.door ? ` at ${gift.earlier.door}` : ""}, ${ago(gift.earlier.at, Date.now())}`
+											: [
+													gift.left === null || gift.left === undefined
+														? null
+														: gift.left === 0
+															? "That was the last"
+															: `${gift.left.toLocaleString("en-IN")} left`,
+													gift.guest?.code ?? null,
+												]
+													.filter(Boolean)
+													.join(", ")}
+								</p>
+							</>
 						) : (
 							<>
 								<p className={styles.bannerTitle}>
@@ -658,6 +982,15 @@ export function Scanner({
 													.filter(Boolean)
 													.join(", ")}
 								</p>
+								{alsoLines.length > 0 ? (
+									<ul className={styles.bannerGifts} aria-label="Goodies">
+										{alsoLines.map((l) => (
+											<li key={l.key} data-given={l.given || undefined}>
+												{l.text}
+											</li>
+										))}
+									</ul>
+								) : null}
 								{answer.kind !== "stop" && guest?.group ? (
 									<p className={styles.bannerGroup}>
 										Group <strong>{guest.group}</strong>
@@ -680,6 +1013,17 @@ export function Scanner({
 							</>
 						)}
 					</div>
+					{gift?.outcome === "given" && gift.handout ? (
+						<button
+							type="button"
+							className={styles.bannerButton}
+							disabled={undoing}
+							aria-busy={undoing || undefined}
+							onClick={() => void takeBack(gift)}
+						>
+							{undoing ? "Undoing…" : "Undo"}
+						</button>
+					) : null}
 					{shown?.outcome === "admitted" && guest ? (
 						<button
 							type="button"
@@ -691,7 +1035,28 @@ export function Scanner({
 							{undoing ? "Undoing…" : "Undo"}
 						</button>
 					) : null}
-					{answer.kind === "hold" && guest ? (
+					{answer.kind === "hold" && gift?.guest ? (
+						<div className={styles.bannerHold}>
+							<button
+								ref={letInRef}
+								type="button"
+								className={styles.bannerLetIn}
+								disabled={lettingIn}
+								aria-busy={lettingIn || undefined}
+								onClick={() => gift.guest && void checkInAndGive(gift.guest.id)}
+							>
+								{lettingIn ? "Checking in…" : "Check in and give"}
+							</button>
+							<button
+								type="button"
+								className={styles.bannerButton}
+								disabled={lettingIn}
+								onClick={dismiss}
+							>
+								Not now
+							</button>
+						</div>
+					) : answer.kind === "hold" && guest ? (
 						<div className={styles.bannerHold}>
 							<button
 								ref={letInRef}
@@ -843,9 +1208,10 @@ export function Scanner({
 								? "Point at a pass. The next one reads straight away."
 								: "Point at a pass. Tap Next for the next one."}
 						</p>
-						<button
-							type="button"
-							className={styles.secondaryButton}
+						<IconButton
+							label="Sound"
+							tip={sound ? "Sound on" : "Sound off"}
+							tipAlign="start"
 							aria-pressed={sound}
 							onClick={() => {
 								setSound(!sound);
@@ -853,8 +1219,8 @@ export function Scanner({
 								wakeSound();
 							}}
 						>
-							{sound ? "Sound on" : "Sound off"}
-						</button>
+							{sound ? <SoundOnIcon /> : <SoundOffIcon />}
+						</IconButton>
 					</div>
 				</section>
 			) : (
@@ -863,12 +1229,14 @@ export function Scanner({
 					eventId={eventId}
 					onCode={async (code) => {
 						if (needsDoor()) return;
+						if (givingRef.current) return give({ code });
 						await check(() =>
 							scanCode(eventId, code, doorRef.current, directionRef.current),
 						);
 					}}
 					onPick={async (g) => {
 						if (needsDoor()) return;
+						if (givingRef.current) return give({ guest: g.id });
 						await check(() =>
 							checkInGuest(
 								eventId,
@@ -892,7 +1260,20 @@ export function Scanner({
 					await check(() => checkInGuest(eventId, g.id, doorRef.current));
 				}}
 				onUndo={(g: DoorGuest) => undo(g.id, g.name)}
-				onWalkIn={walkIn ? () => setAdding(true) : null}
+				onWalkIn={walkIn ? () => setFormMode({ kind: "invite" }) : null}
+				onOpen={(g: DoorGuest) => setOpenGuest(g.id)}
+				give={
+					giving
+						? {
+								item: giving.name,
+								onGive: async (g: DoorGuest) => {
+									wakeSound();
+									if (needsDoor()) return;
+									await give({ guest: g.id });
+								},
+							}
+						: null
+				}
 			/>
 
 			{doors.enabled ? (
@@ -931,17 +1312,43 @@ export function Scanner({
 				/>
 			) : null}
 
+			<GuestPanel
+				eventId={eventId}
+				openId={openGuest}
+				order={openGuest ? [openGuest] : []}
+				timeZone={guestPanel.timeZone}
+				canManage={guestPanel.canManage}
+				groups={guestPanel.groups}
+				onOpen={setOpenGuest}
+				onEdit={(guestId) => {
+					setOpenGuest(null);
+					setFormMode({ kind: "edit", id: guestId });
+				}}
+				onChanged={() => {
+					setVersion((v) => v + 1);
+					void refreshCount();
+				}}
+			/>
+
 			{walkIn ? (
 				<GuestFormPanel
 					eventId={eventId}
-					mode={adding ? { kind: "invite" } : null}
+					mode={formMode}
 					fields={walkIn.fields}
 					tickets={walkIn.tickets}
 					emailReady={walkIn.emailReady}
 					walkIn
-					onClose={() => setAdding(false)}
+					onClose={() => setFormMode(null)}
 					onSaved={(guestId, emailPass) => {
-						setAdding(false);
+						const editing = formMode?.kind === "edit";
+						setFormMode(null);
+						// Edit submission from the panel: back to the panel, no check-in.
+						if (editing) {
+							setVersion((v) => v + 1);
+							setOpenGuest(guestId);
+							router.refresh();
+							return;
+						}
 						wakeSound();
 						// Staff just took their details: nothing more to check.
 						void check(() =>
@@ -954,7 +1361,7 @@ export function Scanner({
 						router.refresh();
 					}}
 					onOpenGuest={(guestId) => {
-						setAdding(false);
+						setFormMode(null);
 						wakeSound();
 						void check(() => checkInGuest(eventId, guestId, doorRef.current));
 					}}

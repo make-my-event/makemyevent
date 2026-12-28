@@ -1,8 +1,5 @@
 import "server-only";
 import { redirect } from "next/navigation";
-import { cache } from "react";
-import { claimInvites } from "@/app/dashboard/claim-invites";
-import { asUser } from "./db";
 import { type CurrentUser, getCurrentUser } from "./supabase/identity";
 import {
 	isFreshForSensitive,
@@ -28,63 +25,42 @@ export const confirmHref = (next: string) =>
  * organizer is asked on their first visit. Asked only of people who are not
  * at aal2; everyone else has no need of the answer.
  */
-const runsEvents = cache(
-	async (user: CurrentUser): Promise<boolean> =>
-		asUser(user, async (tx) => {
-			await claimInvites(tx, user);
-			const [row] = await tx.$queryRaw<{ runs: boolean }[]>`
-			SELECT app.runs_events() AS runs
-		`;
-			return row?.runs ?? false;
-		}),
-);
-
-/** Whether this person must keep two-step sign-in on. */
-export function mustKeepTwoStep(user: CurrentUser): Promise<boolean> {
-	return runsEvents(user);
-}
-
 function send(step: NextStep, next: string): void {
 	if (step === "enter_code") redirect(verifyHref(next));
-	if (step === "set_up") redirect(setupHref(next));
 }
 
 /**
  * The gate for a page: the signed-in person, once they have proved as much
- * as the page needs (see Need). Otherwise they are sent to sign in, to enter
- * a code, or to set up an authenticator, and back to `next` afterwards.
+ * as their own two-step setting asks. Otherwise they are sent to sign in or
+ * to enter a code, and back to `next` afterwards. Nobody is sent to set up
+ * an authenticator: two-step sign-in is each person's choice.
  *
  * This decides what someone is asked for. What they can read and change is
- * the database's answer, which gives an owner, admin or organizer no role
- * below aal2 whatever page or action let them by.
+ * the database's answer, which gives an owner, admin or organizer who has an
+ * authenticator no role without its code, whatever page or action let them
+ * by (app.has_two_step, 20270106090000).
  */
 export async function requireUser(
 	next: string,
-	need: Need,
+	_need: Need,
 ): Promise<CurrentUser> {
 	const user = await getCurrentUser();
 	if (!user) redirect(to("/signin", next));
-	const asked =
-		need === "team" && user.aal === "aal1" && !user.hasAuthenticator;
-	send(nextStep(user, need, asked && (await runsEvents(user))), next);
+	send(nextStep(user), next);
 	return user;
 }
 
 /**
  * Where to go before bringing someone into an event, or null to go ahead:
- * for a button that would invite a guest or add to the team, so the person
- * is sent to set up two-step sign-in instead of meeting an error.
+ * for a button that would invite a guest or add to the team, so someone
+ * with two-step sign-in on is asked for their code instead of meeting an
+ * error.
  */
 export function twoStepFirst(
 	user: Pick<CurrentUser, "aal" | "hasAuthenticator">,
 	next: string,
 ): string | null {
-	const step = nextStep(user, "people", false);
-	return step === "go"
-		? null
-		: step === "enter_code"
-			? verifyHref(next)
-			: setupHref(next);
+	return nextStep(user) === "go" ? null : verifyHref(next);
 }
 
 /**

@@ -45,6 +45,7 @@ import { columnsCookie } from "./columns-cookie";
 import type { GuestColumn, GuestRow } from "./guests-data";
 import styles from "./guests.module.css";
 import { SelectionBar } from "./selection-bar";
+import { IconButton } from "@/components/ui/icon-button";
 
 export type TicketOption = {
 	id: string;
@@ -107,6 +108,7 @@ export function GuestsList({
 	eventDates,
 	now,
 	applications,
+	openGuest = null,
 }: {
 	eventId: string;
 	query: GuestQuery;
@@ -141,6 +143,8 @@ export function GuestsList({
 	/** Needs approval: whether the event takes applications, and how many
 	 * wait for the team. */
 	applications: { show: boolean; pending: number };
+	/** Opened from a link elsewhere (?guest=): this guest's panel, at once. */
+	openGuest?: string | null;
 }) {
 	const id = useId();
 	const router = useRouter();
@@ -151,7 +155,16 @@ export function GuestsList({
 	const [panel, setPanel] = useState<"filter" | "columns" | null>(null);
 	const [selecting, setSelecting] = useState(false);
 	const [selected, setSelected] = useState<Set<string>>(new Set());
-	const [openId, setOpenId] = useState<string | null>(null);
+	const [openId, setOpenIdNow] = useState<string | null>(openGuest);
+	// Closing a guest that a link opened takes ?guest= off the address, so a
+	// reload doesn't open them again.
+	const setOpenId = (next: string | null) => {
+		setOpenIdNow(next);
+		if (next === null && openGuest)
+			router.replace(`${pathname}${guestQueryString(query)}`, {
+				scroll: false,
+			});
+	};
 	const [formMode, setFormMode] = useState<FormMode>(null);
 	// Bulk upload, and where it was opened from: from Invite, Back returns there.
 	const [importing, setImporting] = useState<"list" | "invite" | null>(null);
@@ -827,18 +840,15 @@ export function GuestsList({
 											</td>
 											{canManage ? (
 												<td className={styles.actionsCell}>
-													<button
-														type="button"
-														className={`${styles.iconButton} ${styles.tipHost} ${styles.tipEnd}`}
+													<IconButton
+														label={`Edit ${row.name}'s submission`}
+														tipAlign="end"
 														onClick={() =>
 															setFormMode({ kind: "edit", id: row.id })
 														}
 													>
 														<EditIcon />
-														<span className={styles.tip}>
-															Edit {row.name}'s submission
-														</span>
-													</button>
+													</IconButton>
 												</td>
 											) : null}
 										</tr>

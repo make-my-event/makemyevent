@@ -265,7 +265,6 @@
 
 .handle:focus-visible,
 .rowMain:focus-visible,
-.iconButton:focus-visible,
 .textButton:focus-visible,
 .addButton:focus-visible,
 .disclosureButton:focus-visible,
@@ -410,45 +409,6 @@
 .rowTools {
 	display: flex;
 	gap: 2px;
-}
-
-.iconButton {
-	composes: touch from "../../../../components/ui/ui.module.css";
-	position: relative;
-	display: grid;
-	flex: none;
-	width: var(--control-compact);
-	height: var(--control-compact);
-	padding: 0;
-	place-items: center;
-	border: 1px solid transparent;
-	border-radius: var(--radius-compact);
-	background: none;
-	color: var(--muted);
-	cursor: pointer;
-	touch-action: manipulation;
-	transition:
-		background-color var(--motion),
-		color var(--motion);
-}
-
-.iconButton svg {
-	width: 18px;
-	height: 18px;
-}
-
-.iconButton:hover:not(:disabled) {
-	background: var(--tint);
-	color: var(--ink);
-}
-
-.danger:hover:not(:disabled) {
-	color: var(--alert);
-}
-
-.iconButton:disabled {
-	cursor: not-allowed;
-	opacity: 0.35;
 }
 
 .up {
@@ -1381,7 +1341,6 @@
 	.row,
 	.rowChevron,
 	.chevron,
-	.iconButton,
 	.preset,
 	.kindCard {
 		transition: none;

@@ -332,7 +332,6 @@ a.cardItem:hover .cardGo {
 
 .tool:focus-visible,
 .name:focus-visible,
-.iconButton:focus-visible,
 .chipClear:focus-visible,
 .clearAll:focus-visible,
 .code:focus-visible,
@@ -720,35 +719,6 @@ a.cardItem:hover .cardGo {
 	text-align: end;
 }
 
-.iconButton {
-	composes: touch from "../../../../components/ui/ui.module.css";
-	position: relative;
-	display: inline-grid;
-	width: var(--control-compact);
-	height: var(--control-compact);
-	padding: 0;
-	place-items: center;
-	border: 1px solid var(--perforation);
-	border-radius: var(--radius-compact);
-	background: var(--surface);
-	color: var(--muted);
-	cursor: pointer;
-	touch-action: manipulation;
-	transition:
-		border-color var(--motion),
-		color var(--motion);
-}
-
-.iconButton:hover:not(:disabled) {
-	border-color: var(--border-strong);
-	color: var(--ink);
-}
-
-.iconButton:disabled {
-	cursor: not-allowed;
-	opacity: 0.4;
-}
-
 .flip {
 	rotate: 180deg;
 }
@@ -1126,6 +1096,50 @@ a.cardItem:hover .cardGo {
 	color: var(--stamp);
 }
 
+/* Goodies they were handed, under the check-ins: each with Take back. */
+.goodies {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2xs);
+	padding: var(--space-xs) var(--space-s);
+	border-radius: var(--radius-m);
+	background: var(--tint);
+}
+
+.goodiesTitle {
+	margin: 0;
+	font-weight: 600;
+}
+
+.goodiesList {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.goodiesRow {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-s);
+}
+
+.goodiesText {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.goodiesName {
+	font-size: var(--text-small);
+	overflow-wrap: anywhere;
+}
+
+.goodiesMeta {
+	color: var(--muted);
+	font-size: var(--text-caption);
+}
+
 .checkList {
 	margin: var(--space-2xs) 0 0;
 	padding: 0;
@@ -1261,7 +1275,6 @@ a.cardItem:hover .cardGo {
 
 @media (prefers-reduced-motion: reduce) {
 	.tool,
-	.iconButton,
 	.tableWrap,
 	.copyHint {
 		transition: none;
@@ -1420,15 +1433,6 @@ a.cardItem:hover .cardGo {
 	gap: var(--space-xs);
 	padding-top: var(--space-s);
 	border-top: 1px dashed var(--perforation);
-}
-
-.deleteAction {
-	color: var(--alert);
-}
-
-.deleteAction:hover:not(:disabled) {
-	border-color: var(--alert);
-	color: var(--alert);
 }
 
 .cancelledNote {
@@ -1689,8 +1693,6 @@ a.cardItem:hover .cardGo {
 }
 
 .mark:hover .tip,
-.tipHost:hover .tip,
-.tipHost:focus-visible .tip,
 .toolIcon:hover .tip,
 .toolIcon:focus-visible .tip {
 	opacity: 1;
@@ -1721,37 +1723,8 @@ a.cardItem:hover .cardGo {
 	translate: 0 0;
 }
 
-.tipHost,
 .toolIcon {
 	position: relative;
-}
-
-.tipHost .tip {
-	transition: none;
-}
-
-.tipStart .tip {
-	left: 0;
-	right: auto;
-	translate: 0 2px;
-}
-
-.tipStart:hover .tip,
-.tipStart:focus-visible .tip {
-	translate: 0 0;
-}
-
-/* In the last column a centred tip would hang past the table's edge and
-   make the table scroll sideways, so it opens from the button's end. */
-.tipEnd .tip {
-	left: auto;
-	right: 0;
-	translate: 0 2px;
-}
-
-.tipEnd:hover .tip,
-.tipEnd:focus-visible .tip {
-	translate: 0 0;
 }
 
 /* ---- Bulk upload, offered in Invite's header ------------------------- */

@@ -17,6 +17,9 @@ const NO_LIMIT: Record<string, string> = {
 	"app/admin/withdrawals/actions.ts rejectWithdrawalBatch":
 		"asks in decideBatch()",
 	"app/auth/signout/route.ts POST": "ends the caller's own session",
+	"app/dashboard/[event]/goodies/actions.ts goodieHandouts": "a read",
+	"app/dashboard/[event]/overview/live-actions.ts newestRegistration":
+		"a read, one indexed row",
 	"app/dashboard/[event]/guests/actions.ts getGuest": "a read",
 	"app/dashboard/[event]/post-event/certificates/actions.ts createCertificate":
 		"asks in ready()",
@@ -73,6 +76,7 @@ const NO_LIMIT: Record<string, string> = {
 	"app/account/(page)/security/actions.ts makeNewCodes": "asks in tooMany()",
 	"app/account/(page)/security/actions.ts turnOff": "asks in tooMany()",
 	"app/account/(page)/security/actions.ts signOutOthers": "asks in tooMany()",
+	"app/account/(page)/security/actions.ts endSession": "asks in tooMany()",
 	"app/dashboard/[event]/tickets/[ticket]/design/actions.ts saveDesign":
 		"asks in prepare()",
 	"app/dashboard/[event]/tickets/[ticket]/design/actions.ts applyDesignToAll":
@@ -139,5 +143,5 @@ test("every server action and route asks a limit", () => {
 		"utf8",
 	);
 	assert.match(security, /async function tooMany[\s\S]*?limited\(/);
-	assert.equal(security.match(/await tooMany\(/g)?.length, 3);
+	assert.equal(security.match(/await tooMany\(/g)?.length, 4);
 });

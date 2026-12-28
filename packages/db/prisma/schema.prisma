@@ -91,6 +91,8 @@ model User {
   withdrawalBatches       WithdrawalBatch[]
   platformAdmin           PlatformAdmin?
   organizations           Organization[]
+  goodiesGiven            GoodieHandout[]      @relation("goodiesGiven")
+  goodiesUndone           GoodieHandout[]      @relation("goodiesUndone")
 
   @@map("users")
 }
@@ -403,6 +405,7 @@ model Event {
   members        EventMember[]
   doors          EventDoor[]
   groups         EventGroup[]
+  goodies        EventGoodie[]
   formFields     FormField[]
   blocked        BlockedContact[]
   addresses      EventAddress[]
@@ -486,6 +489,7 @@ model EventDay {
   event    Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
   tickets  TicketTypeDay[]
   checkIns CheckIn[]
+  goodies  GoodieHandout[]
 
   @@unique([eventId, day])
   // Target of the composite keys that keep a ticket's days in its own event.
@@ -562,12 +566,13 @@ model TicketType {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz
 
-  event         Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  showAfter     TicketType?     @relation("TicketRelease", fields: [showAfterTicketId], references: [id], onDelete: SetNull, onUpdate: NoAction)
-  releases      TicketType[]    @relation("TicketRelease")
-  showIfField   FormField?      @relation(fields: [showIfFieldId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  event         Event               @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  showAfter     TicketType?         @relation("TicketRelease", fields: [showAfterTicketId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  releases      TicketType[]        @relation("TicketRelease")
+  showIfField   FormField?          @relation(fields: [showIfFieldId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   days          TicketTypeDay[]
   invites       TicketInvite[]
+  goodies       EventGoodieTicket[]
   registrations Registration[]
   // At most one: the design's key is the ticket's.
   designs       TicketDesign[]
@@ -780,6 +785,7 @@ model Registration {
   invite          TicketInvite?        @relation(fields: [inviteId], references: [id], onDelete: SetNull, onUpdate: NoAction)
   answers         RegistrationAnswer[]
   checkIns        CheckIn[]
+  goodies         GoodieHandout[]
   certificates    CertificateIssue[]
   postEmailSends  PostEventEmailSend[]
   feedback        EventFeedback[]
@@ -1047,6 +1053,7 @@ model EventDoor {
   event       Event            @relation(fields: [eventId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   checkIns    CheckIn[]
   assignments DoorAssignment[]
+  goodies     GoodieHandout[]
 
   @@unique([id, eventId])
   @@index([eventId, position])
@@ -1621,4 +1628,78 @@ model CouponTicket {
   @@index([ticketTypeId, eventId])
   @@index([couponId, eventId])
   @@map("coupon_tickets")
+}
+
+// Goodies: things handed out on the day (a T-shirt, a kit, a lunch pass),
+// each guest getting each_count of one, for all tickets or those in
+// event_goodie_tickets. Stock counts units; empty is unlimited. each_day:
+// once each event day instead of once in all (20270107090000_goodies).
+model EventGoodie {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventId    String    @map("event_id") @db.Uuid
+  // 1 to 40 characters, trimmed.
+  name       String
+  eachCount  Int       @default(1) @map("each_count") @db.SmallInt
+  stock      Int?
+  eachDay    Boolean   @default(false) @map("each_day")
+  allTickets Boolean   @default(true) @map("all_tickets")
+  position   Int       @default(0)
+  // Retired: off the scanner; its hand-outs keep it.
+  retiredAt  DateTime? @map("retired_at") @db.Timestamptz
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  event    Event               @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  tickets  EventGoodieTicket[]
+  handouts GoodieHandout[]
+
+  @@unique([id, eventId])
+  @@index([eventId, position])
+  @@map("event_goodies")
+}
+
+model EventGoodieTicket {
+  goodieId     String @map("goodie_id") @db.Uuid
+  eventId      String @map("event_id") @db.Uuid
+  ticketTypeId String @map("ticket_type_id") @db.Uuid
+
+  goodie     EventGoodie @relation(fields: [goodieId, eventId], references: [id, eventId], onDelete: Cascade)
+  ticketType TicketType  @relation(fields: [ticketTypeId, eventId], references: [id, eventId], onDelete: Cascade)
+
+  @@id([goodieId, ticketTypeId])
+  @@index([ticketTypeId, eventId])
+  @@index([goodieId, eventId])
+  @@map("event_goodie_tickets")
+}
+
+// One hand-out: written only by app.hand_out_goodie, undone (never
+// deleted) by app.undo_goodie_handout. One live hand-out per guest per
+// goodie, per day for an each-day goodie (a unique index in the migration).
+model GoodieHandout {
+  id             BigInt    @id @default(autoincrement())
+  goodieId       String    @map("goodie_id") @db.Uuid
+  eventId        String    @map("event_id") @db.Uuid
+  registrationId String    @map("registration_id") @db.Uuid
+  // The day, for an each-day goodie; empty otherwise.
+  eventDayId     BigInt?   @map("event_day_id")
+  units          Int       @db.SmallInt
+  givenAt        DateTime  @default(now()) @map("given_at") @db.Timestamptz
+  givenBy        String?   @map("given_by") @db.Uuid
+  doorId         String?   @map("door_id") @db.Uuid
+  undoneAt       DateTime? @map("undone_at") @db.Timestamptz
+  undoneBy       String?   @map("undone_by") @db.Uuid
+
+  goodie       EventGoodie  @relation(fields: [goodieId, eventId], references: [id, eventId], onDelete: NoAction, onUpdate: NoAction)
+  registration Registration @relation(fields: [registrationId, eventId], references: [id, eventId], onDelete: Cascade, onUpdate: NoAction)
+  eventDay     EventDay?    @relation(fields: [eventDayId, eventId], references: [id, eventId], onDelete: Cascade, onUpdate: NoAction)
+  door         EventDoor?   @relation(fields: [doorId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  by           User?        @relation("goodiesGiven", fields: [givenBy], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  undoneByUser User?        @relation("goodiesUndone", fields: [undoneBy], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@index([goodieId, eventId])
+  @@index([registrationId, eventId])
+  @@index([eventDayId, eventId])
+  @@index([doorId])
+  @@index([givenBy])
+  @@index([undoneBy])
+  @@map("goodie_handouts")
 }

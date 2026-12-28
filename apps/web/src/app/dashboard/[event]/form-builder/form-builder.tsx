@@ -46,6 +46,7 @@ import {
 } from "./kind-icon";
 import styles from "./form-builder.module.css";
 import { useOnline } from "@/components/ui/use-online";
+import { IconButton } from "@/components/ui/icon-button";
 
 type Ticket = { id: string; name: string };
 
@@ -512,42 +513,40 @@ export function FormBuilder({
 											</button>
 
 											<div className={styles.rowTools}>
-												<button
-													type="button"
-													className={styles.iconButton}
-													disabled={full}
-													title={
+												<IconButton
+													look="quiet"
+													label={`Duplicate ${label}`}
+													tip={
 														full
 															? `A form has at most ${FORM_LIMITS.fields} fields`
-															: undefined
+															: "Duplicate"
 													}
+													disabled={full}
 													onClick={() =>
 														insert(duplicateField(field), index + 1)
 													}
 												>
 													<DuplicateIcon />
-													<span className={styles.srOnly}>
-														Duplicate {label}
-													</span>
-												</button>
-												<button
-													type="button"
-													className={`${styles.iconButton} ${styles.danger}`}
-													disabled={Boolean(field.core)}
-													title={
+												</IconButton>
+												<IconButton
+													look="quiet"
+													danger
+													tipAlign="end"
+													label={
+														field.core
+															? `${label} can't be deleted`
+															: `Delete ${label}`
+													}
+													tip={
 														field.core
 															? `Every guest gives their ${field.core}`
-															: undefined
+															: "Delete"
 													}
+													disabled={Boolean(field.core)}
 													onClick={() => askRemove(field)}
 												>
 													<TrashIcon />
-													<span className={styles.srOnly}>
-														{field.core
-															? `${label} can't be deleted`
-															: `Delete ${label}`}
-													</span>
-												</button>
+												</IconButton>
 											</div>
 										</div>
 

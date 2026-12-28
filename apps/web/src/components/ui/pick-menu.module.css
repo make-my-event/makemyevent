@@ -116,6 +116,29 @@
 	color: var(--stamp);
 }
 
+/* A tick box item: the box before its name, filled when ticked. */
+.box {
+	display: inline-grid;
+	flex: none;
+	place-items: center;
+	width: 16px;
+	height: 16px;
+	border: 1.5px solid var(--muted);
+	border-radius: var(--radius-badge);
+}
+
+.item[aria-pressed="true"] .box {
+	border-color: var(--stamp);
+	background: var(--stamp);
+}
+
+.item[aria-pressed="true"] .box .tick {
+	width: 14px;
+	height: 14px;
+	margin: 0;
+	color: var(--paper);
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.chevron {
 		transition: none;

@@ -292,54 +292,17 @@
 }
 
 /* Over the poster's top corner, so the column keeps one height. */
+/* Over the poster: the overlay shadow lifts them off the picture. */
+.posterTools > button {
+	box-shadow: var(--raise), var(--shadow-overlay);
+}
+
 .posterTools {
 	position: absolute;
 	inset-block-start: var(--space-s);
 	inset-inline-end: var(--space-s);
 	display: flex;
 	gap: var(--space-2xs);
-}
-
-.toolButton {
-	composes: touch from "../../../../components/ui/ui.module.css";
-	position: relative;
-	/* Raised, as the shared secondary button: buttons stand up from the card
-	   (design-spec.md, Depth for controls), they are not empty outlines. */
-	min-height: var(--control-compact);
-	padding-inline: var(--space-s);
-	border: 1px solid var(--perforation);
-	border-radius: var(--radius-compact);
-	background: var(--raise-fill);
-	box-shadow: var(--raise), var(--shadow-overlay);
-	color: var(--ink);
-	font: inherit;
-	font-size: var(--text-caption);
-	font-weight: 500;
-	cursor: pointer;
-	transition:
-		background-color var(--motion),
-		border-color var(--motion),
-		color var(--motion);
-}
-
-/* Pressed: pushed in, its shadow and highlight gone. */
-.toolButton:active:not(:disabled) {
-	box-shadow: var(--shadow-overlay);
-}
-
-.toolButton:hover {
-	background: var(--tint);
-}
-
-.toolDanger:hover {
-	border-color: var(--alert);
-	background: color-mix(in srgb, var(--alert) 10%, var(--surface));
-	color: var(--alert);
-}
-
-.toolButton:disabled {
-	cursor: progress;
-	opacity: 0.6;
 }
 
 .uploadStatus {

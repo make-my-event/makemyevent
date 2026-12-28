@@ -14,25 +14,6 @@
 	composes: srOnly from "../../../../components/ui/ui.module.css";
 }
 
-/* Copy and ⋯: square, compact, with a full touch height on phones. */
-.iconButton {
-	composes: secondary touch from "../../../../components/ui/ui.module.css";
-	position: relative;
-	display: inline-grid;
-	flex: none;
-	width: var(--control-compact);
-	min-height: var(--control-compact);
-	height: var(--control-compact);
-	padding: 0;
-	place-items: center;
-	color: var(--muted);
-}
-
-.iconButton svg {
-	width: 16px;
-	height: 16px;
-}
-
 .primary {
 	composes: primary from "../../../../components/ui/ui.module.css";
 }

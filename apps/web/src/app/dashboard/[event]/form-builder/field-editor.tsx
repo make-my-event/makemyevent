@@ -21,6 +21,7 @@ import { describeShowIf } from "./describe";
 import { AlertIcon, BranchIcon, LockIcon } from "./kind-icon";
 import styles from "./form-builder.module.css";
 import { ShowIfEditor } from "./show-if-editor";
+import { IconButton } from "@/components/ui/icon-button";
 
 type Ticket = { id: string; name: string };
 
@@ -484,9 +485,10 @@ function OptionsEditor({
 							}}
 						/>
 						<div className={styles.optionTools}>
-							<button
-								type="button"
-								className={styles.iconButton}
+							<IconButton
+								look="quiet"
+								label={`Move ${option.label || `option ${i + 1}`} up`}
+								tip="Move up"
 								disabled={i === 0}
 								onClick={() => {
 									const next = [...options];
@@ -498,13 +500,11 @@ function OptionsEditor({
 								}}
 							>
 								<ChevronDownIcon className={styles.up} />
-								<span className={styles.srOnly}>
-									Move {option.label || `option ${i + 1}`} up
-								</span>
-							</button>
-							<button
-								type="button"
-								className={styles.iconButton}
+							</IconButton>
+							<IconButton
+								look="quiet"
+								label={`Move ${option.label || `option ${i + 1}`} down`}
+								tip="Move down"
 								disabled={i === options.length - 1}
 								onClick={() => {
 									const next = [...options];
@@ -516,29 +516,24 @@ function OptionsEditor({
 								}}
 							>
 								<ChevronDownIcon />
-								<span className={styles.srOnly}>
-									Move {option.label || `option ${i + 1}`} down
-								</span>
-							</button>
-							<button
-								type="button"
-								className={styles.iconButton}
-								disabled={options.length <= 1}
-								title={
+							</IconButton>
+							<IconButton
+								look="quiet"
+								tipAlign="end"
+								label={`Remove ${option.label || `option ${i + 1}`}`}
+								tip={
 									tested.has(option.id)
 										? "A condition uses this option; it will show a problem until changed"
-										: undefined
+										: "Remove"
 								}
+								disabled={options.length <= 1}
 								onClick={() => {
 									setOptions(options.filter((o) => o.id !== option.id));
 									focusAt(Math.max(0, i - 1));
 								}}
 							>
 								<CloseIcon />
-								<span className={styles.srOnly}>
-									Remove {option.label || `option ${i + 1}`}
-								</span>
-							</button>
+							</IconButton>
 						</div>
 					</li>
 				))}

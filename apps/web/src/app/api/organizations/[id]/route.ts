@@ -64,7 +64,7 @@ export async function PATCH(
 		return answer(403, "Requests must come from this site.");
 	const user = await getCurrentUser();
 	if (!user) return answer(401, "Sign in to change this organization.");
-	if (nextStep(user, "self", false) !== "go")
+	if (nextStep(user) !== "go")
 		return answer(
 			403,
 			"Enter your two-step sign-in code first, then try again.",

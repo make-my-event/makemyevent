@@ -20,6 +20,7 @@ import {
 	EventPageIcon,
 	FinanceIcon,
 	FormIcon,
+	GoodiesIcon,
 	GuestsIcon,
 	OverviewIcon,
 	PartnersIcon,
@@ -58,6 +59,11 @@ const SECTIONS = [
 		segment: "scan-qr",
 		label: SECTION_LABELS["scan-qr"] ?? "",
 		Icon: ScanIcon,
+	},
+	{
+		segment: "goodies",
+		label: SECTION_LABELS.goodies ?? "",
+		Icon: GoodiesIcon,
 	},
 	{
 		segment: "tickets",

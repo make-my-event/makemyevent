@@ -95,6 +95,21 @@
 	color: var(--paper);
 }
 
+/* What this phone does: check in (with items it also hands out), or only
+   hand one out. One menu beside the modes; handing out only is set in the
+   brand green so the door can't miss it. */
+.task {
+	composes: secondary from "../../../../components/ui/ui.module.css";
+	max-width: 18rem;
+	min-height: calc(var(--control-compact) + 8px);
+	font-size: var(--text-small);
+}
+
+.task:has([data-giving]) {
+	border-color: var(--stamp);
+	background: var(--stamp-tint);
+}
+
 /* In and Out, with check-out scan on: the same switch as the modes. Out is
    set in the alert colour so the door can't miss which way it is scanning. */
 .directions {
@@ -264,6 +279,20 @@
 
 /* Group Guests: where to send them, read out to the guest at the door.
    Large enough to read at arm's length. */
+/* Also handed out with this check-in: one line an item. */
+.bannerGifts {
+	margin: var(--space-2xs) 0 0;
+	padding: 0;
+	list-style: none;
+	color: var(--muted);
+	font-size: var(--text-small);
+}
+
+.bannerGifts li[data-given] {
+	color: var(--ink);
+	font-weight: 600;
+}
+
 .bannerGroup {
 	display: inline-flex;
 	align-items: baseline;
@@ -727,6 +756,7 @@
 }
 
 .rowMain {
+	position: relative;
 	display: flex;
 	align-items: center;
 	gap: var(--space-s);
@@ -741,11 +771,45 @@
 	min-width: 0;
 }
 
+/* The name opens the guest's panel, as in Guests. */
 .rowName {
+	align-self: flex-start;
+	max-width: 100%;
+	padding: 0;
 	overflow: hidden;
+	border: 0;
+	background: none;
+	color: var(--ink);
+	font: inherit;
 	font-weight: 700;
+	text-align: start;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+	cursor: pointer;
+}
+
+/* The whole row opens the guest: the name's button reaches over it, and
+   the row's own buttons sit above that. */
+.rowName::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+}
+
+.rowMain > button:not(.rowName) {
+	position: relative;
+	z-index: 1;
+}
+
+.rowMain:hover .rowName {
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+}
+
+.rowName:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+	border-radius: var(--radius-compact);
 }
 
 .rowIn {
@@ -938,30 +1002,6 @@ span.gate {
 	composes: input from "../../../../components/ui/ui.module.css";
 	flex: 1;
 	min-width: 0;
-}
-
-.iconButton {
-	display: inline-flex;
-	flex: none;
-	align-items: center;
-	justify-content: center;
-	width: var(--control);
-	height: var(--control);
-	border: 1px solid var(--perforation);
-	border-radius: var(--radius-m);
-	background: var(--surface);
-	color: var(--alert);
-	cursor: pointer;
-}
-
-.iconButton svg {
-	width: var(--space-s);
-	height: var(--space-s);
-}
-
-.iconButton:focus-visible {
-	outline: 2px solid var(--stamp);
-	outline-offset: 2px;
 }
 
 .addDoor {

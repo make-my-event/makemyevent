@@ -696,7 +696,7 @@ function TicketEditor({
 				</div>
 				<button
 					type="button"
-					className={styles.secondary}
+					className={styles.headAction}
 					disabled={closing}
 					aria-busy={closing || undefined}
 					onClick={() =>

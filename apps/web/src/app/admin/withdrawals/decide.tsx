@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useCallback, useEffect, useId, useState } from "react";
+import { copyText } from "@/components/ui/use-copy";
 import { Popup } from "@/app/dashboard/popup";
 import { ErrorIcon } from "@/components/error-icon";
 import styles from "@/app/dashboard/payouts/payouts.module.css";
@@ -184,14 +185,9 @@ function CopyButton({ text, label }: { text: string; label: string }) {
 			<button
 				type="button"
 				className={admin.copy}
-				onClick={async () => {
-					try {
-						await navigator.clipboard.writeText(text);
-						setState("copied");
-					} catch {
-						setState("failed");
-					}
-				}}
+				onClick={async () =>
+					setState((await copyText(text)) ? "copied" : "failed")
+				}
 				aria-label={`Copy ${label}`}
 			>
 				{state === "copied" ? "Copied" : "Copy"}

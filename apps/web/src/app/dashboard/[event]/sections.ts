@@ -37,6 +37,7 @@ export const SECTION_LABELS: Readonly<Record<string, string>> = {
 	cfp: "CFP",
 	guests: "Guests",
 	"scan-qr": "Scan QR",
+	goodies: "Goodies",
 	"post-event": "Post Event",
 	schedule: "Schedule",
 	tickets: "Tickets",

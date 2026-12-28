@@ -253,41 +253,6 @@
 	color: var(--ink);
 }
 
-/* Icon-only, so the icon is the boundary and the label is read aloud. */
-.iconButton {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	flex: none;
-	width: var(--control);
-	height: var(--control);
-	padding: 0;
-	border: 1px solid transparent;
-	border-radius: var(--radius-m);
-	background: none;
-	color: var(--muted);
-	cursor: pointer;
-	touch-action: manipulation;
-	transition:
-		color var(--motion),
-		border-color var(--motion);
-}
-
-.iconButton:hover {
-	color: var(--ink);
-	border-color: var(--perforation);
-}
-
-.iconButton[aria-disabled="true"] {
-	cursor: not-allowed;
-	opacity: 0.45;
-}
-
-.iconButton svg {
-	width: 18px;
-	height: 18px;
-}
-
 /* Pushed to the end of the row, and first to wrap under it when the row runs
    out of width. */
 .search {
@@ -442,10 +407,6 @@
 
 	.divider {
 		display: none;
-	}
-
-	.iconButton {
-		margin-inline-start: auto;
 	}
 
 	.views {

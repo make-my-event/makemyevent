@@ -14,13 +14,14 @@ import {
 	SocialLinksCard,
 } from "@/app/dashboard/[event]/edit/social-links-card";
 import { useUnsavedChanges } from "@/app/dashboard/[event]/unsaved-changes";
-import { TickIcon, UploadIcon } from "@/components/icons";
+import { TickIcon, TrashIcon, UploadIcon } from "@/components/icons";
 import { SaveBar } from "@/components/ui/save-bar";
 import { useDraft } from "@/components/ui/use-draft";
 import { useOnline } from "@/components/ui/use-online";
 import { FieldError } from "../new/create-org-form";
 import form from "../new/org.module.css";
 import styles from "./settings.module.css";
+import { IconButton } from "@/components/ui/icon-button";
 
 type Values = {
 	name: string;
@@ -423,16 +424,16 @@ export function ProfileForm({
 									/>
 								</label>
 								{logoUrl ? (
-									<button
-										type="button"
-										className={form.secondary}
+									<IconButton
+										danger
+										label="Remove logo"
 										onClick={() => {
 											setLogo(savedLogoUrl ? "remove" : null);
 											setJustSaved(false);
 										}}
 									>
-										Remove
-									</button>
+										<TrashIcon />
+									</IconButton>
 								) : logo === "remove" ? (
 									<button
 										type="button"

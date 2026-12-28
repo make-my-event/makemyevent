@@ -82,27 +82,23 @@ export function assuranceFrom(
 }
 
 /**
- * What someone must do before going on.
- *
- *   self  their own account and tickets: a code, if they have an authenticator
- *   team    an event's dashboard: the same, and those who run an event
- *           with people in it must have an authenticator. A volunteer, or
- *           the owner of a private draft, need not.
- *   people  bringing someone in (a guest, a team member, publishing):
- *           everyone must have one
+ * What a page or action needs (requireUser): their own account (self), an
+ * event's dashboard (team), bringing someone in (people). Since two-step
+ * sign-in became each person's choice (20270106090000), all three ask the
+ * same; pages still say which, so the difference can return per need.
  */
 export type Need = "self" | "team" | "people";
-export type NextStep = "go" | "enter_code" | "set_up";
+export type NextStep = "go" | "enter_code";
 
-export function nextStep(
-	{ aal, hasAuthenticator }: Pick<Assurance, "aal" | "hasAuthenticator">,
-	need: Need,
-	runsEvents: boolean,
-): NextStep {
-	if (aal === "aal2" && hasAuthenticator) return "go";
-	if (hasAuthenticator) return "enter_code";
-	if (need === "people" || (need === "team" && runsEvents)) return "set_up";
-	return "go";
+/**
+ * What someone must do before going on: whoever turned two-step sign-in on
+ * gives a code in each session; nobody is made to set it up.
+ */
+export function nextStep({
+	aal,
+	hasAuthenticator,
+}: Pick<Assurance, "aal" | "hasAuthenticator">): NextStep {
+	return hasAuthenticator && aal !== "aal2" ? "enter_code" : "go";
 }
 
 /** How long a code stands for the next change to two-step sign-in itself. */

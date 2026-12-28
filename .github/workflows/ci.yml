@@ -201,6 +201,12 @@ jobs:
       - name: A session counts only while it lives, and only for its owner
         run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/session-state.sql
 
+      - name: Two-step is enforced only for accounts that turned it on
+        run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/optional-two-step.sql
+
+      - name: People see and end only their own signed-in devices
+        run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/my-sessions.sql
+
       - name: Only Cashfree's settlements make money available, once each
         run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/settlements.sql
 
@@ -254,6 +260,9 @@ jobs:
 
       - name: Door checks are picked only by the team, never email or phone
         run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/door-checks.sql
+
+      - name: Goodies go only to checked-in guests, once each, while stock lasts
+        run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/goodies.sql
 
       - name: Type check
         run: pnpm typecheck
