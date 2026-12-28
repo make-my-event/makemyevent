@@ -167,6 +167,7 @@ export async function settleOrder(
 		return "retry";
 	}
 	if (!settled) return "retry";
+	await notePaymentMethod(orderId, paid);
 	if (settled.outcome === "already") return "settled";
 	if (settled.outcome === "no_place") {
 		// Paid, but no place to give: refunded in full, automatically. If
@@ -182,6 +183,25 @@ export async function settleOrder(
 	await forget(`places:${settled.event_id}`);
 	await sendPasses(orderId, settled, places);
 	return "paid";
+}
+
+/**
+ * How the guest paid, for Finance: noted for this order's own successful
+ * payment, once (app.note_payment_method). Only a label: a failure here
+ * never holds up the settled order.
+ */
+async function notePaymentMethod(
+	orderId: string,
+	paid: { cfPaymentId: string; method: string | null },
+) {
+	if (!paid.method) return;
+	await asPayments(
+		(tx) =>
+			tx.$executeRaw`SELECT app.note_payment_method(
+				${orderId}::uuid, ${paid.cfPaymentId}, ${paid.method})`,
+	).catch(() => {
+		log("error", "settle.payment_method_not_noted", { order: orderId });
+	});
 }
 
 /** The passes, emailed once, by the run that settled the order. */

@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
+import { type PaymentMethod, paymentMethodOf } from "@makemyevent/core";
 import { decimalToMinor, minorToDecimal } from "@makemyevent/core/fees";
 import { z } from "zod";
 import {
@@ -275,6 +276,8 @@ const paymentEntity = z.object({
 	payment_amount: z.union([z.number(), z.string()]),
 	payment_currency: z.string().regex(/^[A-Z]{3}$/),
 	payment_time: z.string().nullish(),
+	// "upi", "credit_card", "net_banking", ...: how the guest paid.
+	payment_group: z.string().max(40).nullish(),
 });
 
 export type CashfreePayment = {
@@ -285,6 +288,8 @@ export type CashfreePayment = {
 	currency: string;
 	/** Milliseconds, for ordering attempts; 0 when Cashfree gave none. */
 	at: number;
+	/** How the guest paid, in our groups; null when Cashfree didn't say. */
+	method: PaymentMethod | null;
 };
 
 /** Every payment attempt on an order (Get Payments for an Order), newest first. */
@@ -312,6 +317,7 @@ export async function getPayments(orderId: string): Promise<CashfreePayment[]> {
 			amountMinor,
 			currency: p.payment_currency,
 			at: Number.isNaN(at) ? 0 : at,
+			method: paymentMethodOf(p.payment_group),
 		});
 	}
 	return payments.sort((a, b) => b.at - a.at);
