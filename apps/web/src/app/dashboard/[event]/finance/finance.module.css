@@ -57,6 +57,13 @@
 	padding: var(--space-s);
 }
 
+/* More than one action in a card's header, side by side. */
+.headerActions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-xs);
+}
+
 .title {
 	margin: 0;
 	font-family: var(--font-display);
@@ -158,6 +165,158 @@
 }
 
 /* ---- Withdrawal -------------------------------------------------------- */
+
+/* ---- Where the sales went --------------------------------------------- */
+
+.split {
+	margin: 0;
+	padding: 0 var(--space-s) var(--space-s);
+}
+
+.splitTitle {
+	margin-bottom: var(--space-xs);
+	color: var(--muted);
+	font-size: var(--text-small);
+}
+
+/* One bar, the parts side by side with a 2px gap; each grows by its amount. */
+.splitBar {
+	display: flex;
+	gap: 2px;
+	block-size: 10px;
+}
+
+.splitPart {
+	flex-basis: 0;
+	min-inline-size: 4px;
+	border-radius: var(--radius-full);
+}
+
+.splitLegend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2xs) var(--space-s);
+	margin: var(--space-xs) 0 0;
+	padding: 0;
+	list-style: none;
+	font-size: var(--text-caption);
+}
+
+.splitItem {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2xs);
+}
+
+.splitAmount {
+	color: var(--muted);
+	font-family: var(--font-mono);
+}
+
+.splitDot {
+	flex: none;
+	inline-size: 8px;
+	block-size: 8px;
+	border-radius: var(--radius-full);
+}
+
+.split1 {
+	background: var(--series-1);
+}
+
+.split2 {
+	background: var(--series-2);
+}
+
+.split3 {
+	background: var(--series-3);
+}
+
+.split4 {
+	background: var(--series-4);
+}
+
+.split5 {
+	background: var(--series-5);
+}
+
+/* ---- Sales by day ----------------------------------------------------- */
+
+.chart {
+	padding: 0 var(--space-s) var(--space-s);
+}
+
+.chartReadout {
+	min-height: 1.5em;
+	margin: 0 0 var(--space-xs);
+	font-family: var(--font-mono);
+	font-size: var(--text-caption);
+}
+
+/* Bars from a baseline, 2px apart, each slot the full height so a thin
+   bar is still easy to point at. */
+.chartBars {
+	display: flex;
+	align-items: stretch;
+	gap: 2px;
+	block-size: 120px;
+	border-bottom: 1px solid var(--perforation);
+	touch-action: manipulation;
+}
+
+.chartSlot {
+	display: flex;
+	flex: 1 1 0;
+	align-items: flex-end;
+	min-inline-size: 0;
+	cursor: default;
+}
+
+.chartBar {
+	inline-size: 100%;
+	max-inline-size: 28px;
+	margin-inline: auto;
+	border-radius: 4px 4px 0 0;
+	background: var(--series-1);
+}
+
+.chartSlot[data-active] {
+	background: var(--tint);
+}
+
+.chartAxis {
+	display: flex;
+	justify-content: space-between;
+	margin-top: var(--space-2xs);
+	color: var(--muted);
+	font-family: var(--font-mono);
+	font-size: var(--text-caption);
+}
+
+.chartTable {
+	margin-top: var(--space-xs);
+	font-size: var(--text-small);
+}
+
+.chartTable summary {
+	color: var(--muted);
+	cursor: pointer;
+}
+
+.chartTable summary:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+	border-radius: var(--radius-compact);
+}
+
+/* When processing money should move to Available. */
+.timing {
+	max-width: 70ch;
+	margin: 0;
+	padding: 0 var(--space-s) var(--space-s);
+	color: var(--muted);
+	font-size: var(--text-small);
+}
 
 .withdraw {
 	display: flex;
@@ -332,6 +491,75 @@
 	color: var(--muted);
 	font-size: var(--text-small);
 	text-align: center;
+}
+
+/* ---- Transactions: search and filters ---------------------------------- */
+
+.txTools {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-xs) var(--space-s);
+	padding: 0 var(--space-s) var(--space-s);
+}
+
+.txSearch {
+	position: relative;
+	flex: 1 1 240px;
+	max-width: 360px;
+}
+
+.txSearchIcon {
+	position: absolute;
+	top: 50%;
+	left: var(--space-s);
+	color: var(--muted);
+	translate: 0 -50%;
+	pointer-events: none;
+}
+
+.txSearchInput {
+	composes: input from "../../../../components/ui/ui.module.css";
+	background: var(--paper);
+}
+
+.txSearch .txSearchInput {
+	padding-inline-start: calc(var(--space-s) * 2 + var(--space-xs));
+}
+
+.txShow {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2xs);
+}
+
+.txShowLink {
+	composes: touch from "../../../../components/ui/ui.module.css";
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--control-compact);
+	padding: 0 var(--space-s);
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-full);
+	color: var(--ink);
+	font-size: var(--text-small);
+	text-decoration: none;
+}
+
+.txShowLink:hover {
+	background: var(--tint);
+}
+
+.txShowLink[aria-current="page"] {
+	border-color: var(--ink);
+	background: var(--ink);
+	color: var(--paper);
+}
+
+.txShowLink:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
 }
 
 .pager {
@@ -703,5 +931,148 @@
 
 	.rowName {
 		padding-bottom: var(--space-2xs);
+	}
+}
+
+/* ---- Phones: rows that open in place (Transactions, Payment attempts) --- */
+
+/* The table is for wider screens; phones get the list below instead. */
+.tapList {
+	display: none;
+}
+
+@media (max-width: 639px) {
+	.scroll[data-wide-only] {
+		display: none;
+	}
+
+	.tapList {
+		display: block;
+		margin: 0;
+		padding: 0;
+		border-top: 1px dashed var(--perforation);
+		list-style: none;
+	}
+}
+
+.tapItem {
+	border-bottom: 1px dashed var(--perforation);
+}
+
+.tapItem:last-child {
+	border-bottom: 0;
+}
+
+/* Two lines: name and amount, then when and which ticket beside its state. */
+.tapSummary {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 2px var(--space-s);
+	min-height: calc(var(--control) + var(--space-xs));
+	padding: var(--space-xs) var(--space-s);
+	cursor: pointer;
+	list-style: none;
+	touch-action: manipulation;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.tapSummary::-webkit-details-marker {
+	display: none;
+}
+
+.tapSummary:hover,
+.tap[open] > .tapSummary {
+	background: var(--tint);
+}
+
+.tapSummary:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: -2px;
+}
+
+.tapName {
+	overflow: hidden;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.tapAmount {
+	font-family: var(--font-mono);
+	text-align: end;
+}
+
+.tapMeta {
+	overflow: hidden;
+	color: var(--muted);
+	font-size: var(--text-caption);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.tapState {
+	display: inline-flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: var(--space-2xs);
+}
+
+.tapChevron {
+	flex: none;
+	color: var(--muted);
+	transition: transform var(--motion);
+}
+
+.tap[open] .tapChevron {
+	transform: rotate(180deg);
+}
+
+.tapBody {
+	display: grid;
+	gap: var(--space-2xs);
+	margin: 0;
+	padding: var(--space-xs) var(--space-s) 0;
+	font-size: var(--text-small);
+}
+
+/* No actions under it: the list closes with the body's own space. */
+.tapBodyLast {
+	padding-bottom: var(--space-s);
+}
+
+.tapLine {
+	display: grid;
+	grid-template-columns: 7.5rem minmax(0, 1fr);
+	gap: var(--space-s);
+}
+
+.tapLine dt {
+	color: var(--muted);
+}
+
+.tapLine dd {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+.tapMono {
+	font-family: var(--font-mono);
+	font-size: var(--text-caption);
+}
+
+.tapActions {
+	display: flex;
+	justify-content: flex-end;
+	padding: var(--space-xs) var(--space-s) var(--space-s);
+}
+
+.tapActions:empty {
+	padding: 0 0 var(--space-xs);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.tapChevron {
+		transition: none;
 	}
 }

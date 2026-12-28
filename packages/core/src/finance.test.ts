@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { financeTotals, withdrawalOpensAt } from "./finance.ts";
+import {
+	financeTotals,
+	salesSplit,
+	percentOf,
+	withdrawalOpensAt,
+} from "./finance.ts";
 
 test("earnings are paid orders only; paid with no place goes back to guests", () => {
 	const totals = financeTotals(
@@ -173,4 +178,61 @@ test("an event with no end counts from its start; none at all has no date", () =
 		"2026-12-11T12:00:00.000Z",
 	);
 	assert.equal(withdrawalOpensAt({ startsAt: null, endsAt: null }, true), null);
+});
+
+test("the sales split adds up to the sales", () => {
+	const t = financeTotals(
+		[
+			{
+				status: "paid",
+				places: 5,
+				sales: 250000n,
+				guestPaid: 260000n,
+				fees: 10000n,
+				share: 245000n,
+				settledShare: 150000n,
+				refunded: 52000n,
+				refundCost: 50000n,
+			},
+		],
+		100000n,
+	);
+	const parts = salesSplit(t);
+	assert.ok(parts);
+	assert.equal(
+		parts.reduce((all, p) => all + p.amount, 0n),
+		250000n,
+	);
+	assert.deepEqual(
+		parts.map((p) => p.key),
+		["paid_out", "available", "processing", "refunded", "fees"],
+	);
+	assert.equal(parts[0]?.amount, 100000n);
+	assert.equal(parts[3]?.amount, 50000n);
+	assert.equal(parts[4]?.amount, 5000n);
+});
+
+test("no split when nothing sold, or more paid out than earned", () => {
+	assert.equal(salesSplit(financeTotals([])), null);
+	const over = financeTotals(
+		[
+			{
+				status: "paid",
+				places: 1,
+				sales: 50000n,
+				guestPaid: 52000n,
+				fees: 2000n,
+				share: 50000n,
+				settledShare: 0n,
+			},
+		],
+		60000n,
+	);
+	assert.equal(salesSplit(over), null);
+});
+
+test("shares", () => {
+	assert.equal(percentOf(1250n, 5000n), 25);
+	assert.equal(percentOf(1n, 3n), 33.3);
+	assert.equal(percentOf(5n, 0n), 0);
 });

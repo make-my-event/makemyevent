@@ -25,7 +25,6 @@ import {
 	OverviewIcon,
 	PartnersIcon,
 	PostEventIcon,
-	RsvpIcon,
 	ScanIcon,
 	ScheduleIcon,
 	SidebarIcon,
@@ -75,7 +74,6 @@ const SECTIONS = [
 		label: SECTION_LABELS.finance ?? "",
 		Icon: FinanceIcon,
 	},
-	{ segment: "rsvp", label: SECTION_LABELS.rsvp ?? "", Icon: RsvpIcon },
 	{ segment: "cfp", label: SECTION_LABELS.cfp ?? "", Icon: CfpIcon },
 	{
 		segment: "post-event",

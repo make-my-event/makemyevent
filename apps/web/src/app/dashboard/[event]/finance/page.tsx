@@ -1,24 +1,37 @@
 import {
 	financeTotals,
 	formatRupees,
+	salesSplit,
+	percentOf,
+	type SplitPart,
 	PAID_HOW,
 	PAID_HOW_LABELS,
+	paymentMethodLabel,
 	WITHDRAWAL_WAIT_HOURS,
 } from "@makemyevent/core";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ChevronDownIcon, SearchIcon } from "@/components/icons";
 import { asUser } from "@/lib/db";
 import empty from "../../dashboard.module.css";
 import { loadManagedEvent } from "../load-event";
 import { exactTime } from "../overview/time-ago";
 import {
+	fillDays,
+	processingInfo,
 	readCursor,
 	recordedSums,
+	salesByDay,
 	ticketSums,
 	TRANSACTION_ORDER,
 	TRANSACTION_SELECT,
 	type Transaction,
 	transactionWhere,
+	financeHref,
+	readTxFilter,
+	TX_SHOW,
+	type TxShow,
+	txFilterWhere,
 	writeCursor,
 } from "./finance-data";
 import styles from "./finance.module.css";
@@ -30,6 +43,8 @@ import {
 } from "../../payouts/payout-actions";
 import { billingView, savedView } from "../../payouts/saved-view";
 import { EventPayoutPanel } from "./payout-panel";
+import { SalesChart } from "./sales-chart";
+import { shortTime, TapLine } from "./tap-row";
 import { cancelWithdrawal, requestWithdrawal } from "./withdraw-actions";
 import { CancelWithdrawal, WithdrawPanel } from "./withdraw-panel";
 import { refundOptions, requestRefund, retryRefund } from "./refund-actions";
@@ -42,7 +57,11 @@ export const metadata: Metadata = {
 
 type Props = {
 	params: Promise<{ event: string }>;
-	searchParams: Promise<{ before?: string | string[] }>;
+	searchParams: Promise<{
+		before?: string | string[];
+		q?: string | string[];
+		show?: string | string[];
+	}>;
 };
 
 /** Orders on one page of the transactions. */
@@ -66,84 +85,108 @@ const count = new Intl.NumberFormat("en-IN");
 export default async function FinancePage({ params, searchParams }: Props) {
 	const [{ event: slug }, query] = await Promise.all([params, searchParams]);
 	const event = await loadManagedEvent(slug, "finance");
+	const filter = readTxFilter(query);
+	const filtered = filter.q !== "" || filter.show !== "all";
 	const before = readCursor(
 		typeof query.before === "string" ? query.before : undefined,
 	);
 
-	const { sums, recorded, rows, payouts, timing, saved, billing, org, batch } =
-		await asUser(event.viewer, async (tx) => {
-			const sums = await ticketSums(tx, event.id);
-			const recorded = await recordedSums(tx, event.id);
-			const rows = await tx.order.findMany({
-				where: transactionWhere(event.id, before),
-				orderBy: [...TRANSACTION_ORDER],
-				take: PAGE + 1,
-				select: TRANSACTION_SELECT,
-			});
-			const payouts = await tx.withdrawal.findMany({
-				where: { eventId: event.id },
-				orderBy: { createdAt: "desc" },
-				select: WITHDRAWAL_SELECT,
-			});
-			const [timing] = await tx.$queryRaw<
-				{ opensAt: Date | null; returning: boolean }[]
-			>`
+	const {
+		sums,
+		recorded,
+		processing,
+		days,
+		rows,
+		payouts,
+		timing,
+		saved,
+		billing,
+		org,
+		batch,
+	} = await asUser(event.viewer, async (tx) => {
+		const sums = await ticketSums(tx, event.id);
+		const recorded = await recordedSums(tx, event.id);
+		const processing = await processingInfo(tx, event.id);
+		const days = await salesByDay(
+			tx,
+			event.id,
+			event.timeZone ?? "Asia/Kolkata",
+		);
+		const rows = await tx.order.findMany({
+			where: {
+				...transactionWhere(event.id, before),
+				...txFilterWhere(filter),
+			},
+			orderBy: [...TRANSACTION_ORDER],
+			take: PAGE + 1,
+			select: TRANSACTION_SELECT,
+		});
+		const payouts = await tx.withdrawal.findMany({
+			where: { eventId: event.id },
+			orderBy: { createdAt: "desc" },
+			select: WITHDRAWAL_SELECT,
+		});
+		const [timing] = await tx.$queryRaw<
+			{ opensAt: Date | null; returning: boolean }[]
+		>`
 						SELECT app.withdrawal_opens_at(${event.id}::uuid) AS "opensAt",
 							app.paid_out_before(${event.id}::uuid) AS returning`;
-			const [saved] = await tx.$queryRaw<
-				{
-					source: "event" | "organization" | "host";
-					method: string;
-					holder_name: string;
-					ifsc: string | null;
-					destination_hint: string;
-					updated_at: Date;
-				}[]
-			>`SELECT source, method, holder_name, ifsc, destination_hint,
+		const [saved] = await tx.$queryRaw<
+			{
+				source: "event" | "organization" | "host";
+				method: string;
+				holder_name: string;
+				ifsc: string | null;
+				destination_hint: string;
+				updated_at: Date;
+			}[]
+		>`SELECT source, method, holder_name, ifsc, destination_hint,
 							updated_at
 						FROM app.event_payout_hint(${event.id}::uuid)`;
-			const [billing] = await tx.$queryRaw<
-				{
-					source: "event" | "organization" | "host";
-					legal_name: string;
-					address_line1: string;
-					address_line2: string | null;
-					city: string;
-					state_code: string;
-					postcode: string;
-					gstin: string | null;
-					pan_hint: string;
-					billing_email: string;
-					updated_at: Date;
-				}[]
-			>`SELECT source, legal_name, address_line1, address_line2, city,
+		const [billing] = await tx.$queryRaw<
+			{
+				source: "event" | "organization" | "host";
+				legal_name: string;
+				address_line1: string;
+				address_line2: string | null;
+				city: string;
+				state_code: string;
+				postcode: string;
+				gstin: string | null;
+				pan_hint: string;
+				billing_email: string;
+				updated_at: Date;
+			}[]
+		>`SELECT source, legal_name, address_line1, address_line2, city,
 							state_code, postcode, gstin, pan_hint, billing_email, updated_at
 						FROM app.event_billing_hint(${event.id}::uuid)`;
-			const org = await tx.event.findUnique({
-				where: { id: event.id },
-				select: { organization: { select: { name: true, handle: true } } },
-			});
-			// The press this event's waiting request was part of, if it was
-			// asked for on the organization's page: as much of it as this
-			// person may see.
-			const [batch] = await tx.$queryRaw<{ events: number; amount: bigint }[]>`
+		const org = await tx.event.findUnique({
+			where: { id: event.id },
+			select: { organization: { select: { name: true, handle: true } } },
+		});
+		// The press this event's waiting request was part of, if it was
+		// asked for on the organization's page: as much of it as this
+		// person may see.
+		const [batch] = await tx.$queryRaw<{ events: number; amount: bigint }[]>`
 						SELECT count(*)::int AS events, sum(w.amount_minor)::bigint AS amount
 						FROM withdrawals w
 						WHERE w.status = 'requested' AND w.batch_id = (
 							SELECT batch_id FROM withdrawals
 							WHERE event_id = ${event.id}::uuid AND status = 'requested')`;
-			return {
-				sums,
-				recorded,
-				rows,
-				payouts,
-				timing,
-				saved,
-				billing,
-				org: org?.organization ?? null,
-				batch: batch && batch.events > 0 ? batch : null,
-			};
-		});
+		return {
+			sums,
+			recorded,
+			processing,
+			days,
+			rows,
+			payouts,
+			timing,
+			saved,
+			billing,
+			org: org?.organization ?? null,
+			batch: batch && batch.events > 0 ? batch : null,
+		};
+	});
 
 	const paidTickets = event.ticketTypes.filter((t) => t.priceMinor > 0n);
 	const base = `/dashboard/${encodeURIComponent(slug)}`;
@@ -173,6 +216,7 @@ export default async function FinancePage({ params, searchParams }: Props) {
 		.filter((w) => w.status === "paid")
 		.reduce((n, w) => n + w.amountMinor, 0n);
 	const totals = financeTotals(sums, paidOut, noPlaceOrders);
+	const chartDays = fillDays(days);
 	const opensAt = timing?.opensAt ?? null;
 	const waiting = payouts.find((w) => w.status === "requested") ?? null;
 	const canWithdraw =
@@ -252,6 +296,18 @@ export default async function FinancePage({ params, searchParams }: Props) {
 							strong
 						/>
 					</dl>
+					<SalesSplit parts={salesSplit(totals)} sales={totals.sales} />
+					{totals.processing > 0n && processing.since ? (
+						<p className={styles.timing}>
+							{formatRupees(totals.processing)} from{" "}
+							{count.format(processing.payments)}{" "}
+							{processing.payments === 1 ? "payment is" : "payments are"} still
+							with Cashfree, the oldest paid on{" "}
+							{exactTime(processing.since, event.timeZone)}. Cashfree pays each
+							payment out to us, usually within a few working days, and it then
+							moves to Available.
+						</p>
+					) : null}
 					{waiting ? (
 						<div className={styles.withdraw}>
 							<p className={styles.withdrawText}>
@@ -384,6 +440,21 @@ export default async function FinancePage({ params, searchParams }: Props) {
 				</section>
 			) : null}
 
+			{chartDays.length > 1 ? (
+				<section className={styles.card} aria-labelledby="finance-days">
+					<header className={styles.header}>
+						<h3 className={styles.title} id="finance-days">
+							Sales by day
+						</h3>
+					</header>
+					<p className={styles.cardLead}>
+						Ticket sales on each day, before refunds
+						{chartDays.length >= 60 ? ", for the last 60 days of sales" : ""}.
+					</p>
+					<SalesChart days={chartDays} />
+				</section>
+			) : null}
+
 			<section className={styles.card} aria-labelledby="finance-tickets">
 				<header className={styles.header}>
 					<h3 className={styles.title} id="finance-tickets">
@@ -398,42 +469,117 @@ export default async function FinancePage({ params, searchParams }: Props) {
 					<h3 className={styles.title} id="finance-orders">
 						Transactions
 					</h3>
-					{totals.places > 0 || totals.toRefund.orders > 0 ? (
-						<a
+					<div className={styles.headerActions}>
+						{/* Every checkout, paid or not: failed and abandoned ones too. */}
+						<Link
 							className={styles.headerAction}
-							href={`${base}/finance/export`}
-							download
+							href={`${base}/finance/attempts`}
 						>
-							Download CSV
-						</a>
-					) : null}
+							Payment attempts
+						</Link>
+						{totals.places > 0 || totals.toRefund.orders > 0 ? (
+							<a
+								className={styles.headerAction}
+								href={`${base}/finance/export`}
+								download
+							>
+								Download CSV
+							</a>
+						) : null}
+					</div>
 				</header>
+				{totals.places > 0 || totals.toRefund.orders > 0 || filtered ? (
+					<div className={styles.txTools}>
+						{/* A plain GET form: the search lives in the address, so it
+						    survives a reload and the Back button. */}
+						{/* biome-ignore lint/a11y/useSemanticElements: <search> is not yet in React's element types; the role gives the same landmark */}
+						<form
+							role="search"
+							className={styles.txSearch}
+							action={`${base}/finance#finance-orders`}
+						>
+							<label className={styles.srOnly} htmlFor="finance-q">
+								Search transactions
+							</label>
+							<SearchIcon className={styles.txSearchIcon} />
+							<input
+								id="finance-q"
+								className={styles.txSearchInput}
+								type="search"
+								name="q"
+								defaultValue={filter.q}
+								placeholder="Name, email, order or payment ID"
+								autoComplete="off"
+								maxLength={100}
+							/>
+							{filter.show !== "all" ? (
+								<input type="hidden" name="show" value={filter.show} />
+							) : null}
+						</form>
+						<nav className={styles.txShow} aria-label="Show transactions">
+							{TX_SHOW.map((show) => (
+								<Link
+									key={show}
+									className={styles.txShowLink}
+									href={financeHref(base, { q: filter.q, show })}
+									aria-current={filter.show === show ? "page" : undefined}
+								>
+									{SHOW_LABELS[show]}
+								</Link>
+							))}
+						</nav>
+					</div>
+				) : null}
 				{shown.length === 0 ? (
 					<p className={styles.emptyRow}>
-						{before
-							? "No older transactions."
-							: "No sales yet. Each paid order shows here once Cashfree confirms it."}
+						{filtered ? (
+							<>
+								No transactions match.{" "}
+								<Link
+									href={financeHref(base, { q: "", show: "all" })}
+									className={styles.inlineLink}
+								>
+									Show all
+								</Link>
+							</>
+						) : before ? (
+							"No older transactions."
+						) : (
+							"No sales yet. Each paid order shows here once Cashfree confirms it."
+						)}
 					</p>
 				) : (
-					<TransactionTable
-						rows={shown}
-						timeZone={event.timeZone}
-						slug={slug}
-						eventId={event.id}
-						refundable={event.status !== "cancelled"}
-					/>
+					<>
+						<TransactionTable
+							rows={shown}
+							timeZone={event.timeZone}
+							slug={slug}
+							eventId={event.id}
+							refundable={event.status !== "cancelled"}
+						/>
+						<TransactionList
+							rows={shown}
+							timeZone={event.timeZone}
+							slug={slug}
+							eventId={event.id}
+							refundable={event.status !== "cancelled"}
+						/>
+					</>
 				)}
 				{before || more ? (
 					<nav className={styles.pager} aria-label="Transactions pages">
 						{before ? (
-							<Link className={styles.pagerLink} href={`${base}/finance`}>
+							<Link
+								className={styles.pagerLink}
+								href={financeHref(base, filter)}
+							>
 								Newest
 							</Link>
 						) : null}
 						{more && last ? (
 							<Link
 								className={styles.pagerLink}
-								href={`${base}/finance?before=${encodeURIComponent(writeCursor(last))}`}
+								href={financeHref(base, filter, writeCursor(last))}
 							>
 								Older
 							</Link>
@@ -458,6 +604,66 @@ export default async function FinancePage({ params, searchParams }: Props) {
 		</main>
 	);
 }
+
+const SPLIT_TONE: Record<SplitPart["key"], string | undefined> = {
+	paid_out: styles.split1,
+	available: styles.split2,
+	processing: styles.split3,
+	refunded: styles.split4,
+	fees: styles.split5,
+};
+
+/**
+ * Where the ticket sales went, as one bar of parts that add up to them, and
+ * a legend that names each with its amount and share, so no part is told
+ * by colour alone.
+ */
+function SalesSplit({
+	parts,
+	sales,
+}: {
+	parts: SplitPart[] | null;
+	sales: bigint;
+}) {
+	if (!parts || parts.length === 0) return null;
+	return (
+		<figure className={styles.split}>
+			<figcaption className={styles.splitTitle}>
+				Where your {formatRupees(sales)} of ticket sales went
+			</figcaption>
+			<div className={styles.splitBar} aria-hidden="true">
+				{parts.map((p) => (
+					<span
+						key={p.key}
+						className={`${styles.splitPart} ${SPLIT_TONE[p.key]}`}
+						style={{ flexGrow: Number(p.amount) }}
+					/>
+				))}
+			</div>
+			<ul className={styles.splitLegend}>
+				{parts.map((p) => (
+					<li key={p.key} className={styles.splitItem}>
+						<span
+							className={`${styles.splitDot} ${SPLIT_TONE[p.key]}`}
+							aria-hidden="true"
+						/>
+						<span>{p.label}</span>
+						<span className={styles.splitAmount}>
+							{formatRupees(p.amount)} · {percentOf(p.amount, sales)}%
+						</span>
+					</li>
+				))}
+			</ul>
+		</figure>
+	);
+}
+
+const SHOW_LABELS: Record<TxShow, string> = {
+	all: "All",
+	processing: "Processing",
+	settled: "Settled",
+	refunded: "Refunded",
+};
 
 function Tile({
 	label,
@@ -779,6 +985,163 @@ function refundState(o: Transaction): { label: string; alert: boolean } | null {
 	};
 }
 
+/** Refund, or Retry for a refund that failed, where either applies. */
+function RefundAction({
+	o,
+	slug,
+	eventId,
+	refundable,
+}: {
+	o: Transaction;
+	slug: string;
+	eventId: string;
+	refundable: boolean;
+}) {
+	const latest = o.refunds[0];
+	if (latest?.status === "failed")
+		return (
+			<RetryRefund
+				action={retryRefund.bind(null, { slug, refundId: latest.id })}
+			/>
+		);
+	if (
+		o.status !== "paid_no_place" &&
+		refundable &&
+		o.totalMinor > 0n &&
+		o.refundedPlaces < o.quantity
+	)
+		return (
+			<RefundButton
+				label={o.purchaserName}
+				load={refundOptions.bind(null, eventId, o.id)}
+				action={requestRefund.bind(null, { slug, eventId, orderId: o.id })}
+			/>
+		);
+	return null;
+}
+
+/**
+ * Phones: one short row per order (who, how much, when, which ticket, its
+ * state) that opens in place to the rest, instead of a tall card each.
+ * Ten fit on a screen. A native disclosure, so it opens by keyboard and a
+ * screen reader hears it as one, with no script. Computers get the table.
+ */
+function TransactionList({
+	rows,
+	timeZone,
+	slug,
+	eventId,
+	refundable,
+}: {
+	rows: readonly Transaction[];
+	timeZone: string | null;
+	slug: string;
+	eventId: string;
+	refundable: boolean;
+}) {
+	return (
+		<ul className={styles.tapList} aria-label="Transactions">
+			{rows.map((o) => {
+				const fees = o.gatewayFeeMinor + o.platformFeeMinor;
+				const noPlace = o.status === "paid_no_place";
+				const refund = refundState(o);
+				const latest = o.refunds[0];
+				// A refund's state first; otherwise where the money is.
+				const status =
+					refund?.label ??
+					(o.totalMinor === 0n
+						? "Free"
+						: o.settledAt
+							? "Settled"
+							: "Processing");
+				const method = paymentMethodLabel(o.paymentMethod);
+				return (
+					<li key={o.id} className={styles.tapItem}>
+						<details className={styles.tap}>
+							<summary className={styles.tapSummary}>
+								<span className={styles.tapName}>{o.purchaserName}</span>
+								<span className={styles.tapAmount}>
+									{formatRupees(o.totalMinor)}
+								</span>
+								<span className={styles.tapMeta}>
+									{shortTime(o.paidAt ?? o.createdAt, timeZone)} ·{" "}
+									{o.ticketType.name}
+									{o.quantity > 1 ? ` × ${count.format(o.quantity)}` : ""}
+								</span>
+								<span className={styles.tapState}>
+									<span
+										className={
+											refund?.alert
+												? `${styles.status} ${styles.refund}`
+												: styles.status
+										}
+									>
+										{status}
+									</span>
+									<ChevronDownIcon className={styles.tapChevron} />
+								</span>
+							</summary>
+							<dl className={styles.tapBody}>
+								<TapLine label="Email" value={o.purchaserEmail} />
+								<TapLine
+									label="Guest paid"
+									value={`${formatRupees(o.totalMinor)}${method ? ` · ${method}` : ""}`}
+								/>
+								<TapLine
+									label="Fees"
+									value={`${formatRupees(fees)} · ${o.feePaidBy === "guest" ? "guest paid" : "from you"}`}
+								/>
+								<TapLine
+									label="Your share"
+									value={
+										noPlace
+											? "—"
+											: `${formatRupees(o.organizerShareMinor - o.refundedOrganizerMinor)}${o.refundedOrganizerMinor > 0n ? " after refunds" : ""}`
+									}
+								/>
+								{o.couponCode ? (
+									<TapLine label="Code" value={o.couponCode} />
+								) : null}
+								{o.refundedMinor > 0n ? (
+									<TapLine
+										label="Refunded"
+										value={`${formatRupees(o.refundedMinor)} ${
+											latest?.status === "failed"
+												? "set aside"
+												: latest?.status === "pending"
+													? "on its way back"
+													: "back"
+										}`}
+									/>
+								) : null}
+								<TapLine
+									label="Money"
+									value={
+										o.settledAt
+											? `Settled ${exactTime(o.settledAt, timeZone)}`
+											: "Processing with Cashfree"
+									}
+								/>
+								{o.cfPaymentId ? (
+									<TapLine label="Payment ID" value={o.cfPaymentId} mono />
+								) : null}
+							</dl>
+							<div className={styles.tapActions}>
+								<RefundAction
+									o={o}
+									slug={slug}
+									eventId={eventId}
+									refundable={refundable}
+								/>
+							</div>
+						</details>
+					</li>
+				);
+			})}
+		</ul>
+	);
+}
+
 function TransactionTable({
 	rows,
 	timeZone,
@@ -797,6 +1160,7 @@ function TransactionTable({
 		<section
 			className={styles.scroll}
 			aria-label="Transactions table"
+			data-wide-only
 			// biome-ignore lint/a11y/noNoninteractiveTabindex: a region that scrolls sideways must take focus so a keyboard can scroll it (WCAG 2.1.1)
 			tabIndex={0}
 		>
@@ -858,6 +1222,11 @@ function TransactionTable({
 									className={`${styles.end} ${styles.num}`}
 								>
 									{formatRupees(o.totalMinor)}
+									{o.paymentMethod ? (
+										<span className={styles.caption}>
+											{paymentMethodLabel(o.paymentMethod)}
+										</span>
+									) : null}
 								</td>
 								<td data-label="Fees" className={`${styles.end} ${styles.num}`}>
 									{formatRupees(fees)}

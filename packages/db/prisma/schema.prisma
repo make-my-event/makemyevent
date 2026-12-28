@@ -1151,6 +1151,9 @@ model Order {
   couponId               String?   @map("coupon_id") @db.Uuid
   couponCode             String?   @map("coupon_code")
   listPriceMinor         BigInt?   @map("list_price_minor")
+  // How the guest paid, from Cashfree's payment_group: upi, card,
+  // net_banking, wallet, pay_later, emi or other (20270108090000_payment_method).
+  paymentMethod          String?   @map("payment_method")
   createdAt              DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt              DateTime  @default(now()) @map("updated_at") @db.Timestamptz
 

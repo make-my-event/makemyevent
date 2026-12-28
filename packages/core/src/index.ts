@@ -19,6 +19,8 @@ export * from "./contact";
 export * from "./fees";
 export * from "./directory";
 export * from "./offline-payment";
+export * from "./payment-attempt";
+export * from "./payment-method";
 export * from "./team-booking";
 export * from "./organizations";
 export * from "./finance";
