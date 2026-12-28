@@ -82,6 +82,15 @@ export type GuestDetail = {
 		/** The door that let them in, when the event has doors. */
 		door: string | null;
 	}[];
+	/** Goodies handed to them and not taken back, oldest first. */
+	goodies: {
+		id: string;
+		name: string;
+		units: number;
+		at: string;
+		by: string | null;
+		day: string | null;
+	}[];
 	answers: { id: string; label: string; text: string; removed: boolean }[];
 };
 
@@ -151,6 +160,19 @@ export async function getGuest(
 						by: { select: { displayName: true } },
 						eventDay: { select: { day: true } },
 						door: { select: { name: true } },
+					},
+				},
+				goodies: {
+					where: { undoneAt: null },
+					orderBy: { givenAt: "asc" },
+					take: 100,
+					select: {
+						id: true,
+						units: true,
+						givenAt: true,
+						goodie: { select: { name: true } },
+						by: { select: { displayName: true } },
+						eventDay: { select: { day: true } },
 					},
 				},
 				answers: { select: { fieldId: true, value: true, otherText: true } },
@@ -285,6 +307,14 @@ export async function getGuest(
 				by: c.by?.displayName ?? null,
 				day: c.eventDay ? c.eventDay.day.toISOString().slice(0, 10) : null,
 				door: c.door?.name ?? null,
+			})),
+			goodies: guest.goodies.map((h) => ({
+				id: h.id.toString(),
+				name: h.goodie.name,
+				units: h.units,
+				at: h.givenAt.toISOString(),
+				by: h.by?.displayName ?? null,
+				day: h.eventDay ? h.eventDay.day.toISOString().slice(0, 10) : null,
 			})),
 			answers: fields.flatMap((field) => {
 				const answer = answers.get(field.id);

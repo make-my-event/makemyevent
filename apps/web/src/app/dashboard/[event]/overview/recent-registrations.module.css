@@ -157,9 +157,52 @@
 .name {
 	min-width: 0;
 	overflow: hidden;
+	color: inherit;
 	font-weight: 500;
+	text-decoration: none;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+/* The whole row opens the guest: the name's link reaches over it. The name
+   stays the one link, for keyboards and screen readers. */
+.row {
+	position: relative;
+}
+
+.name::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+}
+
+.row:hover .name {
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+}
+
+.row td {
+	transition: background-color var(--motion);
+}
+
+.row:hover td {
+	background: var(--tint);
+}
+
+/* Someone who just registered: tinted for a few seconds (recent-table.tsx),
+   then it fades back. */
+.row[data-new] td {
+	background: var(--stamp-tint);
+}
+
+.srOnly {
+	composes: srOnly from "../../../../components/ui/ui.module.css";
+}
+
+.name:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+	border-radius: var(--radius-compact);
 }
 
 .email {

@@ -3,6 +3,7 @@ import {
 	readForm,
 	readGuestQuery,
 	utcToZoned,
+	recordId,
 } from "@makemyevent/core";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
@@ -49,6 +50,11 @@ export default async function GuestsPage({ params, searchParams }: Props) {
 	]);
 	const event = await loadManagedEvent(slug, "guests");
 	const query = readGuestQuery(raw);
+	// ?guest=…: open on that guest, as Overview's and the door's links do.
+	const openGuest =
+		typeof raw.guest === "string" && recordId.safeParse(raw.guest).success
+			? raw.guest
+			: null;
 
 	const data = await asUser(event.viewer, async (tx) => {
 		const fields = await tx.formField.findMany({
@@ -201,6 +207,7 @@ export default async function GuestsPage({ params, searchParams }: Props) {
 				eventDates={eventDates(event)}
 				now={now}
 				applications={data.applications}
+				openGuest={openGuest}
 			/>
 		</main>
 	);

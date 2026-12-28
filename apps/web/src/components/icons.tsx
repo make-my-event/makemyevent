@@ -450,3 +450,23 @@ export function MoreIcon({ className }: IconProps) {
 		</Icon>
 	);
 }
+
+/** A speaker with sound waves: sound on. */
+export function SoundOnIcon({ className }: IconProps) {
+	return (
+		<Icon className={className}>
+			<path d="M2.5 6v4h2.5l3.5 3V3L5 6z" />
+			<path d="M10.75 5.75a3 3 0 0 1 0 4.5M12.5 4a5.5 5.5 0 0 1 0 8" />
+		</Icon>
+	);
+}
+
+/** A speaker crossed out: sound off. */
+export function SoundOffIcon({ className }: IconProps) {
+	return (
+		<Icon className={className}>
+			<path d="M2.5 6v4h2.5l3.5 3V3L5 6z" />
+			<path d="m10.75 6.25 3.5 3.5M14.25 6.25l-3.5 3.5" />
+		</Icon>
+	);
+}

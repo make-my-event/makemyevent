@@ -1,0 +1,356 @@
+/* Goodies: one card, a row an item with its meter, the editor in place of
+   the row it changes. Tokens from globals.css, colours from
+   design-spec.md. */
+
+.input {
+	composes: input from "../../../../components/ui/ui.module.css";
+}
+
+.secondary {
+	composes: secondary from "../../../../components/ui/ui.module.css";
+}
+
+.srOnly {
+	composes: srOnly from "../../../../components/ui/ui.module.css";
+}
+
+.primary {
+	composes: primary from "../../../../components/ui/ui.module.css";
+}
+
+.card {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-s);
+	padding: var(--space-s);
+	border: 1px solid var(--card-edge);
+	border-radius: var(--radius-l);
+	background: var(--surface);
+	box-shadow: var(--shadow-card);
+}
+
+.head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: var(--space-xs) var(--space-s);
+}
+
+/* The name with its short hint beside it. */
+.titleRow {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: var(--space-2xs) var(--space-s);
+}
+
+.title {
+	margin: 0;
+	font-family: var(--font-display);
+	font-size: var(--text-card-title);
+	font-weight: 700;
+	line-height: 1.25;
+}
+
+.lede,
+.empty,
+.meta,
+.hint,
+.status {
+	margin: 0;
+	color: var(--muted);
+	line-height: 1.4;
+}
+
+.lede,
+.empty {
+	font-size: var(--text-small);
+	max-width: 60ch;
+}
+
+.meta,
+.hint,
+.status {
+	font-size: var(--text-caption);
+}
+
+.status:empty,
+.error:empty {
+	display: none;
+}
+
+.error,
+.fieldError {
+	margin: 0;
+	color: var(--alert);
+	font-size: var(--text-small);
+	line-height: 1.4;
+}
+
+.list {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* An item is one row: its two lines, the count, then its two buttons. */
+.row {
+	display: flex;
+	align-items: center;
+	gap: var(--space-s);
+	padding-block: var(--space-xs);
+}
+
+.list > li + li {
+	border-top: 1px dashed var(--perforation);
+}
+
+.rowMain {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2xs);
+	min-width: 0;
+}
+
+.rowTop {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: var(--space-2xs) var(--space-xs);
+	margin: 0;
+}
+
+.state {
+	padding: 2px var(--space-xs);
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-badge);
+	background: var(--tint);
+	color: var(--muted);
+	font-size: var(--text-caption);
+	font-weight: 500;
+	line-height: 1.4;
+	white-space: nowrap;
+}
+
+.actions,
+.buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2xs);
+}
+
+/* ---- The editor ------------------------------------------------------- */
+
+.editor {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-s);
+	padding: var(--space-s);
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-m);
+	background: var(--tint);
+}
+
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2xs);
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.label {
+	padding: 0;
+	font-size: var(--text-small);
+	font-weight: 500;
+}
+
+.optional,
+.muted {
+	color: var(--muted);
+	font-weight: 400;
+}
+
+.input.number {
+	width: calc(var(--control) * 2.5);
+	font-family: var(--font-mono);
+	font-variant-numeric: tabular-nums;
+	text-align: end;
+}
+
+.choice {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-xs);
+	min-height: var(--control);
+	font-size: var(--text-small);
+	cursor: pointer;
+}
+
+.choice input {
+	width: 1.1em;
+	height: 1.1em;
+	margin: 0;
+	accent-color: var(--stamp);
+}
+
+.ticketPicks {
+	display: flex;
+	flex-direction: column;
+	margin-inline-start: var(--space-s);
+	padding-inline-start: var(--space-s);
+	border-inline-start: 2px solid var(--perforation);
+}
+
+.limits {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-s);
+}
+
+/* ---- Goodies' own ------------------------------------------------------ */
+
+.tools {
+	display: flex;
+	align-items: center;
+	gap: var(--space-xs);
+}
+
+.tools .secondary svg {
+	inline-size: 1em;
+	block-size: 1em;
+}
+
+.item {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2xs);
+	padding-block-end: var(--space-xs);
+}
+
+.item .row {
+	padding-block-end: 0;
+}
+
+.name {
+	font-size: var(--text-body);
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+
+.amount {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	margin: 0;
+	font-size: var(--text-small);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.amount strong {
+	font-weight: 700;
+}
+
+.left {
+	color: var(--muted);
+	font-size: var(--text-caption);
+}
+
+/* How much of the stock has gone: a thin bar under the row. */
+.meter {
+	display: block;
+	block-size: 4px;
+	border-radius: var(--radius-badge);
+	background: var(--tint);
+	overflow: hidden;
+}
+
+.meterFill {
+	display: block;
+	block-size: 100%;
+	background: var(--stamp);
+}
+
+.who {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-xs);
+	margin-block-start: var(--space-2xs);
+	padding: var(--space-xs) var(--space-s);
+	border-radius: var(--radius-m);
+	background: var(--tint);
+}
+
+.whoList {
+	display: flex;
+	flex-direction: column;
+	max-block-size: 24rem;
+	margin: 0;
+	padding: 0;
+	overflow-y: auto;
+	list-style: none;
+}
+
+.whoList > li + li {
+	border-top: 1px dashed var(--perforation);
+}
+
+.whoRow {
+	display: flex;
+	align-items: center;
+	gap: var(--space-s);
+	padding-block: var(--space-2xs);
+}
+
+.whoName {
+	margin: 0;
+	font-size: var(--text-small);
+	font-weight: 500;
+	overflow-wrap: anywhere;
+}
+
+.item[data-retired="true"] .name,
+.item[data-retired="true"] .amount {
+	color: var(--muted);
+}
+
+.whoRow[data-undone="true"] .whoName {
+	color: var(--muted);
+	text-decoration: line-through;
+}
+
+@media (max-width: 479px) {
+	.item .row {
+		flex-wrap: wrap;
+	}
+
+	.amount {
+		align-items: flex-start;
+		order: 3;
+		flex-basis: 100%;
+	}
+}
+
+/* ---- Loading ---------------------------------------------------------- */
+
+.bone {
+	composes: bone from "../../../../components/ui/ui.module.css";
+	display: block;
+}
+
+.boneHead {
+	block-size: var(--control);
+	inline-size: 60%;
+}
+
+/* An item's two lines and its meter. */
+.boneRow {
+	block-size: calc(var(--control) + var(--space-s));
+}

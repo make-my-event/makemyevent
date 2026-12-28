@@ -1,4 +1,9 @@
-import { canShowAtDoor, readForm, utcToZoned } from "@makemyevent/core";
+import {
+	canShowAtDoor,
+	groupName,
+	readForm,
+	utcToZoned,
+} from "@makemyevent/core";
 import type { Metadata } from "next";
 import { asUser } from "@/lib/db";
 import { emailConfigured } from "@/lib/email";
@@ -55,7 +60,17 @@ export default async function ScanPage({ params }: Props) {
 			: [];
 		const doorState = await tx.event.findUniqueOrThrow({
 			where: { id: event.id },
-			select: { doorsEnabled: true, checkoutEnabled: true, doorConfirm: true },
+			select: {
+				doorsEnabled: true,
+				checkoutEnabled: true,
+				doorConfirm: true,
+				// The guest panel's Group: on, and the groups in order.
+				groupsEnabled: true,
+				groups: {
+					orderBy: { position: "asc" },
+					select: { id: true, position: true, name: true },
+				},
+			},
 		});
 		const doors = await tx.eventDoor.findMany({
 			where: { eventId: event.id, retiredAt: null },
@@ -78,12 +93,23 @@ export default async function ScanPage({ params }: Props) {
 				door: { select: { doorId: true } },
 			},
 		});
+		// Goodies on the scanner: those not taken off it, a handful per event.
+		const goodies = await tx.eventGoodie.findMany({
+			where: { eventId: event.id, retiredAt: null },
+			orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+			select: { id: true, name: true, eachCount: true },
+		});
 		return {
 			days,
+			goodies,
 			fields,
 			doorsEnabled: doorState.doorsEnabled,
 			checkout: doorState.checkoutEnabled,
 			doorConfirm: doorState.doorConfirm,
+			groups:
+				doorState.groupsEnabled && doorState.groups.length > 0
+					? doorState.groups.map((g) => ({ id: g.id, name: groupName(g) }))
+					: null,
 			doors,
 			members,
 		};
@@ -124,6 +150,12 @@ export default async function ScanPage({ params }: Props) {
 				eventId={event.id}
 				dayLabel={dayLabel}
 				checkout={data.checkout}
+				goodies={data.goodies}
+				guestPanel={{
+					timeZone: event.timeZone,
+					canManage,
+					groups: data.groups,
+				}}
 				initialCount={await doorCount(event.id)}
 				doors={{
 					enabled: data.doorsEnabled,

@@ -17,6 +17,9 @@ const NO_LIMIT: Record<string, string> = {
 	"app/admin/withdrawals/actions.ts rejectWithdrawalBatch":
 		"asks in decideBatch()",
 	"app/auth/signout/route.ts POST": "ends the caller's own session",
+	"app/dashboard/[event]/goodies/actions.ts goodieHandouts": "a read",
+	"app/dashboard/[event]/overview/live-actions.ts newestRegistration":
+		"a read, one indexed row",
 	"app/dashboard/[event]/guests/actions.ts getGuest": "a read",
 	"app/dashboard/[event]/post-event/certificates/actions.ts createCertificate":
 		"asks in ready()",

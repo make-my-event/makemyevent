@@ -1,6 +1,10 @@
 "use client";
 
-import { guestInitials, REVIEW_REASON_MAX } from "@makemyevent/core";
+import {
+	goodieAmount,
+	guestInitials,
+	REVIEW_REASON_MAX,
+} from "@makemyevent/core";
 import { useEffect, useId, useState, useTransition } from "react";
 import { IconSwap } from "@/components/icon-swap";
 import {
@@ -19,6 +23,7 @@ import {
 	ownClose,
 	useModalDialog,
 } from "@/components/ui/use-modal-dialog";
+import { undoHandout } from "../goodies/actions";
 import { exactTime } from "../overview/time-ago";
 import { Popup } from "../../popup";
 import { checkIn, type GuestDetail, getGuest, undoCheckIn } from "./actions";
@@ -90,7 +95,8 @@ export function GuestPanel({
 	const [mailing, startMail] = useTransition();
 	const [cancelling, startCancel] = useTransition();
 	const [moving, startMove] = useTransition();
-	const pending = checking || mailing || cancelling || moving;
+	const [takingBack, startTakeBack] = useTransition();
+	const pending = checking || mailing || cancelling || moving || takingBack;
 	// Moving to another group: where to, and what happened.
 	const [moveTo, setMoveTo] = useState("");
 	const [moved, setMoved] = useState<{
@@ -531,6 +537,43 @@ export function GuestPanel({
 								<p className={styles.checkLine}>Not checked in</p>
 							)}
 						</div>
+
+						{shown.goodies.length > 0 ? (
+							<div className={styles.goodies}>
+								<p className={styles.goodiesTitle}>Goodies</p>
+								<ul className={styles.goodiesList}>
+									{shown.goodies.map((h) => (
+										<li key={h.id} className={styles.goodiesRow}>
+											<span className={styles.goodiesText}>
+												<span className={styles.goodiesName}>
+													{goodieAmount(h.name, h.units)}
+												</span>
+												<span className={styles.goodiesMeta}>
+													{exactTime(new Date(h.at), timeZone)}
+													{h.by ? `, by ${h.by}` : ""}
+												</span>
+											</span>
+											<IconButton
+												look="quiet"
+												label={`Take back ${h.name}`}
+												tip="Take back"
+												tipAlign="end"
+												disabled={pending}
+												onClick={() =>
+													startTakeBack(async () => {
+														const result = await undoHandout(eventId, h.id);
+														if (result.ok) setReload((n) => n + 1);
+														else setError(result.message);
+													})
+												}
+											>
+												<UndoIcon />
+											</IconButton>
+										</li>
+									))}
+								</ul>
+							</div>
+						) : null}
 
 						{error ? (
 							<p className={styles.panelError} role="alert">
