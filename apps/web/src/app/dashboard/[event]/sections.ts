@@ -33,7 +33,6 @@ export const SECTION_LABELS: Readonly<Record<string, string>> = {
 	overview: "Overview",
 	edit: "Event Page",
 	"form-builder": "Form Builder",
-	rsvp: "RSVP",
 	cfp: "CFP",
 	guests: "Guests",
 	"scan-qr": "Scan QR",

@@ -1,4 +1,4 @@
-import { csvLine, formatRupees } from "@makemyevent/core";
+import { csvLine, formatRupees, paymentMethodLabel } from "@makemyevent/core";
 import { BULK_LIMITS } from "@makemyevent/db";
 import { asUser } from "@/lib/db";
 import { limited } from "@/lib/rate-limit";
@@ -59,6 +59,7 @@ export async function GET(
 				"Paid at",
 				"Order ID",
 				"Cashfree payment ID",
+				"Paid by",
 				"Buyer",
 				"Email",
 				"Ticket",
@@ -91,6 +92,7 @@ export async function GET(
 						exactTime(o.paidAt ?? o.createdAt, event.timeZone),
 						o.id,
 						o.cfPaymentId ?? "",
+						paymentMethodLabel(o.paymentMethod) ?? "",
 						o.purchaserName,
 						o.purchaserEmail,
 						o.ticketType.name,

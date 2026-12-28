@@ -89,7 +89,7 @@ export default async function SignInPage({ searchParams }: Props) {
 									<path d="M2.5 6.5h15v2.2a1.3 1.3 0 0 0 0 2.6v2.2h-15v-2.2a1.3 1.3 0 0 0 0-2.6Z" />
 									<path d="M12 6.8v6.4" strokeDasharray="1.4 1.6" />
 								</svg>
-								Tickets, RSVPs and waitlists in one place
+								Tickets, approvals and waitlists in one place
 							</li>
 							<li>
 								<svg

@@ -105,6 +105,39 @@ export function financeTotals(
 	};
 }
 
+export type SplitPart = {
+	key: "paid_out" | "available" | "processing" | "refunded" | "fees";
+	label: string;
+	amount: bigint;
+};
+
+/**
+ * Where the ticket sales went, as parts that add up to them: paid out,
+ * available, processing, refunded (what refunds took from the organizer)
+ * and the fees they absorbed. Only parts above zero. Null when there are no
+ * sales, or when more was paid out than earned (payouts from before
+ * settlements were tracked), since then the parts can't add up.
+ */
+export function salesSplit(t: FinanceTotals): SplitPart[] | null {
+	if (t.sales <= 0n || t.balance < 0n) return null;
+	const parts: SplitPart[] = [
+		{ key: "paid_out", label: "Paid out", amount: t.paidOut },
+		{ key: "available", label: "Available", amount: t.available },
+		{ key: "processing", label: "Processing", amount: t.processing },
+		{ key: "refunded", label: "Refunded", amount: t.refunds.cost },
+		{ key: "fees", label: "Fees you absorbed", amount: t.absorbedFees },
+	];
+	const sum = parts.reduce((all, p) => all + p.amount, 0n);
+	if (sum !== t.sales) return null;
+	return parts.filter((p) => p.amount > 0n);
+}
+
+/** A part's share of the whole, to one decimal: 1250n of 5000n → 25. */
+export function percentOf(part: bigint, whole: bigint): number {
+	if (whole <= 0n) return 0;
+	return Number((part * 1000n) / whole) / 10;
+}
+
 /**
  * How long after the event ends a withdrawal opens: a day for a host who
  * has been paid out before, three for their first. Ticketing platforms wait
