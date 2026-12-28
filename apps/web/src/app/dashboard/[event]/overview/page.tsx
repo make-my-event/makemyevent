@@ -21,6 +21,7 @@ import { eventOrgTeam, type OrgTeamRow } from "./org-team";
 import { TeamCard, type TeamMember } from "./team-card";
 import { ThankYouNudge } from "./thank-you-nudge";
 import { LiveRefresh } from "@/components/live-refresh";
+import { WatchRegistrations } from "./watch-registrations";
 
 export const metadata: Metadata = {
 	title: "Overview",
@@ -165,6 +166,8 @@ export default async function EventOverviewPage({ params }: Props) {
 			<h2 className={styles.srOnly}>Overview</h2>
 			{/* New registrations and check-ins appear on their own. */}
 			<LiveRefresh />
+			{/* Someone new: the page refreshes within seconds of them. */}
+			<WatchRegistrations eventId={event.id} newestId={recent[0]?.id ?? null} />
 			{toThank > 0 ? (
 				<ThankYouNudge slug={event.slug} guests={toThank} />
 			) : null}

@@ -1,9 +1,7 @@
 import Link from "next/link";
 import type { Tone } from "./glance-data";
-import glanceStyles from "./glance.module.css";
 import styles from "./recent-registrations.module.css";
-import { exactTime, timeAgo } from "./time-ago";
-import { initialOf } from "@/lib/initials";
+import { RecentTable } from "./recent-table";
 
 /** How many the Overview lists; the Guests section has the rest. */
 export const RECENT_LIMIT = 10;
@@ -16,15 +14,6 @@ export type RecentRegistration = {
 	/** The ticket's colour in the Glance bar, so the two read together. */
 	tone: Tone;
 	at: Date;
-};
-
-const TONE_CLASS: Record<Tone, string | undefined> = {
-	1: glanceStyles.tone1,
-	2: glanceStyles.tone2,
-	3: glanceStyles.tone3,
-	4: glanceStyles.tone4,
-	5: glanceStyles.tone5,
-	rest: glanceStyles.toneRest,
 };
 
 const count = new Intl.NumberFormat("en-US");
@@ -70,59 +59,12 @@ export function RecentRegistrationsCard({
 				</div>
 			) : (
 				<>
-					<table className={styles.table}>
-						<thead className={styles.head}>
-							<tr>
-								<th scope="col">Attendee</th>
-								<th scope="col" className={styles.emailHead}>
-									Email
-								</th>
-								<th scope="col" className={styles.ticketHead}>
-									Ticket
-								</th>
-								<th scope="col" className={`${styles.end} ${styles.whenHead}`}>
-									Registered
-								</th>
-							</tr>
-						</thead>
-						<tbody>
-							{rows.map((row) => (
-								<tr key={row.id} className={styles.row}>
-									<td className={styles.attendeeCell}>
-										{/* A flex box inside the cell: a cell itself must stay a cell. */}
-										<div className={styles.attendee}>
-											<span className={styles.avatar} aria-hidden="true">
-												{initialOf(row.name)}
-											</span>
-											<span className={styles.who}>
-												<span className={styles.name} title={row.name}>
-													{row.name}
-												</span>
-												{/* Phones: the email column gives way, and the email moves here. */}
-												<span className={styles.emailInline} title={row.email}>
-													{row.email}
-												</span>
-											</span>
-										</div>
-									</td>
-									<td className={styles.email} title={row.email}>
-										{row.email}
-									</td>
-									<td className={styles.ticket}>
-										<TicketChip row={row} />
-									</td>
-									<td className={`${styles.when} ${styles.end}`}>
-										<time
-											dateTime={row.at.toISOString()}
-											title={exactTime(row.at, timeZone)}
-										>
-											{timeAgo(row.at, now, timeZone)}
-										</time>
-									</td>
-								</tr>
-							))}
-						</tbody>
-					</table>
+					<RecentTable
+						rows={rows}
+						guestsHref={guestsHref}
+						timeZone={timeZone}
+						now={now}
+					/>
 					<p className={styles.footer}>
 						Showing {count.format(rows.length)} of {count.format(total)}{" "}
 						{total === 1 ? "registration" : "registrations"}
@@ -130,19 +72,6 @@ export function RecentRegistrationsCard({
 				</>
 			)}
 		</section>
-	);
-}
-
-/** The ticket, as a chip with its Glance colour. */
-function TicketChip({ row }: { row: RecentRegistration }) {
-	return (
-		<span className={styles.chip} title={row.ticketName}>
-			<span
-				className={`${glanceStyles.dot} ${TONE_CLASS[row.tone]}`}
-				aria-hidden="true"
-			/>
-			<span className={styles.chipName}>{row.ticketName}</span>
-		</span>
 	);
 }
 
