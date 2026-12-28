@@ -118,8 +118,26 @@ export default function LandingPage() {
 						<p className={styles.trustLead}>
 							Built for the people who bring communities together.
 						</p>
-						<span>College communities</span>
-						<span>Clubs and organisations</span>
+						{/* Each kind of event links to its guide, so the guides are
+						    reached from the page itself and not only the footer. */}
+						<Link
+							className={styles.trustLink}
+							href="/use-cases/college-fest-ticketing"
+						>
+							College fests
+						</Link>
+						<Link
+							className={styles.trustLink}
+							href="/use-cases/hackathon-registration"
+						>
+							Hackathons
+						</Link>
+						<Link
+							className={styles.trustLink}
+							href="/use-cases/college-club-events"
+						>
+							College clubs
+						</Link>
 						<span>Independent organisers</span>
 						<span>Workshops and conferences</span>
 					</div>
