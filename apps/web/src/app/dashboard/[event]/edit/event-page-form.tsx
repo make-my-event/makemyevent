@@ -22,6 +22,8 @@ import { ScheduleCard, type ScheduleValues } from "./schedule-card";
 import pairStyles from "./schedule-venue.module.css";
 import { type LinkRow, SocialLinksCard } from "./social-links-card";
 import { SwitchRow } from "./switch-row";
+import { ThemeCard } from "./theme-card";
+import { sameTheme, type ThemeDraft } from "./theme-draft";
 import { VenueCard, type VenueValues } from "./venue-card";
 
 /**
@@ -48,6 +50,8 @@ type Values = {
 	ticketsFirst: boolean;
 	/** Scan QR scans people out and back in. */
 	checkoutEnabled: boolean;
+	/** Page colour (theme-card.tsx). */
+	theme: ThemeDraft;
 } & ScheduleValues &
 	VenueValues;
 
@@ -92,6 +96,7 @@ const same = (a: Values, b: Values) =>
 	a.capacity.trim() === b.capacity.trim() &&
 	a.ticketsFirst === b.ticketsFirst &&
 	a.checkoutEnabled === b.checkoutEnabled &&
+	sameTheme(a.theme, b.theme) &&
 	a.links.length === b.links.length &&
 	a.links.every(
 		(link, i) =>
@@ -284,6 +289,13 @@ export function EventPageForm({
 				<ScheduleCard value={draft} onChange={setMany} error={scheduleError} />
 				<VenueCard value={draft} onChange={setMany} error={venueError} />
 			</div>
+
+			<ThemeCard
+				value={draft.theme}
+				onChange={(theme) => set("theme", theme)}
+				posterUrl={media.poster?.small ?? null}
+				error={error?.field === "theme" ? error.message : null}
+			/>
 
 			<SocialLinksCard
 				value={draft.links}

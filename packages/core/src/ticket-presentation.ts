@@ -165,7 +165,7 @@ export function checkPresentation(
 		if (regularPriceMinor === null)
 			return fail("regularPrice", "Enter an amount in rupees, like 500.");
 		if (regularPriceMinor <= context.priceMinor)
-			return fail("regularPrice", "Make it more than the ticket's price.");
+			return fail("regularPrice", "Make it more than the ticket’s price.");
 		if (regularPriceMinor > PAID_PRICE_MAX_MINOR)
 			return fail("regularPrice", "That is more than a ticket can cost.");
 	}
@@ -175,7 +175,7 @@ export function checkPresentation(
 		if (after === context.ticketId)
 			return fail("showAfter", "Choose another ticket.");
 		if (!context.tickets.some((t) => t.id === after))
-			return fail("showAfter", "Choose one of this event's tickets.");
+			return fail("showAfter", "Choose one of this event’s tickets.");
 		if (releaseLoops(context.ticketId, after, context.tickets))
 			return fail(
 				"showAfter",
@@ -203,7 +203,7 @@ export function checkPresentation(
 		if (values.length === 0)
 			return fail("showIf", "Choose at least one answer.");
 		if (values.some((v) => !allowed.has(v)))
-			return fail("showIf", "Choose from the question's answers.");
+			return fail("showIf", "Choose from the question’s answers.");
 		showIf = { fieldId, op, values };
 	}
 

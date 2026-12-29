@@ -44,7 +44,7 @@ export function Poster({
 				aria-haspopup="dialog"
 				onClick={() => setOpen(true)}
 			>
-				{/* biome-ignore lint/performance/noImgElement: the organizer's upload, pre-sized in storage */}
+				{/* biome-ignore lint/performance/noImgElement: the organizer’s upload, pre-sized in storage */}
 				<img
 					className={styles.posterImage}
 					src={large}

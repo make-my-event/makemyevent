@@ -125,7 +125,7 @@ export function TransferSelf({
 							</div>
 							<p className={styles.hint}>
 								Any payment between you is your own arrangement: the organizer
-								and MakeMyEvent aren't part of it.
+								and MakeMyEvent aren’t part of it.
 							</p>
 							{error ? (
 								<p className={styles.offerError} role="alert">

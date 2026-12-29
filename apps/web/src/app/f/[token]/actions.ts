@@ -12,7 +12,7 @@ export async function sendFeedback(
 	answer: { rating: number; comment: string },
 ): Promise<FeedbackResult> {
 	if (typeof token !== "string")
-		return { ok: false, message: "This link doesn't work." };
+		return { ok: false, message: "This link doesn’t work." };
 	const parsed = feedbackAnswer.safeParse(answer);
 	if (!parsed.success)
 		return {
@@ -29,6 +29,6 @@ export async function sendFeedback(
 		message:
 			saved === "closed"
 				? "Answers for this event have closed."
-				: "This link doesn't work.",
+				: "This link doesn’t work.",
 	};
 }

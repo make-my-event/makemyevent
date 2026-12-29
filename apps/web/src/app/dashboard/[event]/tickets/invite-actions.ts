@@ -39,7 +39,7 @@ export type InviteResult =
 	| { ok: false; message: string };
 
 const NOT_ALLOWED =
-	"You can't change this event's tickets. Ask its owner or an admin for the Organizer role.";
+	"You can’t change this event’s tickets. Ask its owner or an admin for the Organizer role.";
 /** Enough for any ticket, and a bound on one panel. */
 const INVITES_MAX = 500;
 /** Emails in one go. */
@@ -94,7 +94,7 @@ function readLimits(
 	if (raw.expires) {
 		if (!timeZone)
 			return {
-				error: "Set the event's date and time zone first, on Event Page.",
+				error: "Set the event’s date and time zone first, on Event Page.",
 			};
 		const [date = "", time = ""] = raw.expires.split("T");
 		expiresAt = zonedToUtc(date, time.slice(0, 5), timeZone);
@@ -286,9 +286,9 @@ export async function inviteByEmail(
 	const wrong = emails.find(
 		(e) => e.length > 254 || !validEmail.safeParse(e).success,
 	);
-	if (wrong) return refused(`"${wrong}" isn't an email address.`);
+	if (wrong) return refused(`"${wrong}" isn’t an email address.`);
 	if (!emailConfigured())
-		return refused("Email isn't set up on this site yet.");
+		return refused("Email isn’t set up on this site yet.");
 	const master = masterKey();
 	if (!master)
 		return refused("Invitations need TICKET_SIGNING_KEY set on this site.");
@@ -433,7 +433,7 @@ export async function inviteByEmail(
 	if (failed.length > 0)
 		return {
 			ok: false,
-			message: `Invited ${sent}. Couldn't email ${failed.join(", ")}: try again later.`,
+			message: `Invited ${sent}. Couldn’t email ${failed.join(", ")}: try again later.`,
 		};
 	return { ok: true, message: `Invited ${sent}.` };
 }

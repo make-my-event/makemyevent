@@ -107,7 +107,7 @@ export function InvitesPanel({
 				? { tone: "ok", text: `${what} copied.` }
 				: {
 						tone: "error",
-						text: "Couldn't copy. Select it and copy it yourself.",
+						text: "Couldn’t copy. Select it and copy it yourself.",
 					},
 		);
 	}

@@ -210,7 +210,7 @@ type Loaded = {
 	firstSentAt: Date | null;
 	/** Ask for a rating (the thank-you only). */
 	askRating: boolean;
-	event: MailEvent & { status: string };
+	event: MailEvent & { status: string; removedAt: Date | null };
 	issuer: string;
 };
 
@@ -230,6 +230,8 @@ async function load(tx: Tx, emailId: string): Promise<Loaded | null> {
 				select: {
 					title: true,
 					status: true,
+					// A removed event sends nothing (20270109120000_removed_event_stops_jobs).
+					removedAt: true,
 					startsAt: true,
 					endsAt: true,
 					timeZone: true,
@@ -349,7 +351,7 @@ export async function runEventMail(
 		if (!mail) return { state: "not_found" as const };
 		if (!mail.sendAt) return { state: "off" as const };
 		const due = mailDueAt(mail.sendAt, mail.event);
-		if (mail.event.status !== "published" || !due)
+		if (mail.event.status !== "published" || mail.event.removedAt || !due)
 			return { state: "not_due" as const };
 		if (due > now) return { state: "not_due" as const, due };
 		// Late check-ins: the thank-you only. The sorry email goes once, to

@@ -207,19 +207,19 @@ export default async function TicketPage({ params }: Props) {
 				? `You transferred this ticket to ${transfer.given_to}. Their pass is the one that works now.`
 				: "This ticket was cancelled."
 			: view.status === "pending"
-				? "Your application is with the host. We'll email you when they decide."
+				? "Your application is with the host. We’ll email you when they decide."
 				: view.status === "rejected"
-					? `The host didn't accept your application.${application?.reason ? ` Their reason: “${application.reason}”` : ""}${application?.resubmit && application.eventOpen ? " You can change your answers and apply again." : ""}`
+					? `The host didn’t accept your application.${application?.reason ? ` Their reason: “${application.reason}”` : ""}${application?.resubmit && application.eventOpen ? " You can change your answers and apply again." : ""}`
 					: accepted
 						? offerLive
-							? `You're accepted. Your place is held until ${offerUntil(offer.offer_expires_at, view.event.timeZone)} while you pay for it.`
+							? `You’re accepted. Your place is held until ${offerUntil(offer.offer_expires_at, view.event.timeZone)} while you pay for it.`
 							: "You were accepted, but the time to pay ran out. Contact the host if you still want a place."
 						: view.status !== "confirmed"
 							? offerLive
-								? `A place is yours if you want it. It's held for you until ${offerUntil(offer.offer_expires_at, view.event.timeZone)}; after that it goes to the next person waiting.`
+								? `A place is yours if you want it. It’s held for you until ${offerUntil(offer.offer_expires_at, view.event.timeZone)}; after that it goes to the next person waiting.`
 								: offer
-									? "The place offered to you wasn't claimed in time, so it went to the next person. You're still on the waiting list."
-									: "You're on the waiting list. You'll get an email if a place is offered to you."
+									? "The place offered to you wasn’t claimed in time, so it went to the next person. You’re still on the waiting list."
+									: "You’re on the waiting list. You’ll get an email if a place is offered to you."
 							: ended
 								? "This event has ended."
 								: null;
@@ -360,7 +360,7 @@ export default async function TicketPage({ params }: Props) {
 								/>
 							) : null}
 							<p className={styles.hint}>
-								Show the code on your pass at the door. If it won't scan, read
+								Show the code on your pass at the door. If it won’t scan, read
 								out this code.
 							</p>
 						</div>
@@ -403,8 +403,8 @@ export default async function TicketPage({ params }: Props) {
 
 					<p className={styles.hint}>
 						{view.status === "pending" || view.status === "rejected" || accepted
-							? "This page shows where your application stands. Don't share its link."
-							: "This page is your ticket. Don't share its link."}
+							? "This page shows where your application stands. Don’t share its link."
+							: "This page is your ticket. Don’t share its link."}
 					</p>
 
 					{transferable ? (

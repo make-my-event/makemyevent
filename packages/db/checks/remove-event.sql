@@ -45,6 +45,15 @@ VALUES ('bbbbbbbb-0000-4000-8000-000000000041', 'remove-admin@test.local', 'Admi
 UPDATE event_members SET user_id = 'aaaaaaaa-0000-4000-8000-000000000042', joined_at = now()
  WHERE email = 'remove-admin@test.local';
 
+-- A sorry email and a certificate are scheduled, not yet sent
+-- (20270109120000_removed_event_stops_jobs).
+INSERT INTO post_event_emails (event_id, kind, subject, content, send_at) VALUES
+  ('bbbbbbbb-0000-4000-8000-000000000041', 'missed', 'Sorry we missed you',
+   '{"heading":"Sorry","paragraphs":[[{"text":"Hi"}]],"button":null,"signoff":"Team"}',
+   now() + interval '1 day');
+INSERT INTO certificates (event_id, name, send_mode) VALUES
+  ('bbbbbbbb-0000-4000-8000-000000000041', 'Attended', 'after_end');
+
 -- Now it is over: it ended an hour ago.
 UPDATE events SET starts_at = now() - interval '3 hours', ends_at = now() - interval '1 hour'
  WHERE id = 'bbbbbbbb-0000-4000-8000-000000000041';
@@ -119,5 +128,24 @@ SELECT pg_temp.expect('order kept',
 SELECT pg_temp.expect('audit line',
   (SELECT details->>'guests_erased' FROM audit_log
     WHERE event_id = 'bbbbbbbb-0000-4000-8000-000000000041' AND action = 'event.removed'), '1');
+
+-- Removing it turned off what was waiting to go out, and the jobs can see
+-- that it was removed.
+SELECT pg_temp.expect('sorry email off',
+  (SELECT count(*)::text FROM post_event_emails
+    WHERE event_id = 'bbbbbbbb-0000-4000-8000-000000000041' AND send_at IS NOT NULL), '0');
+SELECT pg_temp.expect('certificate off',
+  (SELECT count(*)::text FROM certificates
+    WHERE event_id = 'bbbbbbbb-0000-4000-8000-000000000041' AND send_mode IS NOT NULL), '0');
+SET LOCAL ROLE app_event_mail;
+SELECT pg_temp.expect('the mail job sees it was removed',
+  (SELECT (removed_at IS NOT NULL)::text FROM events
+    WHERE id = 'bbbbbbbb-0000-4000-8000-000000000041'), 'true');
+RESET ROLE;
+SET LOCAL ROLE app_certificates;
+SELECT pg_temp.expect('the certificate job sees it was removed',
+  (SELECT (removed_at IS NOT NULL)::text FROM events
+    WHERE id = 'bbbbbbbb-0000-4000-8000-000000000041'), 'true');
+RESET ROLE;
 
 ROLLBACK;

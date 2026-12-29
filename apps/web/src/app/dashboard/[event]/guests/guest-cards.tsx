@@ -144,7 +144,7 @@ export function GuestCards({
 					</span>
 					<span className={styles.cardText}>
 						<span className={styles.cardTitle}>Dropped</span>
-						<span className={styles.cardBody}>Didn't finish registering</span>
+						<span className={styles.cardBody}>Didn’t finish registering</span>
 					</span>
 					<span className={styles.soonTag}>Coming soon</span>
 				</div>

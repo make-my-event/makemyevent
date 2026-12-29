@@ -6,12 +6,9 @@ import { createClient } from "@/lib/supabase/server";
 
 function readNext(request: NextRequest): string {
 	const raw = request.cookies.get(NEXT_COOKIE)?.value;
-	if (!raw) return safeRedirectPath(null);
-	try {
-		return safeRedirectPath(decodeURIComponent(raw));
-	} catch {
-		return safeRedirectPath(null);
-	}
+	// Next has already decoded the cookie's value: decoding it again would
+	// let a doubly encoded path slip past the check the sign-in form made.
+	return safeRedirectPath(raw);
 }
 
 function finish(request: NextRequest, path: string) {

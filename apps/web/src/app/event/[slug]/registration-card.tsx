@@ -154,7 +154,7 @@ const IDLE: RegisterState = { status: "idle" };
 
 const WITHOUT_SCRIPT = "Registering needs JavaScript. Turn it on to register.";
 const CHECK_FAILED =
-	"We couldn't check that you're not a bot. A content blocker or your network may be stopping it. Try again.";
+	"We couldn’t check that you’re not a bot. A content blocker or your network may be stopping it. Try again.";
 
 /** The first input of a question, by its field id. */
 function focusField(card: HTMLElement | null, fieldId: string) {
@@ -175,7 +175,7 @@ function ticketNote(
 ): string | null {
 	switch (state.kind) {
 		case "available":
-			return approval ? "Needs the host's approval" : null;
+			return approval ? "Needs the host’s approval" : null;
 		case "full":
 			return state.waitlist ? "Sold out · waiting list open" : "Sold out";
 		case "closed":
@@ -329,7 +329,7 @@ export function RegistrationCard({
 			setTicketId(null);
 			setUnchosen(
 				was
-					? `${was.name} isn't open for that answer. Choose another ticket.`
+					? `${was.name} isn’t open for that answer. Choose another ticket.`
 					: null,
 			);
 		}
@@ -354,7 +354,7 @@ export function RegistrationCard({
 		openCheckout(state.pay).catch(() => {
 			setLeaving(false);
 			setPayError(
-				"The payment page couldn't open. Check your connection, or turn off a content blocker for this site, and try again.",
+				"The payment page couldn’t open. Check your connection, or turn off a content blocker for this site, and try again.",
 			);
 		});
 	}, [state]);
@@ -457,7 +457,6 @@ export function RegistrationCard({
 			<section
 				className={styles.card}
 				ref={cardRef}
-				id="register"
 				aria-labelledby="register-done"
 			>
 				<div className={styles.done}>
@@ -482,7 +481,7 @@ export function RegistrationCard({
 						tabIndex={-1}
 					>
 						{state.status === "waitlisted"
-							? "You're on the waiting list"
+							? "You’re on the waiting list"
 							: state.status === "applied"
 								? "Application sent"
 								: state.status === "exists"
@@ -790,7 +789,6 @@ export function RegistrationCard({
 		<section
 			className={styles.card}
 			ref={cardRef}
-			id="register"
 			aria-labelledby="register-title"
 			aria-busy={sending}
 		>
@@ -1035,8 +1033,8 @@ export function RegistrationCard({
 								{applying && final ? (
 									<p className={styles.applyNote}>
 										{ticket?.pay
-											? `The host reviews each application. If they accept yours, you'll be emailed a link to pay ${ticket.price}.`
-											: "The host reviews each application. You'll get an email when they decide, with your pass if they accept."}
+											? `The host reviews each application. If they accept yours, you’ll be emailed a link to pay ${ticket.price}.`
+											: "The host reviews each application. You’ll get an email when they decide, with your pass if they accept."}
 									</p>
 								) : null}
 

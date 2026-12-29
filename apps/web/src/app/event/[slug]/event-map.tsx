@@ -105,7 +105,7 @@ export function EventMap({
 		<div className={styles.mapBox}>
 			{failed ? (
 				<p className={styles.mapFailed}>
-					The map couldn't load. Use Open in Maps below.
+					The map couldn’t load. Use Open in Maps below.
 				</p>
 			) : (
 				<section

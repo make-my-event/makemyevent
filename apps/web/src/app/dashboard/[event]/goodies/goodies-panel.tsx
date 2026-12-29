@@ -166,7 +166,7 @@ export function GoodiesPanel({
 					{editing === null ? (
 						<button
 							type="button"
-							className={styles.secondary}
+							className={styles.add}
 							onClick={() => {
 								setEditing("new");
 								setStatus({ tone: "ok", text: "" });
@@ -177,13 +177,6 @@ export function GoodiesPanel({
 					) : null}
 				</div>
 			</header>
-
-			{goodies.length === 0 && editing === null ? (
-				<p className={styles.empty}>
-					Nothing to hand out yet. Add a T-shirt, a kit or a meal coupon, and
-					staff can give it when they scan a checked-in guest.
-				</p>
-			) : null}
 
 			{goodies.length > 0 ? (
 				<ul className={styles.list}>
@@ -405,7 +398,7 @@ function WhoGotIt({
 				</p>
 			) : state.kind === "error" ? (
 				<p className={styles.error} role="alert">
-					Couldn't load the list. Close it and open it again.
+					Couldn’t load the list. Close it and open it again.
 				</p>
 			) : state.rows.length === 0 ? (
 				<p className={styles.meta}>No one has got this yet.</p>

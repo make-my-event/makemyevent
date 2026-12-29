@@ -104,11 +104,11 @@ export function NameFix({
 					<p className={styles.nameHelp}>
 						Only the person this certificate was sent to can ask.{" "}
 						<Link href={state.signInHref}>Sign in</Link> with the email it went
-						to, and you'll come back here.
+						to, and you’ll come back here.
 					</p>
 				) : state.kind === "someone_else" ? (
 					<p className={styles.nameHelp}>
-						You're signed in with a different email from the one this
+						You’re signed in with a different email from the one this
 						certificate went to. Sign in with that one to ask.
 					</p>
 				) : (

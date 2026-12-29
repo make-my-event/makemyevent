@@ -71,7 +71,7 @@ export function OrgWithdraw({
 	return (
 		<div className={styles.withdraw}>
 			<p className={styles.withdrawText}>
-				{online ? text : "You're offline. Withdraw once you're back online."}
+				{online ? text : "You’re offline. Withdraw once you’re back online."}
 			</p>
 			<button
 				type="button"
@@ -86,7 +86,7 @@ export function OrgWithdraw({
 			</button>
 			{sent ? (
 				<p className={styles.sentNote} role="status">
-					Asked for. We email you once it's sent.
+					Asked for. We email you once it’s sent.
 				</p>
 			) : null}
 			<Popup
@@ -135,7 +135,7 @@ function BankStep({
 	return (
 		<>
 			<p className={form.lead}>
-				Add the bank account or UPI ID this organization's withdrawals go to.
+				Add the bank account or UPI ID this organization’s withdrawals go to.
 				Next, billing details, then you confirm.
 			</p>
 			<PayoutForm
@@ -161,7 +161,7 @@ function BillingStep({
 	return (
 		<>
 			<p className={form.lead}>
-				Who MakeMyEvent's fee invoices are made out to. The PAN is needed to
+				Who MakeMyEvent’s fee invoices are made out to. The PAN is needed to
 				withdraw. Then you confirm.
 			</p>
 			<BillingForm
@@ -216,7 +216,7 @@ function Confirm({
 			{ownDetails > 0 ? (
 				<p className={form.lead}>
 					{ownDetails === events
-						? "These events have payout details of their own; each one's share goes there."
+						? "These events have payout details of their own; each one’s share goes there."
 						: `${ownDetails} of them ${ownDetails === 1 ? "has" : "have"} payout details of ${ownDetails === 1 ? "its" : "their"} own; that share goes there.`}
 				</p>
 			) : null}
@@ -229,7 +229,7 @@ function Confirm({
 			{!online ? (
 				<p className={form.formError} role="alert">
 					<ErrorIcon />
-					You're offline. Withdraw once you're back online.
+					You’re offline. Withdraw once you’re back online.
 				</p>
 			) : null}
 			<div className={form.actions}>
@@ -293,7 +293,7 @@ export function OrgPayoutPanel({
 			</div>
 			<p className={form.lead}>
 				{bank
-					? `Withdrawals from ${orgName}'s events go here, unless an event's Finance page sets its own.`
+					? `Withdrawals from ${orgName}'s events go here, unless an event’s Finance page sets its own.`
 					: "No bank details yet. Add where withdrawals should go."}
 			</p>
 			{bank ? <SavedDetails saved={bank} /> : null}
@@ -335,7 +335,7 @@ export function OrgPayoutPanel({
 					save={saveBank}
 					onDone={() =>
 						done(
-							"Bank details saved. We've emailed the owner about the change.",
+							"Bank details saved. We’ve emailed the owner about the change.",
 						)
 					}
 					onCancel={close}
@@ -352,7 +352,7 @@ export function OrgPayoutPanel({
 					save={saveBilling}
 					onDone={() =>
 						done(
-							"Billing details saved. We've emailed the owner about the change.",
+							"Billing details saved. We’ve emailed the owner about the change.",
 						)
 					}
 					onCancel={close}
@@ -415,7 +415,7 @@ function BillingChange({
 		return (
 			<>
 				<p className={form.lead}>
-					Who MakeMyEvent's fee invoices are made out to, and the PAN
+					Who MakeMyEvent’s fee invoices are made out to, and the PAN
 					withdrawals are recorded against.
 				</p>
 				<BillingForm

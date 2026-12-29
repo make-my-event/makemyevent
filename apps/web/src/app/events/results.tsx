@@ -38,8 +38,8 @@ export async function Results({ filters }: { filters: DirectoryFilters }) {
 		);
 		return (
 			<Empty
-				title="Events didn't load."
-				text="The list couldn't be read just now. Your filters are kept."
+				title="Events didn’t load."
+				text="The list couldn’t be read just now. Your filters are kept."
 				action={{
 					label: "Try again",
 					href: `/events${directoryQuery(filters)}`,

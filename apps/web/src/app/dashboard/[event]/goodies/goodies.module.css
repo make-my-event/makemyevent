@@ -32,7 +32,7 @@
 .head {
 	display: flex;
 	flex-wrap: wrap;
-	align-items: flex-start;
+	align-items: center;
 	justify-content: space-between;
 	gap: var(--space-xs) var(--space-s);
 }
@@ -54,7 +54,6 @@
 }
 
 .lede,
-.empty,
 .meta,
 .hint,
 .status {
@@ -64,11 +63,6 @@
 }
 
 .lede,
-.empty {
-	font-size: var(--text-small);
-	max-width: 60ch;
-}
-
 .meta,
 .hint,
 .status {
@@ -225,6 +219,18 @@
 .tools .secondary svg {
 	inline-size: 1em;
 	block-size: 1em;
+}
+
+/* Add item: the compact size, as Tickets' New ticket, so the card's head
+   is the title's height, not the button's. */
+.add {
+	composes: secondary;
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2xs);
+	min-height: var(--control-compact);
+	padding-inline: var(--space-s);
+	font-size: var(--text-small);
 }
 
 .item {

@@ -82,6 +82,11 @@ a background, border, text or any other styling, and the files are not bent to
 fit the palette. `public/icon.svg` is deliberately the same drawing on a stable
 path, for the favicon and for crawlers: keep the two copies identical.
 
+**Event page colour exception.** An organizer's event colour or gradient
+may tint that event's public page within the limits in `design-spec.md`
+(Event page colour): computed for 4.5:1 text in both modes, never typed into
+CSS as picked, never reaching the dashboard, emails or passes.
+
 **Not committed:** skills a package installs into its own folder, such as
 `packages/db/.agents`, which Prisma rewrites on every install.
 

@@ -163,7 +163,7 @@ export function CouponsPanel({
 				? { tone: "ok", text: `Link for ${c.code} copied.` }
 				: {
 						tone: "error",
-						text: "Couldn't copy. Select the link and copy it yourself.",
+						text: "Couldn’t copy. Select the link and copy it yourself.",
 					},
 		);
 	}

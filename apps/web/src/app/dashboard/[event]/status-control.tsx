@@ -272,7 +272,7 @@ export function StatusControl({
 								{resending ? (
 									<>
 										{guestsToTell}{" "}
-										{guestsToTell === 1 ? "guest hasn't" : "guests haven't"}{" "}
+										{guestsToTell === 1 ? "guest hasn’t" : "guests haven’t"}{" "}
 										been told yet that it is cancelled.
 									</>
 								) : (
@@ -443,13 +443,13 @@ function Lead({
 		case "cancel":
 			return (
 				<>
-					This can't be undone. Its page says it is cancelled, nobody new can
+					This can’t be undone. Its page says it is cancelled, nobody new can
 					register, and passes stop working at the door.{" "}
 					{guests > 0 ? (
 						<>
 							{guests} {guests === 1 ? "guest is" : "guests are"} emailed.
 							Anyone who paid is asked to contact you or your admins for a
-							refund: refunds aren't made in the app yet.
+							refund: refunds aren’t made in the app yet.
 						</>
 					) : (
 						<>Nobody has registered, so nobody is emailed.</>

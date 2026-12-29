@@ -26,7 +26,7 @@ export type CouponResult =
 	| { ok: false; message: string; field?: string };
 
 const NOT_ALLOWED =
-	"You can't change this event's discount codes. Ask its owner or an admin for the Organizer role.";
+	"You can’t change this event’s discount codes. Ask its owner or an admin for the Organizer role.";
 /** Plenty for any event; a bound on one list. */
 const COUPONS_MAX = 200;
 
@@ -125,7 +125,7 @@ export async function saveCoupon(
 		return refused(
 			event.timeZone
 				? "That date or time is not valid."
-				: "Set the event's date and time zone first, on Event Page.",
+				: "Set the event’s date and time zone first, on Event Page.",
 			startsAt === "bad" ? "startsAt" : "endsAt",
 		);
 	const read = readCoupon({ ...parsed.data, startsAt, endsAt });

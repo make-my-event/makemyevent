@@ -43,7 +43,7 @@ export function Blocklist({
 				</Link>
 				<h3 className={styles.title}>Blocklist</h3>
 				<p className={styles.lead}>
-					They can't register for this event. Saved as you go.
+					They can’t register for this event. Saved as you go.
 				</p>
 			</header>
 			<div className={styles.columns}>
@@ -105,7 +105,7 @@ function Column({
 				);
 			if (result.registered.length > 0)
 				parts.push(
-					`Already registered: ${result.registered.join(", ")}. Blocking doesn't remove them; cancel their registration from Guests if you need to.`,
+					`Already registered: ${result.registered.join(", ")}. Blocking doesn’t remove them; cancel their registration from Guests if you need to.`,
 				);
 			setMessage({ tone: "ok", text: parts.join(" ") });
 			setText("");

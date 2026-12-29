@@ -170,7 +170,7 @@ export function GuestFormPanel({
 				setResult({
 					ok: false,
 					message:
-						"Couldn't load this guest. Check your connection and try again.",
+						"Couldn’t load this guest. Check your connection and try again.",
 				});
 			});
 		return () => {
@@ -236,10 +236,10 @@ export function GuestFormPanel({
 				? "Add this walk-in?"
 				: "Invite this guest?",
 		body: editing
-			? "You changed this guest's answers. Save them, or discard the changes and close."
+			? "You changed this guest’s answers. Save them, or discard the changes and close."
 			: walkIn
-				? "What you entered isn't saved until they're added. Add them now, or discard it and close."
-				: "What you entered isn't saved until they're invited. Invite them now, or discard it and close.",
+				? "What you entered isn’t saved until they’re added. Add them now, or discard it and close."
+				: "What you entered isn’t saved until they’re invited. Invite them now, or discard it and close.",
 		save: {
 			label: editing
 				? "Save changes"
@@ -426,7 +426,7 @@ export function GuestFormPanel({
 							</label>
 						) : (
 							<p className={styles.formNote}>
-								Emailing passes isn't set up yet. They're added with a ticket
+								Emailing passes isn’t set up yet. They’re added with a ticket
 								and code you can share.
 							</p>
 						)}

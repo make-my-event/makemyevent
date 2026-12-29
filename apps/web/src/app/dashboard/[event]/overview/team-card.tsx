@@ -72,7 +72,7 @@ export type TeamWording = {
 const EVENT_WORDING: TeamWording = {
 	roleHints: ROLE_HINTS,
 	removeLead: (name) =>
-		`${name} loses access to this event's dashboard straight away. You can add them again later.`,
+		`${name} loses access to this event’s dashboard straight away. You can add them again later.`,
 };
 
 function eventActions(eventId: string, slug: string): TeamActions {

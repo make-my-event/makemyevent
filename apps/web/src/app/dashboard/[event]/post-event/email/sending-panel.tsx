@@ -192,7 +192,7 @@ export function SendingPanel({
 						<p className={styles.note}>
 							{sendAt
 								? `Guests checked in late get it too, until ${dayText(lateUntil, timeZone)}.`
-								: `Late sends are off. Guests checked in late won't get it.`}
+								: `Late sends are off. Guests checked in late won’t get it.`}
 						</p>
 						<div className={styles.actions}>
 							{sendAt ? (
@@ -242,7 +242,7 @@ export function SendingPanel({
 					<p className={styles.note}>
 						{late
 							? `Guests checked in late get it too, for ${LATE_DAYS} days.`
-							: "Guests checked in before then won't get it."}
+							: "Guests checked in before then won’t get it."}
 					</p>
 				</div>
 				{saveFirst ?? (
@@ -297,7 +297,7 @@ export function SendingPanel({
 						: "Off. No one is left to send it to: every confirmed guest was checked in, or unsubscribed."
 					: late
 						? `Off. It goes to ${guests(info.audience)} once you choose when, and to guests checked in late for ${LATE_DAYS} days after.`
-						: `Off. It goes once, to the ${guests(info.audience)} not checked in when it's sent.`}
+						: `Off. It goes once, to the ${guests(info.audience)} not checked in when it’s sent.`}
 			</p>
 			<fieldset className={styles.choices}>
 				<legend className={styles.fieldLabel}>Send</legend>
@@ -330,7 +330,7 @@ export function SendingPanel({
 					<span className={styles.choiceText}>
 						<span className={styles.choiceTitle}>At a time</span>
 						<span className={styles.note}>
-							On the event's clock (
+							On the event’s clock (
 							{zoneShort(new Date(), timeZone) || timeZone}).
 						</span>
 					</span>
@@ -368,7 +368,7 @@ export function SendingPanel({
 			{confirming ? (
 				<div className={styles.confirm}>
 					<p className={styles.confirmText}>
-						Send to {guests(info.audience)} now? It can't be taken back.
+						Send to {guests(info.audience)} now? It can’t be taken back.
 					</p>
 					<div className={styles.actions}>
 						<button

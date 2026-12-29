@@ -317,6 +317,17 @@
 .submit {
 	composes: primary from "../../../components/ui/ui.module.css";
 	width: 100%;
+	/* The event's colour or gradient (design-spec.md, Event page colour);
+	   our green when the event has none. */
+	background: var(--stamp-fill, var(--stamp));
+}
+
+.submit:hover:not(:disabled) {
+	background: var(--stamp-fill-hover, var(--stamp-hover));
+}
+
+.submit:active:not(:disabled) {
+	background: var(--stamp-fill-pressed, var(--stamp-pressed));
 }
 
 /* ---- Done ----------------------------------------------------------------- */

@@ -52,7 +52,7 @@ const MODES: { value: GroupMode; label: string; hint: string }[] = [
 	{
 		value: "check_in",
 		label: "As they check in",
-		hint: "Only people who come are grouped, so no-shows don't leave a group short.",
+		hint: "Only people who come are grouped, so no-shows don’t leave a group short.",
 	},
 	{
 		value: "register",
@@ -399,7 +399,7 @@ function Board({ eventId, board }: { eventId: string; board: GroupBoard }) {
 		);
 	if (!board.enabled && board.waiting > 0)
 		lines.push(
-			`${count.format(board.waiting)} ${board.waiting === 1 ? "guest isn't" : "guests aren't"} in a group yet.`,
+			`${count.format(board.waiting)} ${board.waiting === 1 ? "guest isn’t" : "guests aren’t"} in a group yet.`,
 		);
 	if (board.keptOut > 0)
 		lines.push(`${count.format(board.keptOut)} taken out of groups by hand.`);
@@ -409,7 +409,7 @@ function Board({ eventId, board }: { eventId: string; board: GroupBoard }) {
 			<header className={styles.boardHead}>
 				<div className={styles.boardText}>
 					<h4 className={styles.boardTitle} id={`${id}title`}>
-						Who's where
+						Who’s where
 					</h4>
 					<p className={styles.rowHint}>
 						{count.format(placed)} {placed === 1 ? "guest" : "guests"} in{" "}
@@ -443,7 +443,7 @@ function Board({ eventId, board }: { eventId: string; board: GroupBoard }) {
 
 			{!board.enabled ? (
 				<p className={styles.offNote}>
-					Groups are off: no one new is placed, and guests don't see their
+					Groups are off: no one new is placed, and guests don’t see their
 					group. Turn them on above to carry on.
 				</p>
 			) : null}

@@ -34,3 +34,5 @@ export * from "./ticket-presentation";
 export * from "./groups";
 export * from "./door-checks";
 export * from "./goodies";
+export * from "./event-theme";
+export * from "./calendar";

@@ -33,7 +33,7 @@ test("rejected gives the reason, and the way back only when allowed", () => {
 	const no = { ...base, kind: "rejected" as const, reason: "Full <now>" };
 	assert.equal(
 		applicationSubject(no),
-		"Your application for Design <Meetup> wasn't accepted",
+		"Your application for Design <Meetup> wasn’t accepted",
 	);
 	assert.match(applicationText(no), /Their reason:\nFull <now>/);
 	assert.doesNotMatch(applicationText(no), /apply again/);

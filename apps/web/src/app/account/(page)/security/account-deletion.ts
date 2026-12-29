@@ -9,9 +9,9 @@ export type Blocker =
 
 export const BLOCKER_TEXT: Record<Blocker, string> = {
 	ticket_ahead:
-		"You have a ticket to an event that hasn't ended. Cancel it, or wait until the event is over.",
+		"You have a ticket to an event that hasn’t ended. Cancel it, or wait until the event is over.",
 	hosts_event:
-		"You host an event that people are part of. Remove it once it's over, or cancel it first.",
+		"You host an event that people are part of. Remove it once it’s over, or cancel it first.",
 	owns_organization:
 		"You own an organization. Hand it to one of its admins, or delete it.",
 	withdrawal:

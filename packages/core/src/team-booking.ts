@@ -46,7 +46,7 @@ export function teamProblems(
 			problems.set(
 				`member-${i}-email`,
 				email === leaderEmail.trim().toLowerCase()
-					? "That's your email. Each member needs their own."
+					? "That’s your email. Each member needs their own."
 					: "Already on the team. Each member needs their own email.",
 			);
 		seen.add(email);

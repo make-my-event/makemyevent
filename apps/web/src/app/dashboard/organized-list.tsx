@@ -45,7 +45,7 @@ export function OrganizedList({
 		return (
 			<EmptyState
 				title="No events here"
-				body="You aren't on the team of any of this person's events any more. Events you are invited to show up here."
+				body="You aren’t on the team of any of this person’s events any more. Events you are invited to show up here."
 				action={{ label: "Go to Personal", href: PERSONAL_HREF }}
 			/>
 		);

@@ -66,7 +66,7 @@ async function sendWarning(
 		timeZone: "Asia/Kolkata",
 	}).format(erasesOn);
 	const subject = "Your MakeMyEvent account will be deleted";
-	const body = `You haven't signed in to MakeMyEvent for almost three years. We delete accounts that aren't used, as India's data protection rules ask. Sign in before ${date} to keep yours. Otherwise it will be deleted with your registrations; paid orders are kept for tax records.`;
+	const body = `You haven’t signed in to MakeMyEvent for almost three years. We delete accounts that aren’t used, as India’s data protection rules ask. Sign in before ${date} to keep yours. Otherwise it will be deleted with your registrations; paid orders are kept for tax records.`;
 	const link = `${env.appUrl.replace(/\/$/, "")}/signin`;
 	const e = escapeHtml;
 	// Inline, in the colours of design-spec.md: email clients read no stylesheet.

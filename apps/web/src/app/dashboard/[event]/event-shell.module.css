@@ -303,6 +303,21 @@
 	text-overflow: ellipsis;
 }
 
+/* A section that is named but not built yet. */
+.soonTag {
+	composes: soonTag from "../../../components/ui/ui.module.css";
+}
+
+/* Tighter than elsewhere, so "Partners & Sponsors" keeps its full name.
+   Doubled, so it wins over the shared tag whatever order the sheets load in. */
+.soonTag.soonTag {
+	padding-inline: var(--space-2xs);
+}
+
+.chip .soonTag {
+	margin-inline-start: var(--space-2xs);
+}
+
 /* The toggle reads as a control, not a section: its name is for screen
    readers only, at every width. */
 .toggle .label {
@@ -354,6 +369,10 @@
 /* ---- Closed: a rail of icons ----------------------------------------- */
 
 @container sidebar (max-width: 120px) {
+	.soonTag {
+		display: none;
+	}
+
 	.label {
 		position: absolute;
 		width: 1px;

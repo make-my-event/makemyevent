@@ -380,7 +380,7 @@ export function Scanner({
 							).catch((): GiveResult[] => [
 								{
 									ok: false,
-									message: "The goodies couldn't be handed out. Try again.",
+									message: "The goodies couldn’t be handed out. Try again.",
 								},
 							])
 						: undefined;
@@ -389,8 +389,8 @@ export function Scanner({
 				say({
 					ok: false,
 					message: navigator.onLine
-						? "That couldn't be checked. Try again."
-						: "No connection: it can't be checked until it's back.",
+						? "That couldn’t be checked. Try again."
+						: "No connection: it can’t be checked until it’s back.",
 				});
 			}
 		},
@@ -428,8 +428,8 @@ export function Scanner({
 				sayGift({
 					ok: false,
 					message: navigator.onLine
-						? "That couldn't be handed out. Try again."
-						: "No connection: it can't be handed out until it's back.",
+						? "That couldn’t be handed out. Try again."
+						: "No connection: it can’t be handed out until it’s back.",
 				});
 			}
 		},
@@ -461,7 +461,7 @@ export function Scanner({
 				await give({ guest: guestId }, heldHowRef.current);
 			} else say(result);
 		} catch {
-			say({ ok: false, message: "That couldn't be checked. Try again." });
+			say({ ok: false, message: "That couldn’t be checked. Try again." });
 		} finally {
 			setLettingIn(false);
 		}
@@ -706,7 +706,7 @@ export function Scanner({
 						? `Check-in undone for ${name}.`
 						: back.every(Boolean)
 							? `Check-in undone for ${name}, and their goodies taken back.`
-							: `Check-in undone for ${name}. Some goodies couldn't be taken back: an organizer can, from Goodies.`,
+							: `Check-in undone for ${name}. Some goodies couldn’t be taken back: an organizer can, from Goodies.`,
 			});
 			setVersion((v) => v + 1);
 			void refreshCount();
@@ -918,7 +918,7 @@ export function Scanner({
 
 			{online ? null : (
 				<p className={styles.offline} role="alert">
-					No connection: scans can't be checked. Scanning carries on when it's
+					No connection: scans can’t be checked. Scanning carries on when it’s
 					back.
 				</p>
 			)}
@@ -1158,7 +1158,7 @@ export function Scanner({
 								</p>
 								<p className={styles.idleText}>
 									{phase === "denied"
-										? "Allow the camera for this site in your browser's settings, or use Type code."
+										? "Allow the camera for this site in your browser’s settings, or use Type code."
 										: phase === "insecure"
 											? "Open this page over https, or use Type code."
 											: phase === "nocamera"

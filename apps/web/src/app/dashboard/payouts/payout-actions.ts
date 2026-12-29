@@ -22,7 +22,7 @@ export type PayoutSaveResult =
 	| null;
 
 const PAYOUTS_NOT_SET_UP =
-	"Payouts aren't set up on this site yet. Try again later.";
+	"Payouts aren’t set up on this site yet. Try again later.";
 
 function text(form: FormData, name: string): string {
 	const value = form.get(name);
@@ -41,9 +41,9 @@ function pageOf(scope: PayoutScope): string {
 }
 
 const REFUSED: Record<PayoutScope["kind"], string> = {
-	org: "Only the organization's owner and admins can change where its money goes.",
-	user: "Those aren't your payout details.",
-	event: "Only those who manage this event's money can change where it goes.",
+	org: "Only the organization’s owner and admins can change where its money goes.",
+	user: "Those aren’t your payout details.",
+	event: "Only those who manage this event’s money can change where it goes.",
 };
 
 /** Who to tell of a change, and the name it's for. */
@@ -153,7 +153,7 @@ export async function savePayoutDetails(
 				: "Your payout details changed",
 			lines: [
 				`${user.email ?? "Someone on your team"} set ${whose} to go to ${where}.`,
-				"If this wasn't expected, change them back and tell us at once by replying to this email.",
+				"If this wasn’t expected, change them back and tell us at once by replying to this email.",
 			],
 			link: { label: "Review payout details", path: page },
 			key: `payout-details:${destination.fingerprint}:${Date.now()}`,
@@ -195,7 +195,7 @@ export async function resetEventPayout(
 			subject: `Payout details changed for ${done.name ?? "your event"}`,
 			lines: [
 				`${user.email ?? "Someone on your team"} set withdrawals from ${done.name ?? "an event"} to go to the default payout details again.`,
-				"If this wasn't expected, tell us at once by replying to this email.",
+				"If this wasn’t expected, tell us at once by replying to this email.",
 			],
 			link: { label: "Review payout details", path: page },
 			key: `payout-details-reset:${target.eventId}:${Date.now()}`,
@@ -290,7 +290,7 @@ export async function saveBillingDetails(
 				: "Your billing details changed",
 			lines: [
 				`${user.email ?? "Someone on your team"} set ${whose} to be in the name of ${b.legalName}, PAN ${pan.hint}.`,
-				"If this wasn't expected, change them back and tell us at once by replying to this email.",
+				"If this wasn’t expected, change them back and tell us at once by replying to this email.",
 			],
 			link: { label: "Review billing details", path: page },
 			key: `billing-details:${pan.hint}:${Date.now()}`,
@@ -329,7 +329,7 @@ export async function resetEventBilling(
 			subject: `Billing details changed for ${done.name ?? "your event"}`,
 			lines: [
 				`${user.email ?? "Someone on your team"} set ${done.name ?? "an event"} to use the default billing details again.`,
-				"If this wasn't expected, tell us at once by replying to this email.",
+				"If this wasn’t expected, tell us at once by replying to this email.",
 			],
 			link: { label: "Review billing details", path: page },
 			key: `billing-details-reset:${target.eventId}:${Date.now()}`,

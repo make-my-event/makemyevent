@@ -59,7 +59,7 @@ export function AccountMenu({
 				<span className={styles.profileMark} aria-hidden="true">
 					{initials(name)}
 				</span>
-				{/* Their first name, as they'd expect to see themselves; the
+				{/* Their first name, as they’d expect to see themselves; the
 				    visible word starts the accessible name (WCAG 2.5.3), and what
 				    the button opens follows it, read aloud but not shown. */}
 				<span className={styles.profileLabel}>{firstName(name)}</span>

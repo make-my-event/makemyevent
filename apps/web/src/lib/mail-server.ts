@@ -8,6 +8,7 @@ export {
 	type MailLogin,
 	mailKey,
 	openLogin,
+	savedPassword,
 	sealLogin,
 } from "./mail-login";
 
@@ -69,14 +70,14 @@ export function mailError(error: unknown, login: MailLogin): string {
 	const where = `${login.host}:${login.port}`;
 	switch (code) {
 		case "EAUTH":
-			return "The server didn't accept the username or password. Gmail and Outlook need an app password, not your usual one.";
+			return "The server didn’t accept the username or password. Gmail and Outlook need an app password, not your usual one.";
 		case "ETLS":
-			return `${where} wouldn't start a secure connection. Try port 465, or 587.`;
+			return `${where} wouldn’t start a secure connection. Try port 465, or 587.`;
 		case "ETIMEDOUT":
 		case "ECONNECTION":
 		case "ESOCKET":
 		case "EDNS":
-			return `Couldn't reach ${where}. Check the server name and port.`;
+			return `Couldn’t reach ${where}. Check the server name and port.`;
 		case "EENVELOPE":
 			return "The server refused the sender or the recipient. Check that the From address belongs to this login.";
 		case "EMESSAGE":

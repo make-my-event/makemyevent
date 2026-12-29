@@ -18,7 +18,7 @@ export type GroupsResult =
 	| { ok: false; message: string };
 
 const NOT_ALLOWED =
-	"You can't change this event's groups. Ask its owner or an admin for the Organizer role.";
+	"You can’t change this event’s groups. Ask its owner or an admin for the Organizer role.";
 
 function refusal(error: unknown): string | null {
 	const text = error instanceof Error ? error.message : "";

@@ -10,6 +10,7 @@ import {
 	type MailLogin,
 	mailKey,
 	openLogin,
+	savedPassword,
 	sealLogin,
 	sendThrough,
 } from "@/lib/mail-server";
@@ -41,9 +42,9 @@ export type MailTestResult =
 	| { ok: false; message: string };
 
 const NOT_SET_UP =
-	"Custom mail isn't set up on this site yet. It needs PAYOUT_ENCRYPTION_KEY.";
+	"Custom mail isn’t set up on this site yet. It needs PAYOUT_ENCRYPTION_KEY.";
 const REFUSED =
-	"Only the organization's owner and admins can change its mail settings.";
+	"Only the organization’s owner and admins can change its mail settings.";
 
 const text = (form: FormData, name: string) => {
 	const value = form.get(name);
@@ -127,14 +128,17 @@ async function save(handle: string, form: FormData): Promise<MailSaveResult> {
 		saved !== null,
 	);
 	if (!read.ok) return read;
-	const password =
-		read.value.password ||
-		(saved ? openLogin(master, saved.sealed)?.password : undefined);
+	// A saved password is reused only for the server and username it was
+	// typed for (savedPassword); an admin who never saw it can't send it on.
+	const previous = saved ? openLogin(master, saved.sealed) : null;
+	const password = read.value.password || savedPassword(previous, read.value);
 	if (!password)
 		return {
 			ok: false,
 			field: "password",
-			message: "Enter the password again.",
+			message: previous
+				? "Enter the password again: the server or username changed."
+				: "Enter the password again.",
 		};
 
 	const slow = await limited("mail.server_save", { user: user.id });
@@ -174,7 +178,7 @@ async function save(handle: string, form: FormData): Promise<MailSaveResult> {
 		return false;
 	});
 	if (!written)
-		return { ok: false, message: "It couldn't be saved. Try again." };
+		return { ok: false, message: "It couldn’t be saved. Try again." };
 	await clearMailFailure(org.id);
 	revalidatePath(settingsPath(handle, "email"));
 	return { ok: true, on: true };
@@ -199,7 +203,7 @@ export async function sendTestMail(
 		return {
 			ok: false,
 			message:
-				"The saved login can't be read any more. Enter the password again.",
+				"The saved login can’t be read any more. Enter the password again.",
 		};
 	const slow = await limited("mail.server_test", { user: user.id, email: to });
 	if (slow) return { ok: false, message: slow.message };

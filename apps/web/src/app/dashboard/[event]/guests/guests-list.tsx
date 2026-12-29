@@ -262,12 +262,12 @@ export function GuestsList({
 			/>
 			<section className={styles.list} aria-labelledby={`${id}title`}>
 				<header className={styles.listHead}>
-					{/* How many, and how many are in, is the Glance's to say. */}
+					{/* How many, and how many are in, is the Glance’s to say. */}
 					<h3 className={styles.listTitle} id={`${id}title`}>
 						Guests
 					</h3>
 
-					{/* biome-ignore lint/a11y/useSemanticElements: <search> is not yet in React's element types; the role gives the same landmark */}
+					{/* biome-ignore lint/a11y/useSemanticElements: <search> is not yet in React’s element types; the role gives the same landmark */}
 					<form
 						role="search"
 						className={styles.search}
@@ -778,7 +778,7 @@ export function GuestsList({
 																row.approved
 																	? row.offered
 																		? "Accepted, place held while they pay"
-																		: "Accepted, didn't pay in time"
+																		: "Accepted, didn’t pay in time"
 																	: row.offered
 																		? "On the waitlist, offered a place"
 																		: "On the waitlist"
@@ -940,7 +940,7 @@ export function GuestsList({
 								!result.ok
 									? {
 											tone: "error",
-											text: `Added, but the pass wasn't emailed: ${result.message}`,
+											text: `Added, but the pass wasn’t emailed: ${result.message}`,
 										}
 									: result.sent > 0
 										? {
@@ -949,7 +949,7 @@ export function GuestsList({
 											}
 										: {
 												tone: "error",
-												text: `Added, but the pass wasn't emailed: ${result.failed[0]?.reason ?? result.skipped[0]?.reason ?? "unknown"}`,
+												text: `Added, but the pass wasn’t emailed: ${result.failed[0]?.reason ?? result.skipped[0]?.reason ?? "unknown"}`,
 											},
 							);
 						});

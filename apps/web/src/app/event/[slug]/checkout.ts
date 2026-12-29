@@ -16,10 +16,10 @@ export async function openCheckout(pay: {
 }): Promise<void> {
 	const { load } = await import("@cashfreepayments/cashfree-js");
 	const cashfree = await load({ mode: pay.mode });
-	if (!cashfree) throw new Error("Cashfree.js didn't load");
+	if (!cashfree) throw new Error("Cashfree.js didn’t load");
 	const result = await cashfree.checkout({
 		paymentSessionId: pay.session,
 		redirectTarget: "_self",
 	});
-	if (result?.error) throw new Error("Cashfree couldn't open the payment");
+	if (result?.error) throw new Error("Cashfree couldn’t open the payment");
 }

@@ -38,7 +38,7 @@ export function DashboardSearch() {
 					name="q"
 					type="search"
 					defaultValue={query}
-					placeholder="Search for events or codes..."
+					placeholder="Search for events or codes…"
 					autoComplete="off"
 					maxLength={120}
 				/>

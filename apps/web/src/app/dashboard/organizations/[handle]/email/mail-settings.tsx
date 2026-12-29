@@ -62,7 +62,7 @@ export function MailActions({
 			{tested ? (
 				tested.ok ? (
 					<p className={styles.sent} role="status">
-						Sent to {tested.to}. If it isn't there in a minute, look in spam.
+						Sent to {tested.to}. If it isn’t there in a minute, look in spam.
 					</p>
 				) : (
 					<p className={styles.fieldError} role="alert">
@@ -219,7 +219,9 @@ function MailForm({
 								// Not the person's own password: never offered by a
 								// password manager, never saved by one.
 								autoComplete="new-password"
-								placeholder={saved ? "Saved. Leave empty to keep it" : ""}
+								placeholder={
+									saved ? "Saved. Leave empty to keep it for this server" : ""
+								}
 								disabled={pending}
 								required={!saved}
 							/>
@@ -257,8 +259,8 @@ function MailForm({
 				</fieldset>
 			) : (
 				<p className={styles.note}>
-					Guest emails come from MakeMyEvent's address, with replies going to
-					the event's host.
+					Guest emails come from MakeMyEvent’s address, with replies going to
+					the event’s host.
 					{saved
 						? " Your saved mail server and its login are deleted when you save."
 						: null}

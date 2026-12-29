@@ -125,7 +125,7 @@ test("review says who was accepted, and who couldn't be", () => {
 		}),
 		{
 			tone: "error",
-			text: "Accepted 2 guests. 1 guest wasn't waiting for approval. Not changed: Ravi (This ticket is full).",
+			text: "Accepted 2 guests. 1 guest wasn’t waiting for approval. Not changed: Ravi (This ticket is full).",
 		},
 	);
 	assert.deepEqual(

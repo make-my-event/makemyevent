@@ -23,7 +23,7 @@ test("an organiser's refund says how much, for whom, and when it lands", () => {
 	assert.match(text, /^Hi Asha,/);
 	assert.match(text, /refunded ₹520 to you/);
 	assert.match(text, /Place refunded: Asha Rao\./);
-	assert.match(text, /That pass won't be accepted/);
+	assert.match(text, /That pass won’t be accepted/);
 	assert.match(text, /5 to 7 working days/);
 	assert.doesNotMatch(text, /other places/);
 });

@@ -29,7 +29,7 @@ export async function sendTeamInvite(
 	eventTitle: string,
 	slug: string,
 ): Promise<string | null> {
-	if (!emailConfigured()) return "email isn't set up on this site yet.";
+	if (!emailConfigured()) return "email isn’t set up on this site yet.";
 	const slow = await limited("team.invite_email", { user: user.id, email });
 	if (slow) return slow.message;
 	const details = {

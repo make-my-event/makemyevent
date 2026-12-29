@@ -13,7 +13,6 @@ import { PAID_TICKET_FEE } from "@/lib/business";
 import { publicPageMetadata } from "@/lib/site";
 import { CheckInDemo } from "./_landing/check-in-demo";
 import { CreateCta } from "./_landing/create-cta";
-import { CopyLink } from "./_landing/copy-link";
 import { PassDeck, type SamplePass } from "./_landing/pass-deck";
 import { UpcomingEvents } from "./_landing/upcoming-events";
 import styles from "./landing.module.css";
@@ -63,10 +62,6 @@ const PASSES: SamplePass[] = [
 export default function LandingPage() {
 	return (
 		<>
-			<a className={styles.skipLink} href="#main">
-				Skip to content
-			</a>
-
 			<JsonLd data={graph(ORGANIZATION, WEBSITE, SOFTWARE)} />
 
 			<SiteHeader />
@@ -399,83 +394,6 @@ export default function LandingPage() {
 								</div>
 							</article>
 						</div>
-					</div>
-				</section>
-
-				{/* How it works */}
-				<section
-					className={`${styles.section} ${styles.ruleTop}`}
-					id="how-it-works"
-				>
-					<div className={styles.inner}>
-						<div className={styles.sectionHead}>
-							<h2 className={styles.h2}>From idea to entry in three steps.</h2>
-						</div>
-
-						<ol className={styles.steps}>
-							<li className={styles.step}>
-								<h3 className={styles.h3}>Create your event</h3>
-								<p className={styles.desc}>
-									Add the details, a cover image, the venue and how people
-									register.
-								</p>
-								<div className={styles.mini} aria-hidden="true">
-									<p className={styles.field}>
-										<span>Event name</span>Winter Build Weekend
-									</p>
-									<p className={styles.field}>
-										<span>Venue</span>Open Air Theatre
-									</p>
-									<p className={styles.field}>
-										<span>Seats</span>300
-									</p>
-								</div>
-							</li>
-
-							<li className={styles.step}>
-								<h3 className={styles.h3}>Share your page</h3>
-								<p className={styles.desc}>
-									Publish it, then share one link with your community.
-								</p>
-								<div className={styles.mini}>
-									<p className={styles.linkBar}>
-										<code className={styles.code} translate="no">
-											makemyevent.org/e/winter-build
-										</code>
-									</p>
-									<CopyLink url="makemyevent.org/e/winter-build" />
-								</div>
-							</li>
-
-							<li className={styles.step}>
-								<h3 className={styles.h3}>Welcome your attendees</h3>
-								<p className={styles.desc}>
-									Everyone gets a QR pass, checked at the door in a second.
-								</p>
-								<div className={styles.mini} aria-hidden="true">
-									<p className={styles.scanResult}>
-										<span className={styles.tick}>
-											<svg
-												viewBox="0 0 24 24"
-												fill="none"
-												stroke="currentColor"
-												strokeWidth="2.5"
-												strokeLinecap="round"
-												strokeLinejoin="round"
-												aria-hidden="true"
-											>
-												<path d="m5 12.5 4.5 4.5L19 7.5" />
-											</svg>
-										</span>
-										<span className={styles.scanWho}>
-											<strong>Pass verified</strong>
-											<small>Farhan Shaikh, MME-9C2L-1180</small>
-										</span>
-									</p>
-									<p className={styles.note}>Each pass is accepted once.</p>
-								</div>
-							</li>
-						</ol>
 					</div>
 				</section>
 

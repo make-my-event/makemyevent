@@ -64,7 +64,7 @@ export function allowanceText(mail: InviteMail): string | null {
 	if (mail.verified)
 		return `${left} Your organization can send ${mail.limit} a week.`;
 	if (mail.inOrg)
-		return `${left} Invites sent through MakeMyEvent are limited to ${mail.limit} a week until your organization is verified. To send more, ask us to verify it, or use your own mail server in your organization's Email settings.`;
+		return `${left} Invites sent through MakeMyEvent are limited to ${mail.limit} a week until your organization is verified. To send more, ask us to verify it, or use your own mail server in your organization’s Email settings.`;
 	return `${left} Events you host yourself can send ${mail.limit} invite emails a week. Host it under an organization to ask for more.`;
 }
 
@@ -73,7 +73,7 @@ export function overLimitText(mail: InviteMail, asked: number): string {
 	if (mail.kind === "own-server") return "Try again.";
 	const head =
 		mail.left === 0
-			? `This week's invite emails are used up (${mail.limit} a week).`
+			? `This week’s invite emails are used up (${mail.limit} a week).`
 			: `You can email ${people(mail.left)} more this week, not ${asked}.`;
 	if (mail.verified) return head;
 	return mail.inOrg

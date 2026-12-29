@@ -21,7 +21,7 @@ export type SignInState = {
 };
 
 const NOT_CHECKED =
-	"We couldn't check that you're not a bot. Try again, or continue with Google.";
+	"We couldn’t check that you’re not a bot. Try again, or continue with Google.";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** RFC 5321 limit. Anything longer is not an address. */
@@ -46,12 +46,12 @@ function describe(error: unknown): string {
 	}
 	if (e.code === "captcha_failed") return NOT_CHECKED;
 	if (e.code === "email_address_invalid" || e.code === "validation_failed") {
-		return "That doesn't look like an email address. Check it and try again.";
+		return "That doesn’t look like an email address. Check it and try again.";
 	}
 	if (e.name === "AuthRetryableFetchError" || e.status === 0) {
-		return "We can't reach the server. Check your connection and try again.";
+		return "We can’t reach the server. Check your connection and try again.";
 	}
-	return "We couldn't do that just now. Try again in a moment.";
+	return "We couldn’t do that just now. Try again in a moment.";
 }
 
 /** Remembers where to go after signing in. Script-proof, and expires in 15 minutes. */
@@ -87,7 +87,7 @@ export async function requestMagicLink(
 		return {
 			status: "idle",
 			email,
-			error: "That doesn't look like an email address. Check it and try again.",
+			error: "That doesn’t look like an email address. Check it and try again.",
 		};
 	}
 

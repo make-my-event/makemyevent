@@ -26,6 +26,24 @@ export function sealLogin(master: Buffer, login: MailLogin): string {
 	);
 }
 
+/**
+ * The saved password, when a form left it empty and still names the server
+ * and username it was typed for; otherwise nothing, and it must be typed
+ * again. Checking a login sends the password to the named server, so a
+ * saved one never goes to a different server or account.
+ */
+export function savedPassword(
+	previous: MailLogin | null,
+	next: Pick<MailLogin, "host" | "port" | "username">,
+): string | undefined {
+	if (!previous) return undefined;
+	const same =
+		previous.host.toLowerCase() === next.host.toLowerCase() &&
+		previous.port === next.port &&
+		previous.username === next.username;
+	return same ? previous.password : undefined;
+}
+
 /** The login, or null for anything this key didn't seal as one. */
 export function openLogin(master: Buffer, sealed: string): MailLogin | null {
 	const text = decryptSecret(master, "smtp", sealed);
@@ -119,7 +137,7 @@ export async function reach(
 	if (found.some((a) => isReserved(a.address)))
 		return {
 			ok: false,
-			message: `${host} points inside a private network. Use your provider's public server name.`,
+			message: `${host} points inside a private network. Use your provider’s public server name.`,
 		};
 	const first = found.find((a) => isIPv4(a.address)) ?? found[0];
 	return { ok: true, address: (first as { address: string }).address };

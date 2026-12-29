@@ -225,7 +225,7 @@ export default async function FinancePage({ params, searchParams }: Props) {
 		opensAt !== null &&
 		opensAt.getTime() <= Date.now();
 	const target = { slug, eventId: event.id };
-	const owner = org ? `${org.name}'s` : "the host's";
+	const owner = org ? `${org.name}'s` : "the host’s";
 	const destination = saved
 		? {
 				label: destinationText({
@@ -316,7 +316,7 @@ export default async function FinancePage({ params, searchParams }: Props) {
 								{destinationText(waiting)}.{" "}
 								{waiting.heldUntil && waiting.heldUntil.getTime() > Date.now()
 									? `A new destination: held until ${exactTime(waiting.heldUntil, event.timeZone)}, then we send it.`
-									: "We email you once it's sent."}
+									: "We email you once it’s sent."}
 								{batch && org ? (
 									<>
 										{" "}
@@ -492,7 +492,7 @@ export default async function FinancePage({ params, searchParams }: Props) {
 					<div className={styles.txTools}>
 						{/* A plain GET form: the search lives in the address, so it
 						    survives a reload and the Back button. */}
-						{/* biome-ignore lint/a11y/useSemanticElements: <search> is not yet in React's element types; the role gives the same landmark */}
+						{/* biome-ignore lint/a11y/useSemanticElements: <search> is not yet in React’s element types; the role gives the same landmark */}
 						<form
 							role="search"
 							className={styles.txSearch}
@@ -705,7 +705,7 @@ function cancelWords(
 		};
 	const others = batch.events - 1;
 	return {
-		title: "Cancel this event's withdrawal?",
+		title: "Cancel this event’s withdrawal?",
 		body: (
 			<>
 				{sum} from this event comes out of it.{" "}

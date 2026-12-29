@@ -43,7 +43,7 @@ export async function checkInDay(
 		: {
 				ok: false,
 				message: late
-					? "The event didn't run on that day. Choose one of its days."
-					: "The event doesn't run today, so no one can check in yet.",
+					? "The event didn’t run on that day. Choose one of its days."
+					: "The event doesn’t run today, so no one can check in yet.",
 			};
 }

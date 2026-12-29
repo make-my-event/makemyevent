@@ -354,7 +354,7 @@ export function SelectionBar({
 						Reject {applying} {applying === 1 ? "application" : "applications"}?
 					</p>
 					<p className={styles.confirmBody}>
-						They won't get a place. You can still accept them later.
+						They won’t get a place. You can still accept them later.
 					</p>
 					<label className={styles.reasonField}>
 						<span className={styles.timeLabel}>

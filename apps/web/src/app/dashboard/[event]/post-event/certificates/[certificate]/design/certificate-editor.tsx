@@ -621,7 +621,7 @@ export function CertificateEditor({
 					<div className={styles.mat}>
 						{image ? (
 							<div className={styles.board}>
-								{/* biome-ignore lint/a11y/useSemanticElements: an SVG can't be a fieldset; the group names the certificate's layers */}
+								{/* biome-ignore lint/a11y/useSemanticElements: an SVG can’t be a fieldset; the group names the certificate’s layers */}
 								<svg
 									ref={svgRef}
 									className={styles.sheet}
@@ -795,7 +795,7 @@ export function CertificateEditor({
 								</span>
 								<span className={styles.dropBody} id={`${uid}dropnote`}>
 									Make it in Canva, Figma or anything else, with blank space
-									where each guest's name goes. A JPG, PNG or WebP under 4 MB;
+									where each guest’s name goes. A JPG, PNG or WebP under 4 MB;
 									2480 px or wider prints sharp. Or drop it here.
 								</span>
 							</button>
@@ -977,7 +977,7 @@ export function CertificateEditor({
 								</ul>
 							) : (
 								<p className={styles.note}>
-									Nothing placed yet. Add the guest's name first.
+									Nothing placed yet. Add the guest’s name first.
 								</p>
 							)}
 							{draft.layers.some((l) => l.kind === "qr") ? null : (
@@ -1369,10 +1369,10 @@ function FitNote({
 		? `${worst.who.split(" ")[0]}'s`
 		: `a ${PERSON_NAME_MAX}-character name`;
 	const text = worst.over
-		? `${whose[0]?.toUpperCase()}${whose.slice(1)} doesn't fit. Make the box wider or allow another line.`
+		? `${whose[0]?.toUpperCase()}${whose.slice(1)} doesn’t fit. Make the box wider or allow another line.`
 		: worst.size < layer.size || worst.lines > 1
 			? `Long ones shrink to fit, then wrap. The longest, ${whose}, ${worst.lines > 1 ? `wraps onto ${worst.lines} lines at ${worst.size}` : `shows at ${worst.size}`}.`
-			: `Everyone's fits on one line at ${layer.size}.`;
+			: `Everyone’s fits on one line at ${layer.size}.`;
 	return (
 		<p className={styles.fit} data-over={worst.over || undefined} role="status">
 			{text}

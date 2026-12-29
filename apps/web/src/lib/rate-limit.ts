@@ -81,6 +81,12 @@ export async function limited<N extends LimitName>(
 	};
 }
 
+/** The network this request came from, as the limits count it. */
+export async function requestNetwork(): Promise<string> {
+	const incoming = await headers();
+	return networkOf((key) => incoming.get(key), Boolean(process.env.VERCEL));
+}
+
 /** The same, as a route's answer. */
 export function tooMany(slow: Slow): Response {
 	return Response.json(

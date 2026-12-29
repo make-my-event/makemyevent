@@ -170,6 +170,8 @@ jobs:
 
       - name: Recap links are https only, and only the event's managers change them
         run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/event-recap-links.sql
+      - name: Event page colour is a checked set, and only the event's managers change it
+        run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/event-theme.sql
 
       - name: A guest's ticket page reads one ticket, and only what it shows
         run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/ticket-view.sql
@@ -257,6 +259,8 @@ jobs:
 
       - name: Applications wait for the team's accept or reject
         run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/registration-approval.sql
+      - name: One network holds at most 20 unpaid places of an event
+        run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/hold-network-cap.sql
 
       - name: Guests are grouped evenly, and only by the database
         run: psql "$DIRECT_URL" -X -v ON_ERROR_STOP=1 -f packages/db/checks/group-guests.sql

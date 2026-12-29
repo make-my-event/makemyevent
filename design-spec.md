@@ -61,6 +61,25 @@ A certificate is the organizer's own picture with each guest's details printed o
 - **The verify code** is always dark modules on a light tile: `ink` on `surface`, as the entry code.
 - **Faces** printed on a certificate: Playfair Display (the guest's name, by default), Great Vibes, IBM Plex Serif, IBM Plex Sans (small print, by default) and Bricolage Grotesque. All under the SIL Open Font License. The interface itself keeps the faces in Typography.
 
+### Event page colour
+
+An organizer may give their public event page (`/event/[slug]`) its own colour: one colour, or a linear or radial gradient of two (`packages/core/src/event-theme.ts`). It is their event's identity, like a poster, so it is the one place an interface colour comes from outside this file. The values below are how it is turned into colour; the organizer's pick is never written into CSS as it is.
+
+- **What takes it:** the accent (`stamp`: buttons, links, focus rings, the selected ticket, badges, the map pin), `stamp-tint`, a light wash on the page background, and a fixed, gentle tint on cards (`surface`), `tint` and `perforation`. A gradient fills only the page wash and the main button.
+- **Readable, always:** each colour keeps its hue and moves in lightness (OKLCH) until it reads at 4.5:1 or more on the card and under the button's text, in light and in dark mode. Button text is `paper`, as on every primary button: `#F7F6F2` in light mode, `#131211` in dark.
+- **The tints**, in OKLCH, from the organizer's hue, chroma capped:
+
+| | Light L | Dark L | Chroma at most |
+|---|---|---|---|
+| Page wash | 0.95 | 0.19 | 0.025 |
+| `surface` | 0.975 | 0.226 | 0.03 |
+| `tint` | 0.93 | 0.28 | 0.03 |
+| `perforation` | 0.87 | 0.32 | 0.025 |
+| `stamp-tint` | 0.94 | 0.27 | 0.05 |
+
+- **Never:** the dashboard, emails, passes, certificates or the organization page; status colours (`alert` stays red); text colour (`ink`, `muted`) and the type, spacing and layout stay as they are.
+- **No colour chosen** is the page as this file describes it.
+
 ### Dashboard backdrop and cards
 
 Behind every dashboard screen (`/dashboard` and below), the public event page (`/event/{slug}`), the events directory (`/events`) and an organization's page (`/{handle}`): a dot grid with a soft green glow at the top corners, fading out toward the bottom of the window. It fills the space between cards so each card reads as its own block. It is only ever behind the page, never inside a card. The other public pages (home, legal, sign-in) don't use it.

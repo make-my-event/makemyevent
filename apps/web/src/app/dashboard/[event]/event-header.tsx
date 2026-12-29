@@ -131,7 +131,7 @@ export function EventHeaderView({
 					</span>
 					{/* A draft says so on the status button beside: here only how
 					    far off it is. Published, the phase (Today, Live,
-					    Completed) is news the button doesn't give. */}
+					    Completed) is news the button doesn’t give. */}
 					{phase === "draft" ? (
 						countdown ? (
 							<span className={styles.countdown}>{countdown}</span>

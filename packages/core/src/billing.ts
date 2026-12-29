@@ -157,7 +157,7 @@ export function readBillingDetails(
 			return {
 				ok: false,
 				field: "gstin",
-				message: "This GSTIN doesn't hold the PAN above. Check both.",
+				message: "This GSTIN doesn’t hold the PAN above. Check both.",
 			};
 	}
 	const billingEmail = input.billingEmail.trim().toLowerCase();

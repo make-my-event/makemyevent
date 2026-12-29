@@ -26,7 +26,7 @@ import { actingUser } from "@/lib/require-user";
  */
 
 const NO_KEY =
-	"Passes aren't set up on this site yet. It needs TICKET_SIGNING_KEY.";
+	"Passes aren’t set up on this site yet. It needs TICKET_SIGNING_KEY.";
 /** Guests per call, so a big send is many short calls the page can follow. */
 const BATCH = 10;
 
@@ -194,7 +194,7 @@ export async function sendPasses(
 	});
 	if (!data.event) return { ok: false, message: "That event was not found." };
 	if (!data.manages)
-		return { ok: false, message: "You can't send passes for this event." };
+		return { ok: false, message: "You can’t send passes for this event." };
 
 	const slow = await limited(
 		"passes.send",

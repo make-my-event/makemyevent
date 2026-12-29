@@ -12,7 +12,7 @@ import { asUser } from "@/lib/db";
 import { requireUser } from "@/lib/require-user";
 
 export const metadata: Metadata = {
-	title: "Payout details",
+	title: "Payouts and billing",
 	robots: { index: false, follow: false },
 };
 
@@ -33,7 +33,7 @@ export default async function AccountPayoutsPage() {
 
 	return (
 		<main className={styles.accountPage}>
-			<h1 className={styles.pageTitle}>Payout details</h1>
+			<h1 className={styles.pageTitle}>Payouts and billing</h1>
 			<PayoutDetails
 				saved={savedView(saved)}
 				action={savePayoutDetails.bind(null, scope)}

@@ -3,10 +3,10 @@
  * event's Finance page and its organization's.
  */
 export const REFUSALS: Record<string, string> = {
-	"not allowed": "You can't withdraw from this event.",
+	"not allowed": "You can’t withdraw from this event.",
 	cancelled:
 		"This event is cancelled. Withdrawals are held while guests are refunded.",
-	"not yet": "Withdrawals for this event haven't opened yet.",
+	"not yet": "Withdrawals for this event haven’t opened yet.",
 	open: "A withdrawal is already waiting. Cancel it first to ask again.",
 	nothing:
 		"No balance in your wallet yet. Money still processing can be withdrawn once Cashfree pays it out to us.",

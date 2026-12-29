@@ -16,9 +16,9 @@ import { actingUser } from "@/lib/require-user";
 export type DoorChecksResult = { ok: true } | { ok: false; message: string };
 
 const NOT_ALLOWED =
-	"You can't change this event's door checks. Ask its owner or an admin for the Organizer role.";
+	"You can’t change this event’s door checks. Ask its owner or an admin for the Organizer role.";
 const STALE =
-	"One of those questions can't show at the door any more. Reload and pick again.";
+	"One of those questions can’t show at the door any more. Reload and pick again.";
 
 /** The database's own words for a refusal, wherever Prisma kept them. */
 function said(error: unknown): string {

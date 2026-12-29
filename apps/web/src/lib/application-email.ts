@@ -51,7 +51,7 @@ export function applicationSubject(p: ApplicationEmail): string {
 		case "reminder":
 			return `Your application for ${p.eventTitle}`;
 		case "rejected":
-			return `Your application for ${p.eventTitle} wasn't accepted`;
+			return `Your application for ${p.eventTitle} wasn’t accepted`;
 	}
 }
 
@@ -73,13 +73,13 @@ function lead(p: ApplicationEmail): string {
 	const ticket = `the ${p.ticketName} ticket`;
 	switch (p.kind) {
 		case "received":
-			return `Your application for ${ticket} is with the host. They'll accept or reject it, and we'll email you when they do.`;
+			return `Your application for ${ticket} is with the host. They’ll accept or reject it, and we’ll email you when they do.`;
 		case "resubmitted":
-			return `Your changed answers for ${ticket} are with the host again. We'll email you when they decide.`;
+			return `Your changed answers for ${ticket} are with the host again. We’ll email you when they decide.`;
 		case "reminder":
-			return `You've already applied for ${ticket}, and the host hasn't decided yet. We'll email you when they do.`;
+			return `You’ve already applied for ${ticket}, and the host hasn’t decided yet. We’ll email you when they do.`;
 		case "rejected":
-			return `The host didn't accept your application for ${ticket}.`;
+			return `The host didn’t accept your application for ${ticket}.`;
 	}
 }
 
@@ -87,11 +87,11 @@ function lead(p: ApplicationEmail): string {
 function next(p: ApplicationEmail): string | null {
 	if (p.kind === "rejected")
 		return p.resubmit
-			? "They've let you change your answers and apply again, from your page."
+			? "They’ve let you change your answers and apply again, from your page."
 			: null;
 	return p.payLater
-		? "If you're accepted, you'll get a link to pay for your place."
-		: "If you're accepted, your pass comes by email.";
+		? "If you’re accepted, you’ll get a link to pay for your place."
+		: "If you’re accepted, your pass comes by email.";
 }
 
 function button(p: ApplicationEmail): string {

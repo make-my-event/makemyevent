@@ -267,7 +267,7 @@ export function checkTicket(
 			if (capacity !== null && waitlistAfter >= capacity)
 				return fail(
 					"waitlistAfter",
-					`Make it less than this ticket's ${capacity} places.`,
+					`Make it less than this ticket’s ${capacity} places.`,
 				);
 		}
 		const hours = whole(input.offerHours);
@@ -286,7 +286,7 @@ export function checkTicket(
 		if (!zone)
 			return fail(
 				"availableFrom",
-				"Set the event's date and time zone first, on Event Page.",
+				"Set the event’s date and time zone first, on Event Page.",
 			);
 		const moment = (value: string) => {
 			if (!value) return null;
@@ -302,7 +302,7 @@ export function checkTicket(
 		if (!from && !until)
 			return fail(
 				"availableFrom",
-				"Set when it's available from, until, or both.",
+				"Set when it’s available from, until, or both.",
 			);
 		if (from && until && until <= from)
 			return fail(
@@ -316,7 +316,7 @@ export function checkTicket(
 	const known = new Set(context.eventDays);
 	const days = [...new Set(input.days)].sort();
 	if (input.multiDay && days.some((day) => !known.has(day)))
-		return fail("days", "Choose from the event's days.");
+		return fail("days", "Choose from the event’s days.");
 
 	return {
 		ok: true,

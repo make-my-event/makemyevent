@@ -166,10 +166,10 @@ function hostLine(p: GuestCancelEmail): string {
 	if (p.application === "pending")
 		return `${who} withdrew their application for the ${p.ticketName} ticket.`;
 	if (p.application === "accepted")
-		return `${who} turned down the ${p.ticketName} place you accepted them for, before paying. It's free again.`;
+		return `${who} turned down the ${p.ticketName} place you accepted them for, before paying. It’s free again.`;
 	return p.wasWaiting
 		? `${who} left the waiting list for the ${p.ticketName} ticket.`
-		: `${who} cancelled their ${p.ticketName} place. It's free again, and goes to the waiting list first if the ticket has one.`;
+		: `${who} cancelled their ${p.ticketName} place. It’s free again, and goes to the waiting list first if the ticket has one.`;
 }
 
 function hostFoot(p: GuestCancelEmail): string {

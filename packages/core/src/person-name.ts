@@ -36,6 +36,6 @@ export function nameProblem(raw: string): string | null {
 		return "Enter just a name, without links or email addresses.";
 	if ((name.match(/\p{Nd}/gu) ?? []).length > DIGITS_MAX)
 		return "Enter just a name, without a phone number.";
-	if (SYMBOLS.test(name)) return "A name can't have symbols like ! ? : or #.";
+	if (SYMBOLS.test(name)) return "A name can’t have symbols like ! ? : or #.";
 	return null;
 }

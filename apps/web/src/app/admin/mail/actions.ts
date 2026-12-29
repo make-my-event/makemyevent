@@ -16,8 +16,8 @@ export type MailAdminResult =
 const REFUSALS: Record<string, string> = {
 	"not allowed": "Only a platform admin can do this.",
 	"no such organization": "No organization has that handle.",
-	"not verified": "It isn't verified any more.",
-	"not paused": "It isn't paused any more.",
+	"not verified": "It isn’t verified any more.",
+	"not paused": "It isn’t paused any more.",
 };
 
 function refusal(error: unknown): string | null {
@@ -66,7 +66,7 @@ export async function verifyOrgMail(
 					? "Enter a weekly limit from 1 to 100,000."
 					: field === "note"
 						? "Keep the note under 200 characters."
-						: "Enter the organization's handle, as in makemyevent.org/handle.",
+						: "Enter the organization’s handle, as in makemyevent.org/handle.",
 		};
 	}
 	const slow = await limited("mail.admin", { user: user.id });
@@ -128,7 +128,7 @@ export async function resumeInviteMail(
 ): Promise<MailAdminResult> {
 	const user = await sensitiveAction(HERE);
 	if (!/^\d{1,18}$/.test(pauseId))
-		return { ok: false, message: "It isn't paused any more." };
+		return { ok: false, message: "It isn’t paused any more." };
 	const slow = await limited("mail.admin", { user: user.id });
 	if (slow) return { ok: false, message: slow.message };
 	try {

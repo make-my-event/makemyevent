@@ -74,7 +74,7 @@ export function cashfreeConfig(): Config | null {
 	const testKeys = appId.startsWith("TEST") || secret.includes("_test_");
 	if (testKeys !== (mode === "sandbox"))
 		throw new Error(
-			`Cashfree keys don't match CASHFREE_ENV=${mode}: sandbox keys go with sandbox only`,
+			`Cashfree keys don’t match CASHFREE_ENV=${mode}: sandbox keys go with sandbox only`,
 		);
 	const notify = process.env.CASHFREE_NOTIFY_URL || null;
 	if (notify !== null) {
@@ -133,7 +133,7 @@ async function call(
 		throw new CashfreeError(
 			error instanceof Error && error.name === "TimeoutError"
 				? "Cashfree took too long to answer"
-				: "Cashfree couldn't be reached",
+				: "Cashfree couldn’t be reached",
 			null,
 			null,
 		);
@@ -205,7 +205,7 @@ export type NewOrder = {
  */
 export async function createOrder(order: NewOrder): Promise<string> {
 	const config = cashfreeConfig();
-	if (!config) throw new CashfreeError("Payments aren't set up", null, null);
+	if (!config) throw new CashfreeError("Payments aren’t set up", null, null);
 	const json = await call(
 		config,
 		"POST",
@@ -232,7 +232,7 @@ export async function createOrder(order: NewOrder): Promise<string> {
 	);
 	const read = orderEntity.safeParse(json);
 	if (!read.success || !read.data.payment_session_id)
-		throw new CashfreeError("Cashfree's answer wasn't an order", null, null);
+		throw new CashfreeError("Cashfree’s answer wasn’t an order", null, null);
 	if (read.data.order_id !== order.orderId)
 		throw new CashfreeError("Cashfree answered for another order", null, null);
 	return read.data.payment_session_id;
@@ -250,16 +250,16 @@ export type CashfreeOrder = {
  */
 export async function getOrder(orderId: string): Promise<CashfreeOrder> {
 	const config = cashfreeConfig();
-	if (!config) throw new CashfreeError("Payments aren't set up", null, null);
+	if (!config) throw new CashfreeError("Payments aren’t set up", null, null);
 	if (!/^[0-9a-f-]{36}$/.test(orderId))
 		throw new CashfreeError("Not an order id", null, null);
 	const json = await call(config, "GET", `/orders/${orderId}`);
 	const read = orderEntity.safeParse(json);
 	if (!read.success || read.data.order_id !== orderId)
-		throw new CashfreeError("Cashfree's answer wasn't this order", null, null);
+		throw new CashfreeError("Cashfree’s answer wasn’t this order", null, null);
 	const amountMinor = decimalToMinor(read.data.order_amount);
 	if (amountMinor === null)
-		throw new CashfreeError("Cashfree's amount wasn't one", null, null);
+		throw new CashfreeError("Cashfree’s amount wasn’t one", null, null);
 	return {
 		status: read.data.order_status,
 		amountMinor,
@@ -295,14 +295,14 @@ export type CashfreePayment = {
 /** Every payment attempt on an order (Get Payments for an Order), newest first. */
 export async function getPayments(orderId: string): Promise<CashfreePayment[]> {
 	const config = cashfreeConfig();
-	if (!config) throw new CashfreeError("Payments aren't set up", null, null);
+	if (!config) throw new CashfreeError("Payments aren’t set up", null, null);
 	if (!/^[0-9a-f-]{36}$/.test(orderId))
 		throw new CashfreeError("Not an order id", null, null);
 	const json = await call(config, "GET", `/orders/${orderId}/payments`);
 	const read = z.array(paymentEntity).max(100).safeParse(json);
 	if (!read.success)
 		throw new CashfreeError(
-			"Cashfree's answer wasn't a payment list",
+			"Cashfree’s answer wasn’t a payment list",
 			null,
 			null,
 		);
@@ -333,7 +333,7 @@ export async function getSettlement(
 	orderId: string,
 ): Promise<CashfreeSettlement> {
 	const config = cashfreeConfig();
-	if (!config) throw new CashfreeError("Payments aren't set up", null, null);
+	if (!config) throw new CashfreeError("Payments aren’t set up", null, null);
 	if (!/^[0-9a-f-]{36}$/.test(orderId))
 		throw new CashfreeError("Not an order id", null, null);
 	let json: unknown;
@@ -348,7 +348,7 @@ export async function getSettlement(
 	const settlement = readSettlement(json, orderId);
 	if (!settlement)
 		throw new CashfreeError(
-			"Cashfree's answer wasn't this order's settlement",
+			"Cashfree’s answer wasn’t this order’s settlement",
 			null,
 			null,
 		);
@@ -370,7 +370,7 @@ export async function createRefund(input: {
 	note: string;
 }): Promise<CashfreeRefund> {
 	const config = cashfreeConfig();
-	if (!config) throw new CashfreeError("Payments aren't set up", null, null);
+	if (!config) throw new CashfreeError("Payments aren’t set up", null, null);
 	if (!/^[0-9a-f-]{36}$/.test(input.orderId))
 		throw new CashfreeError("Not an order id", null, null);
 	let json: unknown;
@@ -396,7 +396,7 @@ export async function createRefund(input: {
 	}
 	const refund = readRefund(json, input.orderId, input.cashfreeId);
 	if (!refund)
-		throw new CashfreeError("Cashfree's answer wasn't this refund", null, null);
+		throw new CashfreeError("Cashfree’s answer wasn’t this refund", null, null);
 	return refund;
 }
 
@@ -419,7 +419,7 @@ export async function getRefund(
 	missingIsNull = false,
 ): Promise<CashfreeRefund | null> {
 	const config = cashfreeConfig();
-	if (!config) throw new CashfreeError("Payments aren't set up", null, null);
+	if (!config) throw new CashfreeError("Payments aren’t set up", null, null);
 	if (
 		!/^[0-9a-f-]{36}$/.test(orderId) ||
 		!/^[0-9A-Za-z]{3,40}$/.test(cashfreeId)
@@ -439,7 +439,7 @@ export async function getRefund(
 	}
 	const refund = readRefund(json, orderId, cashfreeId);
 	if (!refund)
-		throw new CashfreeError("Cashfree's answer wasn't this refund", null, null);
+		throw new CashfreeError("Cashfree’s answer wasn’t this refund", null, null);
 	return refund;
 }
 

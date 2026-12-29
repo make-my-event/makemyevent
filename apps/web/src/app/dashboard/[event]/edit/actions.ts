@@ -6,6 +6,7 @@ import {
 	checkVenue,
 	eventAddress,
 	eventPageInput,
+	eventThemeInput,
 	recordId,
 	type ScheduleField,
 	sanitizeAbout,
@@ -35,7 +36,8 @@ export type EventPageField =
 	| "about"
 	| ScheduleField
 	| VenueField
-	| "links";
+	| "links"
+	| "theme";
 
 export type EventPageResult =
 	| { ok: true; address: string }
@@ -48,7 +50,7 @@ export type EventPageResult =
 	  };
 
 const NOT_ALLOWED =
-	"You can't change this event. Ask its owner or an admin for the Organizer role.";
+	"You can’t change this event. Ask its owner or an admin for the Organizer role.";
 
 function isAddressTaken(error: unknown): boolean {
 	// The address table's primary key, through a plain insert or the trigger
@@ -103,6 +105,8 @@ export async function saveEventPage(
 		/** Guests choose a ticket first; Scan QR scans people out too. */
 		ticketsFirst: boolean;
 		checkoutEnabled: boolean;
+		/** Page colour: "default", or a fill with its colours (core eventThemeInput). */
+		theme: { fill: string; color: string; color2: string; angle: number };
 	},
 ): Promise<EventPageResult> {
 	const user = await actingUser();
@@ -160,6 +164,14 @@ export async function saveEventPage(
 			...(links.index === null ? {} : { linkIndex: links.index }),
 		};
 
+	const theme = eventThemeInput.safeParse(input.theme);
+	if (!theme.success)
+		return {
+			ok: false,
+			field: "theme",
+			message: theme.error.issues[0]?.message ?? "Check the page colour.",
+		};
+
 	const slow = await limited("event.write", { user: user.id });
 	if (slow) return { ok: false, field: null, message: slow.message };
 
@@ -190,6 +202,10 @@ export async function saveEventPage(
 					...venue.values,
 					ticketsFirst: input.ticketsFirst === true,
 					checkoutEnabled: input.checkoutEnabled === true,
+					themeFill: theme.data?.fill ?? null,
+					themeColor: theme.data?.color ?? null,
+					themeColor2: theme.data?.color2 ?? null,
+					themeAngle: theme.data?.angle ?? null,
 					capacity: values.capacity === null ? null : BigInt(values.capacity),
 					// Kept when already paused, so "since when" stays true.
 					registrationPausedAt: values.registrationClosed
@@ -230,7 +246,7 @@ export async function saveEventPage(
 				ok: false,
 				field: "capacity",
 				message:
-					"A ticket has more places than this. Lower that ticket's limit on Tickets first.",
+					"A ticket has more places than this. Lower that ticket’s limit on Tickets first.",
 			};
 		if (/checked in on a dropped day/.test(text))
 			return {

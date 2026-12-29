@@ -47,8 +47,8 @@ export function publishNeeds(event: PublishFacts): PublishNeed[] {
 			key: "file",
 			text:
 				event.fileQuestions === 1
-					? "Remove the file upload question: uploads aren't ready yet"
-					: "Remove the file upload questions: uploads aren't ready yet",
+					? "Remove the file upload question: uploads aren’t ready yet"
+					: "Remove the file upload questions: uploads aren’t ready yet",
 			section: "form-builder",
 		});
 	return needs;

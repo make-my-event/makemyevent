@@ -89,7 +89,7 @@ async function authorise(
 		`,
 	);
 	if (!row?.allowed)
-		return { error: answer(403, "You can't change this event's images.") };
+		return { error: answer(403, "You can’t change this event’s images.") };
 	return { user, eventId: id };
 }
 
@@ -226,7 +226,7 @@ export async function POST(request: Request, { params }: Params) {
 	});
 	if (previous === undefined) {
 		await removeImages(stored).catch(() => {});
-		return answer(403, "You can't change this event's images.");
+		return answer(403, "You can’t change this event’s images.");
 	}
 
 	// The old files last: a failure here leaves only unused files behind.
@@ -258,7 +258,7 @@ export async function DELETE(request: Request, { params }: Params) {
 			: (before?.logoPath ?? null);
 	});
 	if (previous === undefined)
-		return answer(403, "You can't change this event's images.");
+		return answer(403, "You can’t change this event’s images.");
 
 	await removeImages(filesOf(kind, previous)).catch(() => {});
 	await revalidate(eventId, user);

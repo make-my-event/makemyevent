@@ -1,5 +1,7 @@
 import "server-only";
 import {
+	type EventTheme,
+	themeFromColumns,
 	type AboutDoc,
 	bookingOf,
 	type FormField,
@@ -99,6 +101,8 @@ export type PublicEvent = {
 	/** Post Event → Photos and recap; the page shows them once it ends. */
 	recapVideoUrl: string | null;
 	recapAlbumUrl: string | null;
+	/** Event page colour (core EventTheme); null is the default page. */
+	theme: EventTheme | null;
 	tickets: PublicTicket[];
 	hosts: PublicHost[];
 	/** The hosting organization's page address, when an organization hosts it. */
@@ -152,6 +156,10 @@ async function read(
 			ticketsFirst: true,
 			recapVideoUrl: true,
 			recapAlbumUrl: true,
+			themeFill: true,
+			themeColor: true,
+			themeColor2: true,
+			themeAngle: true,
 			organization: { select: { handle: true } },
 		},
 	});
@@ -240,6 +248,7 @@ async function read(
 		posterPath: event.posterPath,
 		recapVideoUrl: event.recapVideoUrl,
 		recapAlbumUrl: event.recapAlbumUrl,
+		theme: themeFromColumns(event),
 		posterAlt: event.posterAlt,
 		logoPath: event.logoPath,
 		links: links.flatMap((link) =>

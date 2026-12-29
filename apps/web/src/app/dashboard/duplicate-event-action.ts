@@ -31,7 +31,7 @@ export type DuplicatePreview =
 	| { ok: true; team: number; tickets: number; questions: number }
 	| { ok: false; message: string };
 
-const NOT_YOURS = "Only the event's owner can duplicate it.";
+const NOT_YOURS = "Only the event’s owner can duplicate it.";
 const NOT_FOUND = "That event was not found.";
 
 /** Numbered addresses tried before falling back to a random ending. */
@@ -66,6 +66,10 @@ export async function duplicatePreview(
 /** The database's refusals (20261204150000_duplicate_event), said plainly. */
 const REFUSALS: [RegExp, string][] = [
 	[/duplicate: not yours/, NOT_YOURS],
+	[
+		/duplicate: organization/,
+		"This event belongs to an organization you no longer organize for, so you can’t copy it.",
+	],
 	[
 		/duplicate: two-step/,
 		"Copying the team invites people. Enter your two-step sign-in code first, then try again.",

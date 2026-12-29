@@ -23,7 +23,7 @@ const URL_ERROR_TEXT: Record<UrlError, string> = {
 	link_invalid:
 		"That sign-in link has expired or was already used. Enter your email to get a new one.",
 	cancelled: "Google sign-in was cancelled. Try again, or use an email link.",
-	failed: "We couldn't sign you in. Try again.",
+	failed: "We couldn’t sign you in. Try again.",
 	session_idle:
 		"You were signed out after a week without using makemyevent. Sign in again to carry on.",
 	session_expired:
@@ -38,7 +38,7 @@ const RESEND_WAIT_SECONDS = 60;
 const WITHOUT_SCRIPT =
 	"Email sign-in needs JavaScript. Turn it on, or continue with Google.";
 const CHECK_FAILED =
-	"We couldn't check that you're not a bot. A content blocker or your network may be stopping it. Try again, or continue with Google.";
+	"We couldn’t check that you’re not a bot. A content blocker or your network may be stopping it. Try again, or continue with Google.";
 const IDLE: SignInState = { status: "idle" };
 
 export function SignInForm({
@@ -262,7 +262,7 @@ export function SignInForm({
 					className={`${styles.btn} ${styles.btnSecondary}`}
 					disabled={busy}
 				>
-					{/* Google's own mark, in Google's colours, as its sign-in branding rules require. */}
+					{/* Google’s own mark, in Google’s colours, as its sign-in branding rules require. */}
 					<svg className={styles.google} viewBox="0 0 18 18" aria-hidden="true">
 						<path
 							fill="#4285F4"

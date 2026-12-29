@@ -396,4 +396,34 @@ SELECT pg_temp.expect('not yet', pg_temp.request('fourth-key-00000001'),
   'withdraw: not yet');
 RESET ROLE;
 
+-- Moving a sold event into the past doesn't open its money early
+-- (20270109100000_payout_after_latest_end): the host moves it ten days
+-- ahead, then back to long ago, and the wait still runs from ten days ahead.
+CREATE TEMP TABLE logged_before AS
+  SELECT count(*) AS n FROM audit_log
+   WHERE event_id = 'bbbbbbbb-0000-4000-8000-000000000091' AND action = 'event.dates'
+     AND actor_id = 'aaaaaaaa-0000-4000-8000-000000000091';
+GRANT SELECT ON logged_before TO app_user;
+SET LOCAL ROLE app_user;
+SELECT pg_temp.as_person('aaaaaaaa-0000-4000-8000-000000000091');
+UPDATE events SET starts_at = now() + interval '10 days',
+                  ends_at = now() + interval '10 days 2 hours'
+ WHERE id = 'bbbbbbbb-0000-4000-8000-000000000091';
+UPDATE events SET starts_at = now() - interval '20 days',
+                  ends_at = now() - interval '20 days' + interval '2 hours'
+ WHERE id = 'bbbbbbbb-0000-4000-8000-000000000091';
+SELECT pg_temp.expect('backdated still not yet', pg_temp.request('fifth-key-000000001'),
+  'withdraw: not yet');
+RESET ROLE;
+SELECT pg_temp.expect('the wait runs from the latest end',
+  (app.withdrawal_opens_at('bbbbbbbb-0000-4000-8000-000000000091')
+     > now() + interval '10 days')::text, 'true');
+SELECT pg_temp.expect('the dates still read as moved',
+  (SELECT (ends_at < now())::text FROM events
+    WHERE id = 'bbbbbbbb-0000-4000-8000-000000000091'), 'true');
+SELECT pg_temp.expect('each date change after a sale is in the audit log',
+  (SELECT (count(*) - (SELECT n FROM logged_before))::text FROM audit_log
+    WHERE event_id = 'bbbbbbbb-0000-4000-8000-000000000091' AND action = 'event.dates'
+      AND actor_id = 'aaaaaaaa-0000-4000-8000-000000000091'), '2');
+
 ROLLBACK;

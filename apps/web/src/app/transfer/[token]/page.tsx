@@ -54,11 +54,11 @@ export default async function TransferPage({ params }: Props) {
 		view.state === "accepted"
 			? "This ticket was accepted. Its pass was emailed to the address it was sent to."
 			: view.state === "withdrawn"
-				? `${view.from_name} took this ticket back, so it can't be accepted.`
+				? `${view.from_name} took this ticket back, so it can’t be accepted.`
 				: view.state === "lapsed"
-					? "This ticket can't be accepted any more: it was used or cancelled, or the event has started."
+					? "This ticket can’t be accepted any more: it was used or cancelled, or the event has started."
 					: form.some((f) => f.kind === "file")
-						? "This event's form asks for a file, which can't be added here yet. Contact the organizer."
+						? "This event’s form asks for a file, which can’t be added here yet. Contact the organizer."
 						: null;
 
 	return (
@@ -74,7 +74,7 @@ export default async function TransferPage({ params }: Props) {
 						{view.from_name} sent you their {view.ticket_name} ticket.
 						{closed
 							? ""
-							: " Answer the event's questions to accept it and get your own pass."}
+							: " Answer the event’s questions to accept it and get your own pass."}
 					</p>
 				</div>
 				{closed ? (
