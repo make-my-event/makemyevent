@@ -35,7 +35,7 @@ export default async function EventLayout({
 	return (
 		<UnsavedChangesGuard>
 			<div className={styles.shell}>
-				{/* Its own boundary, so the sidebar and the section's skeleton
+				{/* Its own boundary, so the sidebar and the section’s skeleton
 				    show without waiting for the event. */}
 				<div className={styles.eventHeader}>
 					<Suspense fallback={<EventHeaderSkeleton />}>

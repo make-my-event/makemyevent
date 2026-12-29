@@ -114,7 +114,7 @@ export function postEmailText(p: PostEmailParts): string {
 				]
 			: []),
 		"Reply to this email to reach the organizer.",
-		`Don't want emails like this from ${p.eventTitle}? Unsubscribe: ${p.unsubscribeUrl}`,
+		`Don’t want emails like this from ${p.eventTitle}? Unsubscribe: ${p.unsubscribeUrl}`,
 	].join("\n");
 }
 
@@ -147,7 +147,7 @@ ${content.signoff ? para(e(line(content.signoff, values))) : ""}
 ${p.ratingUrl ? ratingHtml(p.ratingUrl, p.eventTitle) : ""}
 <tr><td style="padding:16px 24px 24px;border-top:1px solid ${PERFORATION}">
 <p style="margin:0 0 4px;color:${MUTED};font-size:13px;line-height:1.5">Reply to this email to reach the organizer.</p>
-<p style="margin:0;color:${MUTED};font-size:13px;line-height:1.5">Don't want emails like this from ${e(p.eventTitle)}? <a href="${e(p.unsubscribeUrl)}" style="color:${MUTED};text-decoration:underline">Unsubscribe</a></p>
+<p style="margin:0;color:${MUTED};font-size:13px;line-height:1.5">Don’t want emails like this from ${e(p.eventTitle)}? <a href="${e(p.unsubscribeUrl)}" style="color:${MUTED};text-decoration:underline">Unsubscribe</a></p>
 </td></tr>
 </table>
 </td></tr></table>

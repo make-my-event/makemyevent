@@ -28,12 +28,12 @@ const PERFORATION = "#DAD6CC";
 const MUTED = "#686764";
 
 export function ticketInviteSubject(p: TicketInviteEmail): string {
-	return `You're invited to ${p.eventTitle}`;
+	return `You’re invited to ${p.eventTitle}`;
 }
 
 export function ticketInviteText(p: TicketInviteEmail): string {
 	return [
-		`You're invited to ${p.eventTitle}${p.when ? `, ${p.when}` : ""}.`,
+		`You’re invited to ${p.eventTitle}${p.when ? `, ${p.when}` : ""}.`,
 		`Your invitation is for the ${p.ticketName} ticket.`,
 		"",
 		`Register here, with ${p.email}:`,
@@ -50,7 +50,7 @@ export function ticketInviteHtml(p: TicketInviteEmail): string {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:440px;background:${SURFACE};border:1px solid ${PERFORATION};border-radius:18px">
 <tr><td style="padding:24px 24px 8px">
-<p style="margin:0 0 4px;color:${STAMP};font-size:13px;font-weight:600">You're invited</p>
+<p style="margin:0 0 4px;color:${STAMP};font-size:13px;font-weight:600">You’re invited</p>
 <h1 style="margin:0 0 8px;font-size:22px;line-height:1.25">${e(p.eventTitle)}</h1>
 <p style="margin:0;font-size:15px;line-height:1.5">${p.when ? `${e(p.when)}. ` : ""}Your invitation is for the ${e(p.ticketName)} ticket.</p>
 </td></tr>

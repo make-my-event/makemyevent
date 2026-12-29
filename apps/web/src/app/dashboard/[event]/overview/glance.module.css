@@ -90,6 +90,8 @@
 
 /* Where the limit is set: in words, in the body face. */
 .limitLink {
+	composes: target from "../../../../components/ui/ui.module.css";
+	position: relative;
 	color: var(--ink);
 	font-family: var(--font-body);
 	text-decoration: underline;

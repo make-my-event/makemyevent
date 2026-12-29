@@ -40,7 +40,7 @@ import { actingUser } from "@/lib/require-user";
 export type EmailResult = { ok: true } | { ok: false; message: string };
 
 const NOT_ALLOWED =
-	"You can't change this event's emails. Ask its owner or an admin for the Organizer role.";
+	"You can’t change this event’s emails. Ask its owner or an admin for the Organizer role.";
 const NOT_FOUND = "That event was not found. Reload the page.";
 const NOT_READ = "The email could not be saved. Reload the page and try again.";
 const NOT_OVER = "This opens when the event ends.";
@@ -123,7 +123,7 @@ export async function savePostEventEmail(
 }
 
 const NO_KEY =
-	"Emails can't be sent on this site yet: it needs TICKET_SIGNING_KEY.";
+	"Emails can’t be sent on this site yet: it needs TICKET_SIGNING_KEY.";
 const NO_ONE = "No one is left to send it to.";
 
 const sendingChoice = z.discriminatedUnion("mode", [
@@ -275,7 +275,7 @@ export async function setPostEventSending(
 	if (outcome.due && !(await scheduleEventMail(outcome.id, outcome.due)))
 		return {
 			ok: false,
-			message: "Saved, but the send couldn't be queued. Try again in a minute.",
+			message: "Saved, but the send couldn’t be queued. Try again in a minute.",
 		};
 	return { ok: true, message: outcome.message };
 }

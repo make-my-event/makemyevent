@@ -105,7 +105,7 @@ export function RecapForm({
 					<span className={styles.srOnly}> (opens in a new tab)</span>
 				</a>{" "}
 				{over ? "now that it has ended" : "once it has ended"}, and you can use
-				the album link as the thank-you email's button.
+				the album link as the thank-you email’s button.
 			</p>
 			{field(
 				"video",

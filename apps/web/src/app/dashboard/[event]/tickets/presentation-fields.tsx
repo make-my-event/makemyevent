@@ -215,8 +215,8 @@ export function RegularPriceRow({
 			hint="crossed out"
 			description={
 				presentation.regularOn
-					? "On: the event page shows this price crossed out beside the ticket's price, with how much is off."
-					: "Off: only the ticket's price is shown."
+					? "On: the event page shows this price crossed out beside the ticket’s price, with how much is off."
+					: "Off: only the ticket’s price is shown."
 			}
 			checked={presentation.regularOn}
 			onChange={(regularOn) => set({ regularOn })}
@@ -248,7 +248,7 @@ export function RegularPriceRow({
 									{formatRupees(selling)} · {off}% OFF
 								</>
 							) : (
-								"More than the ticket's price."
+								"More than the ticket’s price."
 							)}
 						</p>
 					</div>
@@ -493,7 +493,7 @@ export function WhoSeesIt({
 					</div>
 					<p className={styles.hint} id={`${id}linkHint`}>
 						{ticket.inviteOnly
-							? "Opens the event page with only this ticket. It's invite only, so guests still need an invite or its code."
+							? "Opens the event page with only this ticket. It’s invite only, so guests still need an invite or its code."
 							: "Opens the event page with only this ticket. Its rules above still apply."}
 					</p>
 				</div>

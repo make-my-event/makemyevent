@@ -58,7 +58,7 @@ export const USE_CASES: readonly Guide[] = [
 		updated: "2026-12-09",
 		label: "College fest ticketing",
 		title: "College fest ticketing and registration",
-		description: `Run your college fest's registrations and passes on MakeMyEvent: day passes and pro-show tickets, UPI payments, a QR pass per student and fast gate check-in. Free events cost nothing; paid tickets ${FEE}.`,
+		description: `Run your college fest’s registrations and passes on MakeMyEvent: day passes and pro-show tickets, UPI payments, a QR pass per student and fast gate check-in. Free events cost nothing; paid tickets ${FEE}.`,
 		h1: "Ticketing for college fests.",
 		lede: "Day passes, pro-show tickets and free workshops on one event page, with a QR pass for every student and volunteers scanning at the gate.",
 		answer: `MakeMyEvent lets a fest team publish one event page, sell several ticket types on it, such as a free day pass and a paid pro-show ticket, and collect the details they need through their own registration form. Each student gets a signed QR pass by email. On fest day, volunteers scan passes at the gate from their own phones, and the scanner says at once whether to let someone in, whether they are already in, or whether the pass is not valid. Free tickets cost nothing; each paid ticket costs ${FEE}, payment gateway fee included, and students can pay by UPI, card, net banking or wallet.`,
@@ -86,7 +86,7 @@ export const USE_CASES: readonly Guide[] = [
 			{
 				heading: "A gate that keeps moving",
 				points: [
-					"Volunteers open the scanner in their phone's browser. There is nothing to install.",
+					"Volunteers open the scanner in their phone’s browser. There is nothing to install.",
 					"It scans continuously, with a distinct sound and colour for admit, already in and stop.",
 					"Run several gates: give each its own name and see who came in where.",
 					"A volunteer sees only what they need: the guest list and the scanner, not payments or settings.",
@@ -131,7 +131,7 @@ export const USE_CASES: readonly Guide[] = [
 				points: [
 					"Ask for a GitHub or portfolio link, a phone number, years of experience, a track and dietary needs.",
 					"Use checkboxes for skills and a choice question for the track.",
-					"Ask for the team's name, so you can group participants in the export.",
+					"Ask for the team’s name, so you can group participants in the export.",
 					"Add a consent question for your code of conduct.",
 				],
 			},
@@ -165,16 +165,16 @@ export const USE_CASES: readonly Guide[] = [
 		label: "College club events",
 		title: "Event registration for college clubs",
 		description:
-			"A free way for college clubs to publish events, take registrations, send QR passes and record attendance. Hand the club over to next year's team without losing anything.",
+			"A free way for college clubs to publish events, take registrations, send QR passes and record attendance. Hand the club over to next year’s team without losing anything.",
 		h1: "Events for college clubs.",
-		lede: "Workshops, talks and meetups, each with its own page, registration and QR passes, run by the club's team and free for free events.",
+		lede: "Workshops, talks and meetups, each with its own page, registration and QR passes, run by the club’s team and free for free events.",
 		answer:
-			"MakeMyEvent gives a college club a free way to run its events: each event gets a shareable page, a registration form and a QR pass for every attendee, and the club checks people in by scanning passes from a phone. The guest list exports as CSV, which gives the club an attendance record. Club members join the event's team as admins, organizers or volunteers, so the work is shared and nothing depends on one person's account.",
+			"MakeMyEvent gives a college club a free way to run its events: each event gets a shareable page, a registration form and a QR pass for every attendee, and the club checks people in by scanning passes from a phone. The guest list exports as CSV, which gives the club an attendance record. Club members join the event’s team as admins, organizers or volunteers, so the work is shared and nothing depends on one person’s account.",
 		sections: [
 			{
 				heading: "A page you can share anywhere",
 				paragraphs: [
-					"Every event gets its own page with the poster, date, venue, description and the club's social links. Share the link on your club's group chats and social media, and published events also appear in the public events list on MakeMyEvent.",
+					"Every event gets its own page with the poster, date, venue, description and the club’s social links. Share the link on your club’s group chats and social media, and published events also appear in the public events list on MakeMyEvent.",
 				],
 			},
 			{
@@ -186,7 +186,7 @@ export const USE_CASES: readonly Guide[] = [
 			{
 				heading: "Built for teams that change every year",
 				points: [
-					"Add club members to an event's team by email, as admins, organizers or volunteers.",
+					"Add club members to an event’s team by email, as admins, organizers or volunteers.",
 					"Volunteers can only check people in, so first-years can help at the door safely.",
 					"Organisers sign in with two-step verification once an event has people registered.",
 				],
@@ -199,7 +199,7 @@ export const USE_CASES: readonly Guide[] = [
 			},
 			{
 				q: "Can attendees find our event on their own?",
-				a: "Published events are listed on MakeMyEvent's public events page, where people can search by city and date.",
+				a: "Published events are listed on MakeMyEvent’s public events page, where people can search by city and date.",
 			},
 		],
 	},
@@ -216,7 +216,7 @@ export const COMPARISONS: readonly Guide[] = [
 		h1: "MakeMyEvent vs Google Forms + UPI.",
 		lede: "Many events in India start with a Google Form and a UPI ID. Here is what changes when registration, payment and entry are one system.",
 		answer:
-			"Google Forms is a free, flexible tool for collecting answers, and for a small free event it may be all you need. Google's own help describes it as a tool for surveys, quizzes and forms; it does not describe taking payments, issuing tickets or checking people in. So organisers who charge usually add a UPI ID, ask for a screenshot or transaction ID, and match payments by hand. MakeMyEvent takes the payment through Cashfree and confirms the ticket only when Cashfree confirms the payment, emails each guest a signed QR pass, and checks guests in by scanning that pass.",
+			"Google Forms is a free, flexible tool for collecting answers, and for a small free event it may be all you need. Google’s own help describes it as a tool for surveys, quizzes and forms; it does not describe taking payments, issuing tickets or checking people in. So organisers who charge usually add a UPI ID, ask for a screenshot or transaction ID, and match payments by hand. MakeMyEvent takes the payment through Cashfree and confirms the ticket only when Cashfree confirms the payment, emails each guest a signed QR pass, and checks guests in by scanning that pass.",
 		comparison: {
 			them: "Google Forms + UPI",
 			rows: [
@@ -228,17 +228,17 @@ export const COMPARISONS: readonly Guide[] = [
 				{
 					label: "Taking payment",
 					us: "UPI, card, net banking and wallets through Cashfree",
-					them: "Not described in Google's Forms help; usually a UPI ID shared with the form",
+					them: "Not described in Google’s Forms help; usually a UPI ID shared with the form",
 				},
 				{
 					label: "Confirming who paid",
-					us: "Automatic, from Cashfree's record of the payment",
+					us: "Automatic, from Cashfree’s record of the payment",
 					them: "By hand, from screenshots or transaction IDs",
 				},
 				{
 					label: "Ticket for each guest",
 					us: "A signed QR pass by email",
-					them: "Not described in Google's Forms help",
+					them: "Not described in Google’s Forms help",
 				},
 				{
 					label: "Check-in at the door",
@@ -328,7 +328,7 @@ export const COMPARISONS: readonly Guide[] = [
 				{
 					label: "Payment methods",
 					us: "UPI, cards, net banking and wallets through Cashfree",
-					them: "See Eventbrite's checkout for your country",
+					them: "See Eventbrite’s checkout for your country",
 				},
 				{
 					label: "Who pays the fee",
@@ -346,7 +346,7 @@ export const COMPARISONS: readonly Guide[] = [
 			{
 				heading: "When Eventbrite is the better pick",
 				paragraphs: [
-					"If your audience is spread across countries, or you want to be found by people browsing a large international marketplace, Eventbrite's reach is hard to match.",
+					"If your audience is spread across countries, or you want to be found by people browsing a large international marketplace, Eventbrite’s reach is hard to match.",
 				],
 			},
 			{
@@ -360,14 +360,14 @@ export const COMPARISONS: readonly Guide[] = [
 			{
 				heading: "A worked example",
 				paragraphs: [
-					`On a ₹500 ticket, MakeMyEvent's fee is 3% of ₹500 plus ₹3, which is ₹18, and that already includes the payment gateway. There is nothing else to add.`,
+					`On a ₹500 ticket, MakeMyEvent’s fee is 3% of ₹500 plus ₹3, which is ₹18, and that already includes the payment gateway. There is nothing else to add.`,
 				],
 			},
 		],
 		questions: [
 			{
 				q: "Does Eventbrite charge for free events?",
-				a: "Its pricing page says there are no fees for free events. MakeMyEvent doesn't charge for them either.",
+				a: "Its pricing page says there are no fees for free events. MakeMyEvent doesn’t charge for them either.",
 			},
 		],
 		sources: [
@@ -383,10 +383,10 @@ export const COMPARISONS: readonly Guide[] = [
 		updated: "2026-12-09",
 		label: "vs Luma",
 		title: "MakeMyEvent vs Luma for events in India",
-		description: `Comparing MakeMyEvent and Luma: Luma's 5% platform fee on paid events on its free plan versus ${FEE} per paid ticket in rupees, gateway included, with UPI.`,
+		description: `Comparing MakeMyEvent and Luma: Luma’s 5% platform fee on paid events on its free plan versus ${FEE} per paid ticket in rupees, gateway included, with UPI.`,
 		h1: "MakeMyEvent vs Luma.",
 		lede: "Luma is a polished event tool popular with tech communities. Here is how its pricing and payments compare for events in India.",
-		answer: `Luma's pricing page lists a 5% platform fee on paid events on its free plan, on top of the card fee charged by Stripe, its payment processor (typically 2.9% + 30 cents), and a 0% platform fee on Luma Plus at $59 a month billed annually. MakeMyEvent has no plans or monthly fee: free events cost nothing, and each paid ticket costs ${FEE} in rupees with the payment gateway fee included, paid by UPI, card, net banking or wallet through Cashfree.`,
+		answer: `Luma’s pricing page lists a 5% platform fee on paid events on its free plan, on top of the card fee charged by Stripe, its payment processor (typically 2.9% + 30 cents), and a 0% platform fee on Luma Plus at $59 a month billed annually. MakeMyEvent has no plans or monthly fee: free events cost nothing, and each paid ticket costs ${FEE} in rupees with the payment gateway fee included, paid by UPI, card, net banking or wallet through Cashfree.`,
 		comparison: {
 			them: "Luma",
 			rows: [
@@ -403,7 +403,7 @@ export const COMPARISONS: readonly Guide[] = [
 				{
 					label: "Payment processing",
 					us: "Included in the fee above",
-					them: "Stripe's card fee on top, typically 2.9% + 30 cents",
+					them: "Stripe’s card fee on top, typically 2.9% + 30 cents",
 				},
 				{
 					label: "Monthly plan",
@@ -418,7 +418,7 @@ export const COMPARISONS: readonly Guide[] = [
 				{
 					label: "Check-in",
 					us: "Scan QR passes with any phone, several doors",
-					them: "See Luma's own documentation",
+					them: "See Luma’s own documentation",
 				},
 			],
 		},
@@ -434,13 +434,13 @@ export const COMPARISONS: readonly Guide[] = [
 				points: [
 					"You charge in rupees and your attendees expect UPI.",
 					"You want the gateway fee included, with no separate card fee on top.",
-					"You don't want a monthly plan to bring the platform fee down.",
+					"You don’t want a monthly plan to bring the platform fee down.",
 				],
 			},
 		],
 		questions: [
 			{
-				q: "Is MakeMyEvent free like Luma's free plan?",
+				q: "Is MakeMyEvent free like Luma’s free plan?",
 				a: "Yes for free events. For paid events MakeMyEvent charges per paid ticket instead of a monthly plan.",
 			},
 		],
@@ -467,7 +467,7 @@ export const COMPARE_ALL = {
 				`${FEE}, payment gateway fee included`,
 				"No platform fee; the form itself takes no payment",
 				"3.7% + $1.79 service fee, plus 2.9% payment processing per order",
-				"5% on the free plan plus Stripe's card fee; 0% on Luma Plus",
+				"5% on the free plan plus Stripe’s card fee; 0% on Luma Plus",
 			],
 		},
 		{
@@ -488,17 +488,17 @@ export const COMPARE_ALL = {
 			cells: [
 				"UPI, cards, net banking and wallets through Cashfree",
 				"Usually a UPI ID shared with the form",
-				"See Eventbrite's checkout for your country",
+				"See Eventbrite’s checkout for your country",
 				"Credit cards, Apple Pay and Google Pay",
 			],
 		},
 		{
 			label: "Confirming who paid",
 			cells: [
-				"Automatic, from Cashfree's record of the payment",
+				"Automatic, from Cashfree’s record of the payment",
 				"By hand, from screenshots or transaction IDs",
-				"Through Eventbrite's own payment processing",
-				"Through Stripe, Luma's payment processor",
+				"Through Eventbrite’s own payment processing",
+				"Through Stripe, Luma’s payment processor",
 			],
 		},
 		{

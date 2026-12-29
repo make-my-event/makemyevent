@@ -50,19 +50,19 @@ export type RefundResult =
 	| null;
 
 const REFUSALS: Record<string, string> = {
-	"not allowed": "You can't refund this order.",
-	"not paid": "This order isn't paid, so there is nothing to refund.",
+	"not allowed": "You can’t refund this order.",
+	"not paid": "This order isn’t paid, so there is nothing to refund.",
 	"too old":
-		"It was paid more than six months ago: Cashfree can't refund it any more.",
-	"bad kind": "That kind of refund isn't possible on this order.",
+		"It was paid more than six months ago: Cashfree can’t refund it any more.",
+	"bad kind": "That kind of refund isn’t possible on this order.",
 	nothing: "Choose at least one place to refund.",
 	"bad places":
 		"One of those places was refunded already. Reload the page and try again.",
 	"whole team": "A team ticket is refunded whole: choose every place.",
 	balance:
-		"This event's balance can't cover it. Cancel the withdrawal waiting for it, or refund less.",
+		"This event’s balance can’t cover it. Cancel the withdrawal waiting for it, or refund less.",
 	"bad key": "Reload the page and try again.",
-	"not failed": "That refund isn't waiting to be retried.",
+	"not failed": "That refund isn’t waiting to be retried.",
 	"too many": "That refund has been retried too often. Contact us.",
 };
 
@@ -80,7 +80,7 @@ const SENT: Record<RefundState, string> = {
 	failed:
 		"Cashfree refused the refund. Its places stay cancelled and the money stays set aside: retry it from Transactions.",
 	retry:
-		"Refund recorded. Cashfree couldn't be reached just now: it's sent automatically shortly.",
+		"Refund recorded. Cashfree couldn’t be reached just now: it’s sent automatically shortly.",
 };
 
 /** An order's places, to choose from. Null when it isn't this person's to see. */

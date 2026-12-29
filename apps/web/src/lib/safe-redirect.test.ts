@@ -63,3 +63,33 @@ test("never loops back into the sign-in flow", () => {
 test("refuses absurdly long values", () => {
 	assert.equal(safeRedirectPath(`/${"a".repeat(600)}`), DEFAULT_REDIRECT);
 });
+
+test("dot segments can't normalise into another site", () => {
+	for (const bad of [
+		"/.//evil.example",
+		"/..//evil.example",
+		"/%2e//evil.example",
+		"/%2E%2E//evil.example",
+		"/a/..//evil.example",
+		"/./\\evil.example",
+	]) {
+		assert.equal(safeRedirectPath(bad), DEFAULT_REDIRECT, bad);
+	}
+	// What it returns is safe to check again: it comes back the same.
+	for (const path of ["/events/./42", "/a/../events", "/%2e/events"]) {
+		const once = safeRedirectPath(path);
+		assert.equal(safeRedirectPath(once), once, path);
+	}
+});
+
+test("a doubly encoded path read back from the cookie stays on this site", () => {
+	// The form stores what it checked; Next encodes and decodes the cookie,
+	// and the callback reads that value as it is, never decoding it again.
+	const stored = safeRedirectPath("/%252e//evil.example");
+	const read = safeRedirectPath(decodeURIComponent(encodeURIComponent(stored)));
+	assert.ok(!read.startsWith("//"), read);
+	assert.equal(
+		new URL(read, "https://makemyevent.org/auth/callback").origin,
+		"https://makemyevent.org",
+	);
+});

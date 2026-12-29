@@ -33,7 +33,7 @@ const PERFORATION = "#DAD6CC";
 const MUTED = "#686764";
 
 const MONEY =
-	"Any payment between you is your own arrangement: the organizer and MakeMyEvent aren't part of it.";
+	"Any payment between you is your own arrangement: the organizer and MakeMyEvent aren’t part of it.";
 
 function frame(
 	kicker: string,
@@ -82,7 +82,7 @@ export function offerText(p: TransferEmail): string {
 		"",
 		`${p.fromName} sent you their ${p.ticketName} ticket for ${p.eventTitle}${p.when ? ` (${p.when})` : ""}.`,
 		"",
-		"Accept it here, and answer the event's questions to get your own pass:",
+		"Accept it here, and answer the event’s questions to get your own pass:",
 		p.url ?? "",
 		"",
 		"It stays theirs until you accept, and the link works until the event starts.",
@@ -97,7 +97,7 @@ export function offerHtml(p: TransferEmail): string {
 		"A ticket for you",
 		e(p.eventTitle),
 		para(
-			`${p.when ? `${e(p.when)}. ` : ""}${e(p.fromName)} sent you their ${e(p.ticketName)} ticket. Accept it, and answer the event's questions, to get your own pass.`,
+			`${p.when ? `${e(p.when)}. ` : ""}${e(p.fromName)} sent you their ${e(p.ticketName)} ticket. Accept it, and answer the event’s questions, to get your own pass.`,
 		),
 		p.url ? { url: p.url, label: "Accept ticket" } : null,
 		`It stays theirs until you accept, and the link works until the event starts. ${MONEY} Not expecting this? Ignore this email.`,

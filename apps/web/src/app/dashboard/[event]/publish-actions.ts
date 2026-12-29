@@ -24,19 +24,19 @@ export type StatusResult =
 	| { ok: false; message: string; needs?: string[] };
 
 const NOT_ALLOWED =
-	"You can't change this event's status. Ask its owner or an admin for the Organizer role.";
+	"You can’t change this event’s status. Ask its owner or an admin for the Organizer role.";
 
 /** The database's refusals (20261204090000_event_status), said plainly. */
 const REFUSALS: [RegExp, string][] = [
 	[
 		/status: has guests/,
-		"It can't go back to a draft: people have registered or are paying. Cancel it instead.",
+		"It can’t go back to a draft: people have registered or are paying. Cancel it instead.",
 	],
 	[/status: already over/, "Its end date has passed, so it stays completed."],
-	[/status: cancelled is final/, "A cancelled event can't be changed."],
+	[/status: cancelled is final/, "A cancelled event can’t be changed."],
 	[
 		/status: not allowed/,
-		"That change isn't possible from its current status.",
+		"That change isn’t possible from its current status.",
 	],
 ];
 
@@ -135,7 +135,7 @@ export async function setStatus(
 			return {
 				ok: false,
 				message: "A few things are needed before it can go live.",
-				needs: ["Remove the file upload question: uploads aren't ready yet"],
+				needs: ["Remove the file upload question: uploads aren’t ready yet"],
 			};
 		if (/events_public_is_complete|events_public_has_link/.test(text))
 			return {

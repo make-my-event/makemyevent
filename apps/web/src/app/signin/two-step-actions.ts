@@ -51,8 +51,8 @@ export type SetupState =
 export type CodeState = { error: string; attempt: number } | null;
 
 const WRONG =
-	"That code isn't right. Codes change every 30 seconds, so enter the newest one.";
-const UNREACHABLE = "We couldn't check that just now. Try again in a moment.";
+	"That code isn’t right. Codes change every 30 seconds, so enter the newest one.";
+const UNREACHABLE = "We couldn’t check that just now. Try again in a moment.";
 
 function waitText(seconds: number): string {
 	const minutes = Math.ceil(seconds / 60);
@@ -129,7 +129,7 @@ export async function startSetup(
 			error:
 				error?.code === "over_request_rate_limit"
 					? "Too many attempts. Wait a minute, then try again."
-					: "We couldn't start that just now. Try again in a moment.",
+					: "We couldn’t start that just now. Try again in a moment.",
 		};
 
 	const svg = await qrSvg(data.totp.uri);
@@ -206,7 +206,7 @@ export async function finishSetup(
 			...(moving
 				? {}
 				: {
-						note: "We couldn't make your recovery codes just now. Make them under Account security.",
+						note: "We couldn’t make your recovery codes just now. Make them under Account security.",
 					}),
 		};
 	}
@@ -288,11 +288,11 @@ export async function enterRecoveryCode(
 	} catch (cause) {
 		console.error("two-step recovery failed", cause);
 		return again(
-			"We couldn't do that just now. Your code is still good. Try again in a moment.",
+			"We couldn’t do that just now. Your code is still good. Try again in a moment.",
 		);
 	}
 	if (!used)
-		return again("That code isn't right, or it has been used already.");
+		return again("That code isn’t right, or it has been used already.");
 
 	const supabase = await createClient();
 	await supabase.auth.signOut({ scope: "others" });

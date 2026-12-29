@@ -64,7 +64,7 @@ export function RemoveEventButton({
 			>
 				<p className={dialog.lead}>
 					“{title}” is removed for everyone: its page, its guest list and your
-					dashboard. <strong>This can't be undone.</strong>
+					dashboard. <strong>This can’t be undone.</strong>
 				</p>
 
 				{loading || !summary ? (
@@ -84,7 +84,7 @@ export function RemoveEventButton({
 									)}{" "}
 									with their passes
 								</li>
-								<li>Every guest's form answers</li>
+								<li>Every guest’s form answers</li>
 								<li>{plural(summary.checkIns, "check-in", "check-ins")}</li>
 								<li>
 									{plural(summary.team, "team member", "team members")}, who
@@ -100,7 +100,7 @@ export function RemoveEventButton({
 								</p>
 								<p className={styles.removeText}>
 									The {plural(summary.paidGuests, "paid order", "paid orders")}{" "}
-									(buyer's name, email, phone and amount) and their payment
+									(buyer’s name, email, phone and amount) and their payment
 									records stay for tax and accounting. Nobody can see them in
 									the app.
 								</p>
@@ -108,7 +108,7 @@ export function RemoveEventButton({
 						) : null}
 						<div className={dialog.field}>
 							<label className={dialog.label} htmlFor={`${id}name`}>
-								Type the event's name to confirm
+								Type the event’s name to confirm
 							</label>
 							<input
 								id={`${id}name`}

@@ -56,7 +56,7 @@ const STATUS: Record<IssueRow["status"], { label: string; tone: string }> = {
 	viewed: { label: "Viewed", tone: "good" },
 	bounced: { label: "Bounced", tone: "alert" },
 	spam: { label: "Marked as spam", tone: "alert" },
-	failed: { label: "Couldn't email", tone: "alert" },
+	failed: { label: "Couldn’t email", tone: "alert" },
 	revoked: { label: "Revoked", tone: "muted" },
 };
 
@@ -245,11 +245,11 @@ function Setup({
 				: mode === "now" && !ended
 					? "Send now opens once the event has ended."
 					: mode === "after_end" && !afterEnd
-						? "Set the event's date first, or choose a time."
+						? "Set the event’s date first, or choose a time."
 						: mode === "at" && !at
 							? "Choose a day and time."
 							: mode === "at" && !over
-								? "Set the event's date first: certificates go after it ends."
+								? "Set the event’s date first: certificates go after it ends."
 								: mode === "at" && at && at < new Date(over as string)
 									? "Choose a time after the event ends."
 									: null;
@@ -312,7 +312,7 @@ function Setup({
 						<span className={styles.whenTitle}>At a time</span>
 						<span className={styles.note}>
 							After the event ends
-							{over ? ` (${whenText(over, timeZone)})` : ""}, on the event's
+							{over ? ` (${whenText(over, timeZone)})` : ""}, on the event’s
 							clock ({zoneShort(new Date(), timeZone) || timeZone}).
 						</span>
 					</span>
@@ -496,7 +496,7 @@ function ConfirmSend({
 				{now
 					? `Each gets an email with a link to their own certificate.`
 					: `On ${when}, whoever matches who gets it then is emailed theirs. Right now that is ${guests}.`}{" "}
-				Emails can't be unsent. You can revoke a certificate afterwards, and its
+				Emails can’t be unsent. You can revoke a certificate afterwards, and its
 				page then says so.
 			</p>
 			{error ? (
@@ -590,7 +590,7 @@ function Report({
 					? { ok: true, text: `Copied ${row.name}'s link.` }
 					: {
 							ok: false,
-							text: "Couldn't copy. Open the link and copy it from there.",
+							text: "Couldn’t copy. Open the link and copy it from there.",
 						},
 			);
 			return;
@@ -757,7 +757,7 @@ function Report({
 					) : null}
 					{stats.failed > 0 ? (
 						<div>
-							<dt>Couldn't email</dt>
+							<dt>Couldn’t email</dt>
 							<dd>{count.format(stats.failed)}</dd>
 						</div>
 					) : null}
@@ -954,7 +954,7 @@ function IssuePopup({
 		>
 			<p className={dialog.lead}>
 				{kind === "revoke"
-					? "Their link stays, but says the certificate was revoked, with no downloads. They won't be sent another unless you reissue it."
+					? "Their link stays, but says the certificate was revoked, with no downloads. They won’t be sent another unless you reissue it."
 					: "They get a new certificate, with a new ID, made from the design and their details as they are now, and an email with its link. The old one is revoked."}
 			</p>
 			{error ? (
@@ -1030,7 +1030,7 @@ function RenamePopup({
 			>
 				<p className={dialog.lead}>
 					The certificate shows the new name at the same link, with the same ID.
-					The guest list keeps the name they registered with. The guest isn't
+					The guest list keeps the name they registered with. The guest isn’t
 					emailed.
 				</p>
 				<div className={dialog.field}>
@@ -1110,7 +1110,7 @@ function DeclinePopup({
 				}}
 			>
 				<p className={dialog.lead}>
-					They asked for {fix.newName}. They're emailed that the name stays,
+					They asked for {fix.newName}. They’re emailed that the name stays,
 					with your note if you write one, and can ask again.
 				</p>
 				<div className={dialog.field}>

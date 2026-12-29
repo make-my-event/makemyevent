@@ -35,7 +35,7 @@ export type CertificateResult =
 	| { ok: false; message: string };
 
 const NOT_ALLOWED =
-	"You can't change this event's certificates. Ask its owner or an admin for the Organizer role.";
+	"You can’t change this event’s certificates. Ask its owner or an admin for the Organizer role.";
 const NOT_FOUND = "That certificate was not found. Reload the page.";
 const NOT_READ =
 	"That certificate could not be saved. Reload the page and try again.";
@@ -203,7 +203,7 @@ export async function deleteCertificate(
 			return {
 				ok: false,
 				message:
-					"This certificate was sent, so it stays: guests' links keep working. Revoke any that shouldn't stand.",
+					"This certificate was sent, so it stays: guests' links keep working. Revoke any that shouldn’t stand.",
 			};
 		await sweep(gone);
 		refresh();

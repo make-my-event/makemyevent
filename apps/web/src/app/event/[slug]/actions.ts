@@ -26,7 +26,8 @@ import {
 } from "@/lib/pass-mail";
 import { masterKey, signView } from "@/lib/pass-token";
 import { forget } from "@/lib/shared-cache";
-import { limited } from "@/lib/rate-limit";
+import { holdNetwork } from "@/lib/hold-network";
+import { limited, requestNetwork } from "@/lib/rate-limit";
 import { getCurrentUser } from "@/lib/supabase/identity";
 import { verifyTurnstile } from "@/lib/turnstile-verify";
 import { scheduleDue } from "@/lib/waitlist";
@@ -130,38 +131,42 @@ const payloadShape = z.object({
 });
 
 const TRY_AGAIN =
-	"Something in the form didn't come through. Reload the page and try again.";
+	"Something in the form didn’t come through. Reload the page and try again.";
 const NOT_CHECKED =
-	"We couldn't check that you're not a bot. Try again in a moment.";
+	"We couldn’t check that you’re not a bot. Try again in a moment.";
 const UNAVAILABLE =
-	"Registration can't take you just now. Try again in a few minutes.";
+	"Registration can’t take you just now. Try again in a few minutes.";
 
 /** What the database said, in words for the guest; null for anything else. */
 function refusal(text: string): string | null {
 	const known: [RegExp, string][] = [
 		[
 			/registration: unavailable/,
-			"This ticket isn't available. Reload the page to see what's open.",
+			"This ticket isn’t available. Reload the page to see what’s open.",
 		],
 		[/registration: cancelled/, "This event was cancelled."],
-		[/registration: not open/, "Registration hasn't opened yet."],
+		[
+			/checkout: network holds/,
+			"Many people on your network are paying for this event right now. Try again in a few minutes.",
+		],
+		[/registration: not open/, "Registration hasn’t opened yet."],
 		[/registration: closed/, "Registration has closed."],
 		[/registration: paused/, "The host has paused registration for now."],
 		[/registration: ticket closed/, "This ticket is closed."],
-		[/registration: ticket not yet/, "This ticket isn't available yet."],
+		[/registration: ticket not yet/, "This ticket isn’t available yet."],
 		[/registration: ticket ended/, "This ticket is no longer available."],
 		[/registration: invite only/, "This ticket is by invitation only."],
 		[
 			/registration: ticket not released/,
-			"This ticket isn't on sale yet. It opens once an earlier ticket sells out or closes.",
+			"This ticket isn’t on sale yet. It opens once an earlier ticket sells out or closes.",
 		],
 		[
 			/registration: ticket not for answer/,
-			"This ticket isn't open for your answers. Check your answers, or choose another ticket.",
+			"This ticket isn’t open for your answers. Check your answers, or choose another ticket.",
 		],
 		[
 			/registration: invite invalid/,
-			"That invitation isn't valid any more. Ask the host for a new one.",
+			"That invitation isn’t valid any more. Ask the host for a new one.",
 		],
 		[
 			/registration: invite email/,
@@ -182,14 +187,14 @@ function refusal(text: string): string | null {
 		[/registration: no waitlist/, "This ticket has no waiting list."],
 		[
 			/registration: too many/,
-			"That's more than one booking can take for this ticket. Choose fewer.",
+			"That’s more than one booking can take for this ticket. Choose fewer.",
 		],
 		[/registration: bad input/, TRY_AGAIN],
-		[/registration: team needed/, "Add your team's name and members."],
+		[/registration: team needed/, "Add your team’s name and members."],
 		[/registration: team name/, "Give your team a name."],
 		[
 			/registration: member details/,
-			"Give each member's name and a valid email.",
+			"Give each member’s name and a valid email.",
 		],
 		[
 			/registration: member twice/,
@@ -201,14 +206,14 @@ function refusal(text: string): string | null {
 		],
 		[
 			/coupon: invalid/,
-			"That discount code isn't valid. Check it, or remove it to pay the full price.",
+			"That discount code isn’t valid. Check it, or remove it to pay the full price.",
 		],
-		[/coupon: not yet/, "That discount code can't be used yet."],
+		[/coupon: not yet/, "That discount code can’t be used yet."],
 		[
 			/coupon: ended/,
 			"That discount code has ended. Remove it to pay the full price.",
 		],
-		[/coupon: other ticket/, "That discount code isn't for this ticket."],
+		[/coupon: other ticket/, "That discount code isn’t for this ticket."],
 		[
 			/coupon: used up/,
 			"That discount code has been used up. Remove it to pay the full price.",
@@ -216,7 +221,7 @@ function refusal(text: string): string | null {
 		// Not "blocked": that would tell anyone typing an address whether it is.
 		[
 			/blocked contact/,
-			"We couldn't register you for this event. Contact the host if you think this is a mistake.",
+			"We couldn’t register you for this event. Contact the host if you think this is a mistake.",
 		],
 	];
 	for (const [pattern, words] of known) if (pattern.test(text)) return words;
@@ -556,7 +561,7 @@ type CheckoutRow = {
 };
 
 const PAYMENT_DOWN =
-	"Payment can't be started just now. Try again in a few minutes.";
+	"Payment can’t be started just now. Try again in a few minutes.";
 
 /** Cashfree's own expiry: four minutes inside the hold, so a payment it
  * accepts always lands while the place is still held. */
@@ -573,7 +578,7 @@ function waitFirst(at: number): RegisterState {
 	return {
 		status: "idle",
 		error:
-			"Places for this ticket go to its waiting list first. Join it, and you'll get an email when a place is offered to you.",
+			"Places for this ticket go to its waiting list first. Join it, and you’ll get an email when a place is offered to you.",
 		full: { waitlist: true },
 		at,
 	};
@@ -625,16 +630,21 @@ async function startCheckout(input: {
 		return { status: "idle", error: PAYMENT_DOWN, at };
 	}
 
+	// The database caps the unpaid places one network holds (orders.hold_network).
+	const network = holdNetwork(master, await requestNetwork());
 	let rows: CheckoutRow[];
 	try {
-		const begin = (tx: Tx) =>
-			tx.$queryRaw<CheckoutRow[]>`
+		const begin = async (tx: Tx) => {
+			if (network)
+				await tx.$executeRaw`SELECT set_config('app.hold_network', ${network}, true)`;
+			return tx.$queryRaw<CheckoutRow[]>`
 				SELECT * FROM app.begin_checkout(
 					${event.id}::uuid, ${input.ticketId}::uuid,
 					${input.name}, ${input.email},
 										${JSON.stringify(input.answers)}::jsonb, ${input.quantity}::int,
 					${input.team}::jsonb, ${input.invite}, ${input.coupon}
 				)`;
+		};
 		rows = await (input.person
 			? asUser(input.person, begin)
 			: asVisitor(begin));
@@ -654,7 +664,7 @@ async function startCheckout(input: {
 				: {
 						status: "idle",
 						error:
-							"Every place is taken or being paid for right now. If someone doesn't finish paying, a place opens again within 20 minutes.",
+							"Every place is taken or being paid for right now. If someone doesn’t finish paying, a place opens again within 20 minutes.",
 						at,
 					};
 		const words = refusal(text);

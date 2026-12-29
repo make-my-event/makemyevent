@@ -43,7 +43,7 @@ export function OfferClaim({
 			} catch {
 				setLeaving(false);
 				setError(
-					"The payment page couldn't open. Check your connection, or turn off a content blocker for this site, and try again.",
+					"The payment page couldn’t open. Check your connection, or turn off a content blocker for this site, and try again.",
 				);
 			}
 		});

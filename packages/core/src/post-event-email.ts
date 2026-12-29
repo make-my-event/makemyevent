@@ -153,7 +153,7 @@ export const POST_EMAIL_DEFAULTS: Record<
 						text: "It was great to have you at {event_title}. We hope you enjoyed it.",
 					},
 				],
-				[{ text: "We'd love to see you at the next one." }],
+				[{ text: "We’d love to see you at the next one." }],
 			],
 			button: null,
 			signoff: "Team {hosted_by}",
@@ -166,10 +166,10 @@ export const POST_EMAIL_DEFAULTS: Record<
 			paragraphs: [
 				[
 					{
-						text: "You were registered for {event_title}, but we didn't see you there. We hope everything is all right.",
+						text: "You were registered for {event_title}, but we didn’t see you there. We hope everything is all right.",
 					},
 				],
-				[{ text: "We'd love to see you at the next one." }],
+				[{ text: "We’d love to see you at the next one." }],
 			],
 			button: null,
 			signoff: "Team {hosted_by}",
@@ -228,7 +228,7 @@ export const feedbackAnswer = z.object({
 				.max(FEEDBACK_COMMENT_MAX, "Keep the comment to 1,000 characters.")
 				// biome-ignore lint/suspicious/noControlCharactersInRegex: refusing them is the point
 				.refine((s) => !/[\x01-\x09\x0b-\x1f\x7f]/.test(s), {
-					message: "The comment has a character that can't be saved.",
+					message: "The comment has a character that can’t be saved.",
 				}),
 		),
 });

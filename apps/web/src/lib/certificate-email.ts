@@ -94,7 +94,7 @@ function nameFixLines(p: NameFixEmail): string[] {
 	return p.approved
 		? [
 				`The organizer of ${p.eventTitle} corrected the name on your certificate to ${p.guestName}.`,
-				"Its link and ID stay the same, so anywhere you've shared it shows the new name. Download it again for a copy with the new name.",
+				"Its link and ID stay the same, so anywhere you’ve shared it shows the new name. Download it again for a copy with the new name.",
 			]
 		: [
 				`The organizer of ${p.eventTitle} kept the name on your certificate as ${p.guestName}, rather than ${p.askedName}.`,

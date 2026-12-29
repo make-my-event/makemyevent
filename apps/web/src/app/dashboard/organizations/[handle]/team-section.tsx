@@ -86,7 +86,7 @@ export async function TeamSection({ handle }: { handle: string }) {
 					Team members
 				</h2>
 				<p className={styles.lead}>
-					A role here reaches every event {org.name} hosts. You're{" "}
+					A role here reaches every event {org.name} hosts. You’re{" "}
 					{YOU_ARE[role]}.
 				</p>
 			</div>

@@ -148,8 +148,8 @@ export function EventPayoutPanel({
 function bankLead(source: Source, owner: string): string {
 	if (source === "event")
 		return `Set for this event only: its withdrawals go here, not to ${owner} details.`;
-	if (source) return `This event's withdrawals go to ${owner} bank details.`;
-	return "No bank details are saved yet. Add where this event's withdrawals should go.";
+	if (source) return `This event’s withdrawals go to ${owner} bank details.`;
+	return "No bank details are saved yet. Add where this event’s withdrawals should go.";
 }
 
 function BankPopup({
@@ -231,7 +231,7 @@ function BillingPopup({
 		return (
 			<>
 				<p className={form.lead}>
-					Who MakeMyEvent's fee invoices for this event are made out to.
+					Who MakeMyEvent’s fee invoices for this event are made out to.
 					{source && source !== "event"
 						? ` Changes here apply to this event only; ${owner} details stay as they are.`
 						: ""}

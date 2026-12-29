@@ -161,7 +161,7 @@ export function CreateOrgForm({
 		if (!online)
 			return show(
 				null,
-				"You're offline. Connect to the internet, then try again.",
+				"You’re offline. Connect to the internet, then try again.",
 			);
 
 		const body = new FormData();
@@ -193,12 +193,12 @@ export function CreateOrgForm({
 			}
 			show(
 				answer.field ?? null,
-				answer.error ?? "The organization couldn't be created. Try again.",
+				answer.error ?? "The organization couldn’t be created. Try again.",
 			);
 		} catch {
 			show(
 				null,
-				"Couldn't reach MakeMyEvent. Check your connection, then try again.",
+				"Couldn’t reach MakeMyEvent. Check your connection, then try again.",
 			);
 		} finally {
 			setPending(false);

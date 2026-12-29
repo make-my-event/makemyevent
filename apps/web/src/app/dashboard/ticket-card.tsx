@@ -7,6 +7,7 @@ import {
 	RightIcon,
 } from "@/components/icons";
 import { cardWhen } from "@/lib/event-text";
+import { POSTER_SIZES, posterShape } from "@/lib/poster-shape";
 import { imageUrl } from "@/lib/storage";
 import styles from "./events.module.css";
 import type { MyCertificate } from "./my-certificates";
@@ -49,6 +50,8 @@ export function TicketCard({
 						className={styles.coverImage}
 						src={imageUrl(`${ticket.posterPath}-540.webp`)}
 						alt=""
+						width={POSTER_SIZES[posterShape(ticket.posterPath)].small[0]}
+						height={POSTER_SIZES[posterShape(ticket.posterPath)].small[1]}
 						loading="lazy"
 						decoding="async"
 					/>

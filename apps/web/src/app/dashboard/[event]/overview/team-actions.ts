@@ -124,7 +124,7 @@ export async function addMember(
 				);
 				if (through && RANK[through.role] >= RANK[role])
 					return {
-						via: `They're already ${ROLE_LABELS[through.role]} through ${event.organization.name}, which covers this event. Choose a higher role to give them more here.`,
+						via: `They’re already ${ROLE_LABELS[through.role]} through ${event.organization.name}, which covers this event. Choose a higher role to give them more here.`,
 					};
 			}
 			await tx.eventMember.create({
@@ -145,7 +145,7 @@ export async function addMember(
 		if (outcome === "owner")
 			return {
 				field: "email",
-				message: "That is the owner's email; they are on the team already.",
+				message: "That is the owner’s email; they are on the team already.",
 			};
 		if ("via" in outcome) return { field: "role", message: outcome.via };
 		eventTitle = outcome.title;
@@ -168,7 +168,7 @@ export async function addMember(
 		? {
 				field: null,
 				added: true,
-				message: `Added. They weren't emailed: ${unsent} Share the event's dashboard link with them yourself.`,
+				message: `Added. They weren’t emailed: ${unsent} Share the event’s dashboard link with them yourself.`,
 			}
 		: null;
 }

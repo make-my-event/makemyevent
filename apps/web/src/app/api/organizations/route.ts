@@ -147,7 +147,7 @@ export async function POST(request: Request) {
 			);
 			return answer(
 				409,
-				`Your email belongs to an earlier account that was removed, so this sign-in can't create organizations yet. Email ${BUSINESS.email} and we'll sort it out.`,
+				`Your email belongs to an earlier account that was removed, so this sign-in can’t create organizations yet. Email ${BUSINESS.email} and we’ll sort it out.`,
 			);
 		}
 		throw error;

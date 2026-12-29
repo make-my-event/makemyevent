@@ -21,7 +21,7 @@ import { settingsPath } from "../load-org";
 
 export type DangerResult = { ok: false; message: string } | null;
 
-const WRONG_HANDLE = "Type the organization's slug exactly to confirm.";
+const WRONG_HANDLE = "Type the organization’s slug exactly to confirm.";
 
 function confirmed(form: FormData, handle: string): boolean {
 	const typed = form.get("confirm");
@@ -131,7 +131,7 @@ export async function deleteOrganization(
 			return {
 				ok: false,
 				message:
-					"It still hosts events, so it can't be deleted. Delete its drafts first; published events stay.",
+					"It still hosts events, so it can’t be deleted. Delete its drafts first; published events stay.",
 			};
 		throw error;
 	}
@@ -162,7 +162,7 @@ export async function leaveOrganization(
 		}),
 	);
 	if (count === 0)
-		return { ok: false, message: "You're not on this organization's team." };
+		return { ok: false, message: "You’re not on this organization’s team." };
 
 	// Personal: /dashboard may remember the organization just left.
 	redirect(PERSONAL_HREF);

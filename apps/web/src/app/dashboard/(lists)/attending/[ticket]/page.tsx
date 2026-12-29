@@ -6,6 +6,7 @@ import { RightIcon } from "@/components/icons";
 import { asUser } from "@/lib/db";
 import { whenText, whereText } from "@/lib/event-text";
 import { masterKey, signPass } from "@/lib/pass-token";
+import { POSTER_SIZES, posterShape } from "@/lib/poster-shape";
 import { qrSvg } from "@/lib/qr";
 import { imageUrl } from "@/lib/storage";
 import { requireUser } from "@/lib/require-user";
@@ -71,6 +72,8 @@ export default async function TicketPage({ params }: Props) {
 							className={styles.poster}
 							src={imageUrl(`${ticket.posterPath}-1080.webp`)}
 							alt=""
+							width={POSTER_SIZES[posterShape(ticket.posterPath)].large[0]}
+							height={POSTER_SIZES[posterShape(ticket.posterPath)].large[1]}
 							decoding="async"
 						/>
 					) : null}
@@ -129,7 +132,7 @@ export default async function TicketPage({ params }: Props) {
 								/>
 								<p className={styles.code}>{ticket.ticketCode}</p>
 								<p className={styles.hint}>
-									Show this at the door. If it won't scan, read out the code.
+									Show this at the door. If it won’t scan, read out the code.
 								</p>
 							</>
 						) : (
@@ -152,12 +155,12 @@ function noPass(
 	if (ticket.status === "cancelled")
 		return "This ticket was cancelled. Ask the host if that is a surprise.";
 	if (ticket.status === "waitlisted")
-		return "You're on the waitlist. Your pass appears here once you have a place.";
+		return "You’re on the waitlist. Your pass appears here once you have a place.";
 	if (ticket.status === "pending")
 		return "Your application is with the host. Your pass appears here if they accept it.";
 	if (ticket.status === "rejected")
-		return "The host didn't accept your application. The link in your email has the details.";
+		return "The host didn’t accept your application. The link in your email has the details.";
 	return allowed
-		? `The QR can't be shown right now. Read out your code at the door: ${ticket.ticketCode}`
+		? `The QR can’t be shown right now. Read out your code at the door: ${ticket.ticketCode}`
 		: "There is no pass for this ticket.";
 }

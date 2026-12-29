@@ -121,7 +121,7 @@ type Loaded = {
 		followUp: boolean;
 		firstSentAt: Date | null;
 	};
-	event: CertificateEvent & { status: string };
+	event: CertificateEvent & { status: string; removedAt: Date | null };
 	issuer: string;
 };
 
@@ -146,6 +146,8 @@ async function load(tx: Tx, certificateId: string): Promise<Loaded | null> {
 				select: {
 					title: true,
 					status: true,
+					// A removed event sends nothing (20270109120000_removed_event_stops_jobs).
+					removedAt: true,
 					startsAt: true,
 					endsAt: true,
 					timeZone: true,
@@ -335,7 +337,7 @@ export async function runCertificate(
 		const loaded = await load(tx, certificateId);
 		if (!loaded) return { state: "not_found" as const };
 		const due = dueAt(loaded.certificate, loaded.event);
-		if (loaded.event.status !== "published" || !due)
+		if (loaded.event.status !== "published" || loaded.event.removedAt || !due)
 			return { state: "not_due" as const, loaded };
 		if (due > now) return { state: "not_due" as const, loaded, due };
 		if (!loaded.certificate.design.image)

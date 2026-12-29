@@ -13,7 +13,7 @@ export function UnsubscribeButton({ token }: { token: string }) {
 	if (done)
 		return (
 			<p className={styles.done} role="status">
-				You're unsubscribed. You won't get emails like this from this event
+				You’re unsubscribed. You won’t get emails like this from this event
 				again.
 			</p>
 		);

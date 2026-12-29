@@ -20,6 +20,27 @@
 	text-decoration: none;
 }
 
+/* The event's colour (design-spec.md, Event page colour): its variables
+   are set on this wrapper, which adds no box of its own, and the wash
+   sits behind the dot backdrop. Without a colour, neither does anything. */
+.theme {
+	display: contents;
+}
+
+.wash {
+	position: fixed;
+	inset: 0;
+	z-index: -2;
+	pointer-events: none;
+	background: var(--page-fill, transparent);
+}
+
+@media (forced-colors: active), print {
+	.wash {
+		display: none;
+	}
+}
+
 /* At least the screen's height, so on a short page the footer sits at the
    bottom of the screen rather than just under the cards. */
 .page {
@@ -50,8 +71,12 @@
 	font-weight: 700;
 }
 
+/* Ink, not the event colour: --stamp is checked against the page, not
+   against this tinted bar, so on some colours it fell under 4.5:1. The
+   underline marks it as a link. */
 .previewBar a {
-	color: var(--stamp);
+	color: var(--ink);
+	text-decoration: underline;
 	font-weight: 500;
 	text-underline-offset: 3px;
 }
@@ -343,75 +368,181 @@
 	content: none;
 }
 
-/* When and where, side by side, each the same size. */
+/* When and where as rows, as MakeMyPass shows them: a tile (the month over
+   the day, or a pin), then the words, with no box around them. A narrow
+   column stacks them, so the date, time and place each get the whole width
+   instead of wrapping inside half of it; a wide one puts them side by side. */
+/* When and where, as the stub of a ticket: two full-width rows with a
+   perforation between them, so a date range never has to share its line.
+   The date row ends in Add to calendar; on a narrow card it drops under
+   the text, level with it. */
 .cells {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: var(--space-xs);
+	display: flex;
+	flex-direction: column;
+	container-type: inline-size;
 }
 
 .cell {
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-2xs);
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	align-items: center;
+	gap: var(--space-s);
 	min-width: 0;
-	padding: var(--space-xs) var(--space-s);
-	border: 1px solid var(--perforation);
-	border-radius: var(--radius-m);
-	background: var(--tint);
+	padding-block: var(--space-xs);
 	color: var(--ink);
 	text-decoration: none;
+}
+
+.cell:first-child {
+	padding-top: 0;
+}
+
+.cell:last-child {
+	padding-bottom: 0;
+}
+
+.cell + .cell {
+	border-top: 1px dashed var(--perforation);
+}
+
+.cellAction {
+	display: flex;
+}
+
+@container (max-width: 26rem) {
+	.cellAction {
+		grid-column: 2;
+	}
+
+	.cell:has(.cellAction) {
+		row-gap: var(--space-xs);
+	}
 }
 
 .cell p {
 	margin: 0;
 }
 
-a.cell {
-	transition: border-color var(--motion);
-}
-
-a.cell:hover {
-	border-color: var(--border-strong);
-}
-
 a.cell:focus-visible {
 	outline: 2px solid var(--stamp);
 	outline-offset: 2px;
+	border-radius: var(--radius-m);
 }
 
-.cellLabel {
+.cellTile {
+	display: grid;
+	flex: none;
+	width: var(--control);
+	height: var(--control);
+	place-content: center;
+	justify-items: center;
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-m);
+	background: var(--tint);
+	color: var(--ink);
+	line-height: 1.1;
+}
+
+.cellTile svg {
+	width: 18px;
+	height: 18px;
+}
+
+.tileMonth {
 	color: var(--muted);
 	font-family: var(--font-mono);
-	font-size: var(--text-caption);
+	font-size: var(--text-micro);
 	letter-spacing: 0.04em;
-	text-transform: uppercase;
+}
+
+.tileDate {
+	font-size: var(--text-body);
+	font-weight: 700;
+}
+
+.cellText {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+/* The day leads, in words; the time and zone share the line under it. */
+.cellLabel {
+	color: var(--ink);
+	font-size: var(--text-small);
+	font-weight: 600;
+	line-height: 1.4;
+}
+
+/* "Location" says what the pin already says. */
+.cellLabel[data-plain] {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
 }
 
 .cellValue {
+	color: var(--muted);
 	font-size: var(--text-small);
-	font-weight: 500;
 	line-height: 1.4;
 	overflow-wrap: anywhere;
 }
 
+.cellLabel[data-plain] + .cellValue {
+	color: var(--ink);
+	font-weight: 600;
+}
+
+a.cell:hover .cellValue {
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+/* Add to calendar: a small outlined button in the event's accent, its
+   menu the shared PickMenu. Quieter than Register, which stays the one
+   filled button on the page. */
+.calendarButton {
+	composes: touch from "../../../components/ui/ui.module.css";
+	min-height: var(--control-compact);
+	padding: 0 var(--space-xs) 0 var(--space-s);
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-full);
+	background: var(--surface);
+	color: var(--stamp);
+	font: inherit;
+	font-size: var(--text-small);
+	font-weight: 500;
+	white-space: nowrap;
+	cursor: pointer;
+	transition: border-color var(--motion);
+}
+
+.calendarButton:hover {
+	border-color: var(--stamp);
+}
+
+.calendarButton:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+.cellZone {
+	font-size: var(--text-caption);
+}
+
+/* The address under the place, two lines at most. */
 .cellSub {
+	display: -webkit-box;
 	overflow: hidden;
 	color: var(--muted);
 	font-size: var(--text-caption);
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-/* The tile and the text box are for the phone row below; wider, the cell is
-   the box it always was. */
-.cellTile,
-.cellZone {
-	display: none;
-}
-
-.cellText {
-	display: contents;
+	line-height: 1.4;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
 }
 
 .links {
@@ -457,111 +588,11 @@ a.cell:focus-visible {
 	outline-offset: 2px;
 }
 
-/* Phone: cards keep 16px inside, so text has the width; when and where
-   stack, so the date and time each stay on one line. */
+/* Phone: cards keep 16px inside, so text has the width. */
 @media (max-width: 639px) {
 	.card,
 	.ticketBody {
 		padding: var(--space-s);
-	}
-
-	.cells {
-		grid-template-columns: minmax(0, 1fr);
-		gap: var(--space-s);
-	}
-
-	/* When and where as rows, as MakeMyPass shows them: a tile (the month
-	   over the day, or a pin), then the words. No box. */
-	.cell {
-		flex-direction: row;
-		align-items: center;
-		gap: var(--space-s);
-		padding: 0;
-		border: 0;
-		background: none;
-	}
-
-	a.cell:hover .cellValue {
-		text-decoration: underline;
-		text-underline-offset: 3px;
-	}
-
-	.cellTile {
-		display: grid;
-		flex: none;
-		width: var(--control);
-		height: var(--control);
-		place-content: center;
-		justify-items: center;
-		border: 1px solid var(--perforation);
-		border-radius: var(--radius-m);
-		background: var(--tint);
-		color: var(--ink);
-		line-height: 1.1;
-	}
-
-	.cellTile svg {
-		width: 18px;
-		height: 18px;
-	}
-
-	.tileMonth {
-		color: var(--muted);
-		font-family: var(--font-mono);
-		font-size: var(--text-micro);
-		letter-spacing: 0.04em;
-	}
-
-	.tileDate {
-		font-size: var(--text-body);
-		font-weight: 700;
-	}
-
-	.cellText {
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-		min-width: 0;
-	}
-
-	/* The day leads, in words; the time and zone share the line under it. */
-	.cellLabel {
-		color: var(--ink);
-		font-family: var(--font-body);
-		font-size: var(--text-small);
-		font-weight: 600;
-		letter-spacing: 0;
-		text-transform: none;
-	}
-
-	/* "Location" says what the pin already says. */
-	.cellLabel[data-plain] {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
-	}
-
-	.cellValue {
-		color: var(--muted);
-		font-weight: 400;
-	}
-
-	.cellLabel[data-plain] + .cellValue {
-		color: var(--ink);
-		font-weight: 600;
-	}
-
-	.cellZone {
-		display: inline;
-		font-size: var(--text-caption);
-	}
-
-	/* On the time's line instead. */
-	.zoneSub {
-		display: none;
 	}
 }
 
@@ -746,7 +777,7 @@ a.cell:focus-visible {
 }
 
 .mapsLink {
-	composes: touch from "../../../components/ui/ui.module.css";
+	composes: target touch from "../../../components/ui/ui.module.css";
 	position: relative;
 	color: var(--stamp);
 	font-size: var(--text-small);
@@ -888,6 +919,11 @@ a.cell:focus-visible {
 		width: 100%;
 		justify-content: center;
 		text-decoration: none;
+		background: var(--stamp-fill, var(--stamp));
+	}
+
+	.jumpButton:hover {
+		background: var(--stamp-fill-hover, var(--stamp-hover));
 	}
 
 	/* The footer's links stay reachable above it. */

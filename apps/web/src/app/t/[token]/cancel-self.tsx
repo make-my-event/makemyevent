@@ -27,21 +27,21 @@ export function CancelSelf({
 }) {
 	const words = accepted
 		? {
-				ask: "Turn down your place? It's let go, and you'd have to apply again.",
+				ask: "Turn down your place? It’s let go, and you’d have to apply again.",
 				hold: "Hold to turn it down",
 				keep: "Keep it",
 				open: "Turn down my place",
 			}
 		: applying
 			? {
-					ask: "Withdraw your application? The host won't see it any more.",
+					ask: "Withdraw your application? The host won’t see it any more.",
 					hold: "Hold to withdraw",
 					keep: "Keep it",
 					open: "Withdraw my application",
 				}
 			: waiting
 				? {
-						ask: "Leave the waiting list? You'd lose your place in the queue.",
+						ask: "Leave the waiting list? You’d lose your place in the queue.",
 						hold: "Hold to leave the list",
 						keep: "Stay on the list",
 						open: "Leave the waiting list",

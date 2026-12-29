@@ -102,7 +102,7 @@ export function ShowIfEditor({
 	if (field.core)
 		return (
 			<p className={styles.note}>
-				Name and email are asked of everyone, so they can't depend on anything.
+				Name and email are asked of everyone, so they can’t depend on anything.
 			</p>
 		);
 

@@ -28,7 +28,7 @@ const DENIED: SaveFormResult = {
 	ok: false,
 	reason: "denied",
 	message:
-		"You can't change this form. Ask the event's owner or an admin for the Organizer role.",
+		"You can’t change this form. Ask the event’s owner or an admin for the Organizer role.",
 };
 
 const CONFLICT: SaveFormResult = {
@@ -131,7 +131,7 @@ export async function saveForm(
 					throw new Refused({
 						ok: false,
 						reason: "invalid",
-						message: `${lead}, so it can't leave the form. Turn off “Only for some answers” on ${users.length === 1 ? "that ticket" : "those tickets"} in Tickets first.`,
+						message: `${lead}, so it can’t leave the form. Turn off “Only for some answers” on ${users.length === 1 ? "that ticket" : "those tickets"} in Tickets first.`,
 					});
 				const allowed = new Set(questionValues(after));
 				const area =

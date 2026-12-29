@@ -76,7 +76,7 @@ export type DoorGuest = {
 export type DoorFilter = "all" | "in" | "out";
 
 const NO_KEY =
-	"Passes aren't set up on this site yet. It needs TICKET_SIGNING_KEY.";
+	"Passes aren’t set up on this site yet. It needs TICKET_SIGNING_KEY.";
 const PAGE = 30;
 /** The most one read returns: ten pages, re-read together. */
 const TAKE_MAX = 300;
@@ -327,7 +327,7 @@ async function admit(
 			return {
 				ok: false,
 				message:
-					"You're assigned to another door. Ask an organizer to move you.",
+					"You’re assigned to another door. Ask an organizer to move you.",
 			};
 		if (/door not open/.test(said))
 			return {
@@ -354,7 +354,7 @@ async function admit(
 				};
 			});
 		if (/row-level security|permission denied/.test(said))
-			return { ok: false, message: "You can't let guests in at this event." };
+			return { ok: false, message: "You can’t let guests in at this event." };
 		throw error;
 	}
 	if (
@@ -448,7 +448,7 @@ export async function scanCode(
 	if (!code)
 		return {
 			ok: false,
-			message: "That isn't a ticket code. It looks like MME-7K2Q-9F4B.",
+			message: "That isn’t a ticket code. It looks like MME-7K2Q-9F4B.",
 		};
 	return admit(
 		start.user,

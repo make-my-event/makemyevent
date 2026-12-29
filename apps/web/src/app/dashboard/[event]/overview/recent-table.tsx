@@ -93,7 +93,7 @@ export function RecentTable({
 										{initialOf(row.name)}
 									</span>
 									<span className={styles.who}>
-										{/* Opens this guest's panel in Guests, as the list does. */}
+										{/* Opens this guest’s panel in Guests, as the list does. */}
 										<Link
 											className={styles.name}
 											title={row.name}

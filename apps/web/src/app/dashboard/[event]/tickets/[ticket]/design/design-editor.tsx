@@ -417,7 +417,7 @@ export function DesignEditor({
 							: "Drag a layer, or nudge it with the arrow keys."}
 					</p>
 					<div className={styles.mat}>
-						{/* biome-ignore lint/a11y/useSemanticElements: an SVG can't be a fieldset; the group names the pass's layers */}
+						{/* biome-ignore lint/a11y/useSemanticElements: an SVG can’t be a fieldset; the group names the pass’s layers */}
 						<svg
 							ref={svgRef}
 							className={styles.pass}
@@ -674,7 +674,7 @@ export function DesignEditor({
 										}}
 										aria-hidden="true"
 									/>
-									<span>Design's own</span>
+									<span>Design’s own</span>
 								</label>
 								{PASS_ACCENT_KEYS.map((key: PassAccent) => (
 									<label key={key} className={styles.swatch}>

@@ -1,0 +1,57 @@
+---
+title: "Show questions only when they apply"
+description: "Keep your form short: show a question only when an earlier answer calls for it."
+---
+
+A question can be shown only when an earlier answer calls for it. For example, ask *Which college?* only if a guest answers *Student* to *Profession*.
+
+## Add a condition
+
+<Steps>
+<Step>
+
+### Open the question
+
+In **Form Builder**, open the question you want to show only sometimes.
+
+</Step>
+<Step>
+
+### Set Show if
+
+Under **Show if**, change **Always shown** and add a condition: choose an earlier question, then a rule, then the answer.
+
+</Step>
+<Step>
+
+### Save and preview
+
+Select **Save changes**, then **Preview** to check it shows and hides as you expect.
+
+</Step>
+</Steps>
+
+## Rules you can use
+
+The rules depend on the earlier question's type:
+
+| Earlier question | Rules |
+| --- | --- |
+| Dropdown or Radio | is, is not, is any of, is none of |
+| Checkboxes | includes, doesn't include |
+| Yes / No | is yes, is no |
+| Number | `=`, `≠`, `>`, `<`, `≥`, `≤` |
+| Date | is before, is after, is on |
+| Text | is exactly, contains |
+
+Most questions can also use **is answered** and **is not answered**.
+
+## More than one condition
+
+Add up to 5 conditions, then choose whether **All** or **Any** of them must be true for the question to show.
+
+## Good to know
+
+- A required question that's hidden isn't required: guests only answer what they see.
+- If you change or delete a question that others depend on, Form Builder warns you which questions it affects.
+- To show different **tickets** for different answers, use [Only for some answers](/tickets/who-can-register#only-for-some-answers) on the ticket instead.

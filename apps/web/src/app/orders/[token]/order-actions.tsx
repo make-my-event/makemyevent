@@ -36,7 +36,7 @@ export function PayAgain({ session, mode, total }: Pay) {
 					openCheckout({ session, mode }).catch(() => {
 						setLeaving(false);
 						setError(
-							"The payment page couldn't open. Check your connection and try again.",
+							"The payment page couldn’t open. Check your connection and try again.",
 						);
 					});
 				}}

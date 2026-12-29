@@ -2,28 +2,6 @@
    Cards are outlined, never filled: depth comes from a 1px perforation
    border first, which is why no surface colour is needed. */
 
-.skipLink {
-	position: absolute;
-	left: var(--space-s);
-	top: var(--space-s);
-	z-index: 100;
-	display: inline-flex;
-	align-items: center;
-	min-height: var(--control);
-	padding-inline: var(--space-s);
-	background: var(--ink);
-	color: var(--paper);
-	border-radius: var(--radius-m);
-	font-size: var(--text-small);
-	font-weight: 500;
-	transform: translateY(-200%);
-	transition: transform var(--motion);
-}
-
-.skipLink:focus-visible {
-	transform: translateY(0);
-}
-
 .inner {
 	width: 100%;
 	max-width: 1360px;
@@ -1168,84 +1146,6 @@
 	gap: var(--space-xs);
 	font-size: var(--text-small);
 	color: var(--muted);
-}
-
-/* ---------------------------------------------------------------
-   Steps
-   --------------------------------------------------------------- */
-.steps {
-	display: grid;
-	gap: var(--space-l);
-	margin: 0;
-	padding: 0;
-	list-style: none;
-	counter-reset: step;
-}
-
-@media (min-width: 1024px) {
-	.steps {
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-	}
-}
-
-.step {
-	display: flex;
-	flex-direction: column;
-	counter-increment: step;
-}
-
-/* The numbers are real: this is a sequence, not decoration. */
-.step::before {
-	content: counter(step, decimal-leading-zero);
-	margin-bottom: var(--space-s);
-	font-family: var(--font-mono);
-	font-size: var(--text-small);
-	color: var(--muted);
-}
-
-.mini {
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-xs);
-	margin-top: var(--space-m);
-	padding: var(--space-s);
-	border: 1px solid var(--perforation);
-	border-radius: var(--radius-s);
-}
-
-.field {
-	display: flex;
-	justify-content: space-between;
-	gap: var(--space-s);
-	margin: 0;
-	padding-bottom: var(--space-xs);
-	border-bottom: 1px dashed var(--perforation);
-	font-size: var(--text-small);
-	line-height: 1.4;
-}
-
-.field:last-child {
-	padding-bottom: 0;
-	border-bottom: 0;
-}
-
-.field span {
-	color: var(--muted);
-}
-
-.linkBar {
-	margin: 0;
-	padding: var(--space-xs) var(--space-s);
-	overflow-x: auto;
-	border: 1px solid var(--perforation);
-	border-radius: var(--radius-s);
-}
-
-.copyRow {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: var(--space-xs) var(--space-s);
 }
 
 /* ---------------------------------------------------------------

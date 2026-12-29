@@ -34,7 +34,7 @@ class AccountNotLinked extends Error {}
 /** The organization chosen as host is not one this person may create in. */
 class NotYourOrganization extends Error {}
 
-const NOT_LINKED = `Your email belongs to an earlier account that was removed, so this sign-in can't create events yet. Email ${BUSINESS.email} and we'll move your events to it.`;
+const NOT_LINKED = `Your email belongs to an earlier account that was removed, so this sign-in can’t create events yet. Email ${BUSINESS.email} and we’ll move your events to it.`;
 
 /** Numbered addresses tried before falling back to a random ending. */
 const NUMBERED_ATTEMPTS = 20;

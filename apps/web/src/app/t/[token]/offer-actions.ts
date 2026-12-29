@@ -26,10 +26,10 @@ export type OfferResult =
 	| { ok: false; message: string };
 
 const GONE =
-	"This offer has ended, and the place went to the next person waiting. You're still on the waiting list.";
+	"This offer has ended, and the place went to the next person waiting. You’re still on the waiting list.";
 const TRY_AGAIN = "Something went wrong. Try again.";
 const PAYMENT_DOWN =
-	"Payment can't be started just now. Try again in a few minutes.";
+	"Payment can’t be started just now. Try again in a few minutes.";
 /** Cashfree's own expiry, four minutes inside the hold (as checkout's). */
 const GATEWAY_MARGIN_MS = 4 * 60 * 1000;
 
@@ -44,13 +44,13 @@ function refused(text: string): string | null {
 			text,
 		)
 	)
-		return "This ticket isn't open for registration just now.";
+		return "This ticket isn’t open for registration just now.";
 	if (/registration: no phone/.test(text))
 		return "Your registration has no mobile number, which the payment needs. Contact the host.";
 	if (/registration: currency/.test(text))
 		return "Payments for this ticket open soon.";
 	if (/event full|ticket full/.test(text))
-		return "Every place is taken just now. You're still on the waiting list.";
+		return "Every place is taken just now. You’re still on the waiting list.";
 	return null;
 }
 

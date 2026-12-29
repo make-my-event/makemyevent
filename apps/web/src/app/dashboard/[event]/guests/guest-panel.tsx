@@ -202,7 +202,7 @@ export function GuestPanel({
 			.catch(() =>
 				setPass({
 					ok: false,
-					message: "Couldn't load the pass. Check your connection.",
+					message: "Couldn’t load the pass. Check your connection.",
 				}),
 			);
 	}
@@ -355,7 +355,7 @@ export function GuestPanel({
 					</p>
 				) : state === "failed" ? (
 					<p className={styles.panelNote}>
-						Couldn't load this guest. Check your connection, then{" "}
+						Couldn’t load this guest. Check your connection, then{" "}
 						<button
 							type="button"
 							className={styles.inline}
@@ -609,7 +609,7 @@ export function GuestPanel({
 							<p className={styles.panelNote}>
 								Waiting for your approval. They hold no place until you accept
 								{shown.paidTicket
-									? ", and then pay for it through the link they're sent."
+									? ", and then pay for it through the link they’re sent."
 									: "; then their pass is emailed."}
 							</p>
 						) : null}
@@ -621,28 +621,28 @@ export function GuestPanel({
 									: ", with no reason given."}{" "}
 								{shown.rejection.resubmit
 									? "They can change their answers and apply again."
-									: "They can't apply again."}
+									: "They can’t apply again."}
 							</p>
 						) : null}
 						{shown.status === "waitlisted" && shown.approved ? (
 							<p className={styles.panelNote}>
 								{shown.offer && !shown.offer.lapsed
 									? `Accepted. Their place is held until ${exactTime(new Date(shown.offer.until), timeZone)} while they pay${shown.offer.sent ? "; the link to pay was emailed." : "."}`
-									: `Accepted, but they didn't pay by ${shown.offer ? exactTime(new Date(shown.offer.until), timeZone) : "the deadline"}. Hold their place again to send a new link.`}
+									: `Accepted, but they didn’t pay by ${shown.offer ? exactTime(new Date(shown.offer.until), timeZone) : "the deadline"}. Hold their place again to send a new link.`}
 							</p>
 						) : shown.status === "waitlisted" ? (
 							<p className={styles.panelNote}>
 								{shown.offer && !shown.offer.lapsed
 									? `Offered a place, held for them until ${exactTime(new Date(shown.offer.until), timeZone)}${shown.offer.sent ? "; the offer was emailed." : ". Emailing the offer…"}`
 									: shown.offer
-										? `Offered a place, not claimed by ${exactTime(new Date(shown.offer.until), timeZone)}. They're still waiting; offer it again if you like.`
+										? `Offered a place, not claimed by ${exactTime(new Date(shown.offer.until), timeZone)}. They’re still waiting; offer it again if you like.`
 										: "On the waiting list: they can be checked in once they have a place."}
 							</p>
 						) : null}
 
 						{shown.status === "cancelled" ? (
 							<p className={styles.cancelledNote}>
-								Cancelled. They hold no place and aren't counted; their answers
+								Cancelled. They hold no place and aren’t counted; their answers
 								are kept.
 							</p>
 						) : null}
@@ -938,7 +938,7 @@ export function GuestPanel({
 							checked={tellGuest}
 							onChange={(event) => setTellGuest(event.target.checked)}
 						/>
-						Email {shown?.name ?? "them"} that it's cancelled
+						Email {shown?.name ?? "them"} that it’s cancelled
 					</label>
 					{tellGuest ? (
 						<label className={styles.cancelLabel}>
@@ -980,7 +980,7 @@ export function GuestPanel({
 				}
 			>
 				<p className={styles.popupText}>
-					They won't get a place. Their answers are kept, and you can still
+					They won’t get a place. Their answers are kept, and you can still
 					accept them later.
 				</p>
 				<div className={styles.cancelFields}>

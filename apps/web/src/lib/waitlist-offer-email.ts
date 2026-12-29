@@ -36,15 +36,15 @@ const MUTED = "#686764";
 
 export function offerSubject(p: WaitlistOfferEmail): string {
 	return p.accepted
-		? `You're accepted: ${p.eventTitle}`
+		? `You’re accepted: ${p.eventTitle}`
 		: `A place opened up: ${p.eventTitle}`;
 }
 
 /** What happens if the offer isn't taken in time. */
 function lapseLine(p: WaitlistOfferEmail): string {
 	return p.accepted
-		? "If you don't pay by then, the place is freed for someone else."
-		: "If you don't by then, it goes to the next person waiting.";
+		? "If you don’t pay by then, the place is freed for someone else."
+		: "If you don’t by then, it goes to the next person waiting.";
 }
 
 export function offerText(p: WaitlistOfferEmail): string {
@@ -52,9 +52,9 @@ export function offerText(p: WaitlistOfferEmail): string {
 		p.accepted
 			? `Your application for ${p.eventTitle}${p.when ? `, ${p.when}` : ""} was accepted.`
 			: `A place for ${p.eventTitle}${p.when ? `, ${p.when}` : ""} is yours if you want it.`,
-		`It's the ${p.ticketName} ticket${p.price ? `, ${p.price}` : ""}.`,
+		`It’s the ${p.ticketName} ticket${p.price ? `, ${p.price}` : ""}.`,
 		"",
-		`It's held for you until ${p.until}. ${p.price ? "Pay for it" : "Claim it"} here:`,
+		`It’s held for you until ${p.until}. ${p.price ? "Pay for it" : "Claim it"} here:`,
 		p.url,
 		"",
 		lapseLine(p),
@@ -68,7 +68,7 @@ export function offerHtml(p: WaitlistOfferEmail): string {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:440px;background:${SURFACE};border:1px solid ${PERFORATION};border-radius:18px">
 <tr><td style="padding:24px 24px 8px">
-<p style="margin:0 0 4px;color:${STAMP};font-size:13px;font-weight:600">${p.accepted ? "You're accepted" : "A place opened up"}</p>
+<p style="margin:0 0 4px;color:${STAMP};font-size:13px;font-weight:600">${p.accepted ? "You’re accepted" : "A place opened up"}</p>
 <h1 style="margin:0 0 8px;font-size:22px;line-height:1.25">${e(p.eventTitle)}</h1>
 <p style="margin:0;font-size:15px;line-height:1.5">${p.when ? `${e(p.when)}. ` : ""}The ${e(p.ticketName)} ticket${p.price ? `, ${e(p.price)}` : ""}, held for you until <strong>${e(p.until)}</strong>.</p>
 </td></tr>

@@ -21,7 +21,7 @@ import {
 	ticketStatus,
 } from "@makemyevent/core";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
 	type ReactNode,
 	useEffect,
@@ -31,7 +31,13 @@ import {
 	useState,
 	useTransition,
 } from "react";
-import { EditIcon, PlusIcon, TrashIcon } from "@/components/icons";
+import { CloseIcon, EditIcon, PlusIcon, TrashIcon } from "@/components/icons";
+import { IconButton } from "@/components/ui/icon-button";
+import {
+	isBackdropClick,
+	ownClose,
+	useModalDialog,
+} from "@/components/ui/use-modal-dialog";
 import { SaveBar, type SaveMessage } from "@/components/ui/save-bar";
 import { useDraft } from "@/components/ui/use-draft";
 import { PAGE_PASS_FONTS } from "@/lib/pass-fonts";
@@ -44,6 +50,7 @@ import {
 	requirePhoneQuestion,
 	saveTicket,
 	setTicketClosed,
+	reorderTickets,
 } from "./actions";
 import type { InviteMail } from "@/lib/invite-mail";
 import { type InviteRow, InvitesPanel } from "./invites-panel";
@@ -55,6 +62,7 @@ import {
 	type TicketQuestion,
 	WhoSeesIt,
 } from "./presentation-fields";
+import { SortableTicket, SortableTickets } from "./sortable-tickets";
 import { SwitchRow } from "./switch-row";
 
 export type { TicketQuestion };
@@ -222,6 +230,14 @@ const STATUS_LABEL = {
 	after: "Ended",
 } as const;
 
+/** This page's address with the open ticket set, or taken out. */
+function addressWith(ticket: string | null): string {
+	const url = new URL(window.location.href);
+	if (ticket) url.searchParams.set("ticket", ticket);
+	else url.searchParams.delete("ticket");
+	return url.pathname + url.search + url.hash;
+}
+
 /**
  * The Tickets section: the places at a glance, every ticket, and the one
  * chosen open beside them to edit.
@@ -244,7 +260,7 @@ export function TicketsView({
 	capacityHref,
 	payments,
 	pass,
-	tickets,
+	tickets: savedTickets,
 	questions,
 	inviteMail,
 	coupons,
@@ -268,11 +284,42 @@ export function TicketsView({
 	coupons?: ReactNode;
 }) {
 	const router = useRouter();
-	const [selectedId, setSelectedId] = useState(tickets[0]?.id ?? null);
+	// A new order shown at once, while it saves; the next refresh brings
+	// the saved one and drops this.
+	const [order, setOrder] = useState<string[] | null>(null);
+	// A sale switch flipped, shown at once until the refresh brings it back.
+	const [sale, setSale] = useState<Record<string, boolean>>({});
+	const [orderOf, setOrderOf] = useState(savedTickets);
+	if (orderOf !== savedTickets) {
+		setOrderOf(savedTickets);
+		setOrder(null);
+		setSale({});
+	}
+	const ordered = order
+		? order.flatMap((id) => savedTickets.filter((t) => t.id === id))
+		: savedTickets;
+	const tickets = ordered.map((t) =>
+		t.id in sale ? { ...t, closed: sale[t.id] === true } : t,
+	);
 	const [notice, setNotice] = useState<string | null>(null);
+	// The notice that is news, not a warning ("Order saved."): any other
+	// notice set later shows as a warning.
+	const [noticeOk, setNoticeOk] = useState<string | null>(null);
 	const [creating, startCreate] = useTransition();
-	const editorRef = useRef<HTMLElement>(null);
 	const dirtyRef = useRef(false);
+	// The ticket open in the side panel is in the address (?ticket=), so Back
+	// closes it and a link can open one. Opening here pushes a history entry,
+	// so closing goes back to where it was.
+	const params = useSearchParams();
+	const openId = params.get("ticket");
+	const pushed = useRef(false);
+	const lastOpen = useRef<string | null>(null);
+	// Back pressed with unsaved edits: the panel stays on that ticket (and
+	// the effect below puts it back in the address and asks), rather than
+	// dropping the edits with it.
+	const panelId = openId ?? (dirtyRef.current ? lastOpen.current : null);
+	// Close as the editor would: with unsaved edits it asks first.
+	const closeRequest = useRef<(() => void) | null>(null);
 	// A ticket just added, still on its way in the next refresh.
 	const arriving = useRef<string | null>(null);
 
@@ -297,37 +344,72 @@ export function TicketsView({
 					event,
 				)),
 	);
-	const selected =
-		tickets.find((t) => t.id === selectedId) ??
-		(selectedId !== null && selectedId === arriving.current
-			? null
-			: (tickets[0] ?? null));
+	const selected = panelId
+		? (tickets.find((t) => t.id === panelId) ?? null)
+		: null;
+	const panelRef = useModalDialog(selected !== null);
 
-	// A ticket deleted, here or elsewhere: the first one opens instead. One
-	// just added is waited for until the list has it.
+	// A ticket that isn't there (deleted here or elsewhere, or an old link)
+	// closes the panel. One just added is waited for until the list has it.
 	useEffect(() => {
-		if (!selectedId || tickets.some((t) => t.id === selectedId)) {
-			if (selectedId === arriving.current) arriving.current = null;
+		if (!openId || tickets.some((t) => t.id === openId)) {
+			if (openId === arriving.current) arriving.current = null;
 			return;
 		}
-		if (selectedId !== arriving.current) setSelectedId(tickets[0]?.id ?? null);
-	}, [tickets, selectedId]);
+		if (openId !== arriving.current) {
+			pushed.current = false;
+			window.history.replaceState(null, "", addressWith(null));
+		}
+	}, [tickets, openId]);
 
-	function choose(id: string) {
-		if (id === selected?.id) return;
-		if (dirtyRef.current) {
-			setNotice(
-				`Save or discard the changes to ${selected?.name ?? "this ticket"} first.`,
-			);
-			return;
+	// Held open after Back (see panelId): back in the address, then ask.
+	useEffect(() => {
+		if (panelId && !openId) {
+			window.history.pushState(null, "", addressWith(panelId));
+			pushed.current = true;
+			closeRequest.current?.();
 		}
+		lastOpen.current = panelId;
+	}, [panelId, openId]);
+
+	function open(id: string) {
+		if (id === openId) return;
 		setNotice(null);
-		setSelectedId(id);
-		// On a phone the editor is below the list: bring it into view.
-		if (window.matchMedia("(max-width: 1023px)").matches)
-			requestAnimationFrame(() =>
-				editorRef.current?.scrollIntoView({ block: "start" }),
-			);
+		window.history.pushState(null, "", addressWith(id));
+		pushed.current = true;
+	}
+
+	function close() {
+		dirtyRef.current = false;
+		lastOpen.current = null;
+		if (pushed.current) {
+			pushed.current = false;
+			window.history.back();
+		} else window.history.replaceState(null, "", addressWith(null));
+	}
+
+	function requestClose() {
+		if (closeRequest.current) closeRequest.current();
+		else close();
+	}
+
+	/** The sale switch on a ticket's row: closes or reopens it at once. */
+	function setSelling(id: string, name: string, selling: boolean) {
+		setSale((now) => ({ ...now, [id]: !selling }));
+		setNotice(null);
+		void setTicketClosed(eventId, id, !selling).then((result) => {
+			if (!result.ok) {
+				setSale(({ [id]: _, ...rest }) => rest);
+				setNotice(result.message);
+				return;
+			}
+			const text = selling
+				? `${name} is on sale again.`
+				: `Sales closed for ${name}.`;
+			setNotice(text);
+			setNoticeOk(text);
+			router.refresh();
+		});
 	}
 
 	function create() {
@@ -345,7 +427,7 @@ export function TicketsView({
 			}
 			setNotice(null);
 			arriving.current = result.id;
-			setSelectedId(result.id);
+			open(result.id);
 			router.refresh();
 		});
 	}
@@ -440,130 +522,191 @@ export function TicketsView({
 							at {count.format(eventCapacity)}.
 						</p>
 					) : null}
-					<p className={styles.notice} role="status">
+					<p
+						className={styles.notice}
+						data-ok={(notice !== null && notice === noticeOk) || undefined}
+						role="status"
+					>
 						{notice}
 					</p>
-					<ul className={styles.items}>
-						{tickets.map((ticket, i) => {
-							const status = statuses[i] ?? "on_sale";
-							// Its own places, else the event's it shares; none, no bar.
-							const limit = ticket.capacity ?? eventCapacity;
-							const share =
-								limit === null || limit === 0
-									? null
-									: Math.min(1, ticket.registered / limit);
-							return (
-								<li key={ticket.id}>
-									<button
-										type="button"
-										className={styles.item}
-										aria-current={ticket.id === selected?.id || undefined}
-										onClick={() => choose(ticket.id)}
+					<SortableTickets
+						items={tickets}
+						onMove={(ids) => {
+							const before = order;
+							setOrder(ids);
+							setNotice(null);
+							void reorderTickets(eventId, ids).then((result) => {
+								if (result.ok) {
+									setNotice("Order saved.");
+									setNoticeOk("Order saved.");
+									router.refresh();
+								} else {
+									setOrder(before);
+									setNotice(result.message);
+									setNoticeOk(null);
+								}
+							});
+						}}
+					>
+						<ul className={styles.items}>
+							{tickets.map((ticket, i) => {
+								const status = statuses[i] ?? "on_sale";
+								// Its own places, else the event's it shares; none, no bar.
+								const limit = ticket.capacity ?? eventCapacity;
+								const share =
+									limit === null || limit === 0
+										? null
+										: Math.min(1, ticket.registered / limit);
+								return (
+									<SortableTicket
+										key={ticket.id}
+										id={ticket.id}
+										name={ticket.name}
+										disabled={tickets.length < 2}
 									>
-										<span className={styles.itemTop}>
-											<span className={styles.itemName}>{ticket.name}</span>
-											<span className={styles.chip} data-status={status}>
-												{STATUS_LABEL[status]}
-											</span>
-										</span>
-										<span className={styles.itemSales}>
-											<span className={styles.itemMeta}>
-												{count.format(ticket.registered)}
-												{ticket.capacity !== null
-													? ` of ${count.format(ticket.capacity)}`
-													: limit !== null
-														? ` of ${count.format(limit)} (shared)`
-														: " registered"}
-											</span>
-											{share !== null ? (
-												<span className={styles.itemMeta}>
-													{Math.round(share * 100)}%
+										<div className={styles.itemWrap}>
+											{/* One line: name and tags, sales, state. On a
+											    phone it folds to two. */}
+											<button
+												type="button"
+												className={styles.item}
+												aria-current={ticket.id === selected?.id || undefined}
+												onClick={() => open(ticket.id)}
+											>
+												<span className={styles.itemMain}>
+													<span className={styles.itemName}>{ticket.name}</span>
+													<span className={styles.tags}>
+														<span className={styles.tag}>
+															{ticket.priceMinor === "0"
+																? "Free"
+																: formatRupees(BigInt(ticket.priceMinor))}
+														</span>
+														{ticket.inviteOnly ? (
+															<span className={styles.tag}>Invite only</span>
+														) : null}
+														{ticket.waitlist ? (
+															<span className={styles.tag}>Waiting list</span>
+														) : null}
+														{ticket.needsApproval ? (
+															<span className={styles.tag}>Needs approval</span>
+														) : null}
+														{bookingTag(ticket) ? (
+															<span className={styles.tag}>
+																{bookingTag(ticket)}
+															</span>
+														) : null}
+													</span>
 												</span>
-											) : null}
-										</span>
-										{share !== null ? (
-											// The numbers above say it in words; the bar only shows it.
-											<span className={styles.itemBar} aria-hidden="true">
-												<span
-													style={{
-														width: `${share * 100}%`,
-														background: seriesColour(rank.get(ticket.id) ?? 0),
-													}}
-												/>
-											</span>
-										) : null}
-										{ticket.capacity !== null &&
-										eventLeft !== null &&
-										status === "on_sale" &&
-										ticket.capacity - ticket.registered > eventLeft ? (
-											// Its own limit has more room than the event has left.
-											<span className={styles.itemMeta}>
-												{count.format(eventLeft)} left at the event
-											</span>
-										) : null}
-										{ticket.waiting > 0 ? (
-											<span className={styles.itemMeta}>
-												{count.format(ticket.waiting)} waiting
-											</span>
-										) : null}
-										<span className={styles.tags}>
-											<span className={styles.tag}>
-												{ticket.priceMinor === "0"
-													? "Free"
-													: formatRupees(BigInt(ticket.priceMinor))}
-											</span>
-											{ticket.inviteOnly ? (
-												<span className={styles.tag}>Invite only</span>
-											) : null}
-											{ticket.waitlist ? (
-												<span className={styles.tag}>Waiting list</span>
-											) : null}
-											{ticket.needsApproval ? (
-												<span className={styles.tag}>Needs approval</span>
-											) : null}
-											{bookingTag(ticket) ? (
-												<span className={styles.tag}>{bookingTag(ticket)}</span>
-											) : null}
-										</span>
-									</button>
-								</li>
-							);
-						})}
-					</ul>
-				</section>
-
-				<section
-					className={styles.editorColumn}
-					ref={editorRef}
-					aria-label="Edit ticket"
-				>
-					{selected ? (
-						<TicketEditor
-							key={selected.id}
-							eventId={eventId}
-							ticket={selected}
-							status={statuses[tickets.indexOf(selected)] ?? "on_sale"}
-							eventCapacity={eventCapacity}
-							eventDays={eventDays}
-							timeZone={timeZone}
-							pass={pass}
-							payments={payments}
-							inviteMail={inviteMail}
-							others={tickets.filter((t) => t.id !== selected.id)}
-							questions={questions}
-							onDirty={(dirty) => {
-								dirtyRef.current = dirty;
-								if (!dirty) setNotice(null);
-							}}
-							onDeleted={() => {
-								dirtyRef.current = false;
-								setSelectedId(null);
-								router.refresh();
-							}}
-						/>
-					) : null}
+												<span className={styles.itemSales}>
+													<span className={styles.itemMeta}>
+														{count.format(ticket.registered)}
+														{ticket.capacity !== null
+															? ` / ${count.format(ticket.capacity)}`
+															: limit !== null
+																? ` / ${count.format(limit)} shared`
+																: " registered"}
+													</span>
+													{share !== null ? (
+														// The count says it in words; the bar only shows it.
+														<span className={styles.itemBar} aria-hidden="true">
+															<span
+																style={{
+																	width: `${share * 100}%`,
+																	background: seriesColour(
+																		rank.get(ticket.id) ?? 0,
+																	),
+																}}
+															/>
+														</span>
+													) : null}
+													{ticket.capacity !== null &&
+													eventLeft !== null &&
+													status === "on_sale" &&
+													ticket.capacity - ticket.registered > eventLeft ? (
+														// Its own limit has more room than the event has left.
+														<span className={styles.itemNote}>
+															{count.format(eventLeft)} left at the event
+														</span>
+													) : null}
+													{ticket.waiting > 0 ? (
+														<span className={styles.itemNote}>
+															{count.format(ticket.waiting)} waiting
+														</span>
+													) : null}
+												</span>
+												<span className={styles.chip} data-status={status}>
+													{STATUS_LABEL[status]}
+												</span>
+											</button>
+											{/* Beside the row’s button, not inside it: a switch
+											    can’t sit in a button. On means on sale. */}
+											<button
+												type="button"
+												role="switch"
+												aria-checked={!ticket.closed}
+												aria-label={`Sell ${ticket.name}`}
+												className={`${styles.switch} ${styles.saleSwitch}`}
+												onClick={() =>
+													setSelling(ticket.id, ticket.name, ticket.closed)
+												}
+											>
+												<span className={styles.switchThumb} />
+											</button>
+										</div>
+									</SortableTicket>
+								);
+							})}
+						</ul>
+					</SortableTickets>
 				</section>
 			</div>
+
+			{/* The open ticket, in a panel at the side: a modal <dialog>, so
+			    focus stays in it and the list behind waits. Escape, a press
+			    outside or Close all ask first when there are unsaved edits. */}
+			{/* biome-ignore lint/a11y/useKeyWithClickEvents: the press outside is a pointer shortcut; Escape and the Close button are the keyboard’s */}
+			<dialog
+				ref={panelRef}
+				className={styles.panel}
+				aria-label={selected ? `Edit ${selected.name}` : "Edit ticket"}
+				onCancel={(event) => {
+					event.preventDefault();
+					requestClose();
+				}}
+				onClose={ownClose(() => {
+					if (panelId) close();
+				})}
+				onClick={(event) => {
+					if (isBackdropClick(event)) requestClose();
+				}}
+			>
+				{selected ? (
+					<TicketEditor
+						key={selected.id}
+						eventId={eventId}
+						ticket={selected}
+						status={statuses[tickets.indexOf(selected)] ?? "on_sale"}
+						eventCapacity={eventCapacity}
+						eventDays={eventDays}
+						timeZone={timeZone}
+						pass={pass}
+						payments={payments}
+						inviteMail={inviteMail}
+						others={tickets.filter((t) => t.id !== selected.id)}
+						questions={questions}
+						onDirty={(dirty) => {
+							dirtyRef.current = dirty;
+							if (!dirty) setNotice(null);
+						}}
+						onDeleted={() => {
+							close();
+							router.refresh();
+						}}
+						onClose={close}
+						closeRequest={closeRequest}
+					/>
+				) : null}
+			</dialog>
 			{coupons}
 		</div>
 	);
@@ -583,6 +726,8 @@ function TicketEditor({
 	questions,
 	onDirty,
 	onDeleted,
+	onClose,
+	closeRequest,
 }: {
 	eventId: string;
 	ticket: TicketRow;
@@ -598,6 +743,10 @@ function TicketEditor({
 	questions: TicketQuestion[];
 	onDirty: (dirty: boolean) => void;
 	onDeleted: () => void;
+	/** Closes the panel, edits or not. */
+	onClose: () => void;
+	/** Set to this editor's close, which asks first when there are edits. */
+	closeRequest: React.MutableRefObject<(() => void) | null>;
 }) {
 	const id = useId();
 	const router = useRouter();
@@ -663,6 +812,16 @@ function TicketEditor({
 	}
 	useUnsavedChanges(dirty, save);
 
+	// Closing with unsaved edits: Save changes, Discard, or Keep editing.
+	const [askClose, setAskClose] = useState(false);
+	const [closingSave, startClosingSave] = useTransition();
+	useEffect(() => {
+		closeRequest.current = () => (dirty ? setAskClose(true) : onClose());
+		return () => {
+			closeRequest.current = null;
+		};
+	});
+
 	const invalid = (field: EditorField) =>
 		error?.field === field ? true : undefined;
 	const fieldError = (field: EditorField) =>
@@ -714,6 +873,15 @@ function TicketEditor({
 				>
 					{ticket.closed ? "Reopen sales" : "Close sales"}
 				</button>
+				<IconButton
+					label="Close"
+					look="quiet"
+					tipSide="below"
+					tipAlign="end"
+					onClick={() => closeRequest.current?.()}
+				>
+					<CloseIcon />
+				</IconButton>
 			</header>
 
 			<TicketPass
@@ -829,10 +997,10 @@ function TicketEditor({
 						}
 						description={
 							draft.capped
-								? "Its own places, counted inside the event's."
+								? "Its own places, counted inside the event’s."
 								: placeLimit === null
 									? "Off: as many as register."
-									: `Off: shares the event's ${count.format(placeLimit)} places with the other tickets.`
+									: `Off: shares the event’s ${count.format(placeLimit)} places with the other tickets.`
 						}
 						checked={draft.capped}
 						onChange={(capped) => set({ capped })}
@@ -879,7 +1047,7 @@ function TicketEditor({
 								? "Off while Needs approval is on: applications wait for you instead."
 								: draft.waitlist
 									? "New guests join a waiting list instead of being turned away. While anyone is waiting, a freed place goes to them first."
-									: "Off: when it's full, guests are turned away."
+									: "Off: when it’s full, guests are turned away."
 						}
 						checked={draft.waitlist}
 						disabled={draft.needsApproval}
@@ -899,7 +1067,7 @@ function TicketEditor({
 					<SwitchRow
 						label="Invite only"
 						hint="code or invite"
-						description="Only people you invite, or who have its access code, can register for it. It isn't shown on the event page to anyone else."
+						description="Only people you invite, or who have its access code, can register for it. It isn’t shown on the event page to anyone else."
 						checked={draft.inviteOnly}
 						onChange={(inviteOnly) => set({ inviteOnly })}
 					>
@@ -958,8 +1126,8 @@ function TicketEditor({
 										label="Hide outside these dates"
 										description={
 											draft.hideUnavailable
-												? "On: it isn't shown on the event page before or after these dates."
-												: "Off: the event page shows when it becomes available, and that it's no longer available after."
+												? "On: it isn’t shown on the event page before or after these dates."
+												: "Off: the event page shows when it becomes available, and that it’s no longer available after."
 										}
 										checked={draft.hideUnavailable}
 										onChange={(hideUnavailable) => set({ hideUnavailable })}
@@ -1077,12 +1245,62 @@ function TicketEditor({
 			) : null}
 
 			<Popup
+				open={askClose}
+				onClose={() => setAskClose(false)}
+				title="Save your changes?"
+			>
+				<p className={dialog.lead}>
+					“{saved.name || "This ticket"}” has changes that are not saved yet.
+					Save them before you close it, or discard them.
+				</p>
+				<div className={dialog.actions}>
+					<button
+						type="button"
+						className={dialog.secondary}
+						disabled={closingSave}
+						onClick={() => setAskClose(false)}
+					>
+						Keep editing
+					</button>
+					<button
+						type="button"
+						className={`${dialog.secondary} ${dialog.discard}`}
+						disabled={closingSave}
+						onClick={() => {
+							setAskClose(false);
+							setDraft(saved);
+							onClose();
+						}}
+					>
+						Discard
+					</button>
+					<button
+						type="button"
+						className={dialog.primary}
+						disabled={closingSave}
+						aria-busy={closingSave || undefined}
+						onClick={() =>
+							startClosingSave(async () => {
+								const ok = await save();
+								setAskClose(false);
+								// Saved: close. Not saved: stay, so the editor can show
+								// what is wrong.
+								if (ok) onClose();
+							})
+						}
+					>
+						{closingSave ? "Saving…" : "Save changes"}
+					</button>
+				</div>
+			</Popup>
+
+			<Popup
 				open={confirmDelete}
 				onClose={() => setConfirmDelete(false)}
 				title="Delete this ticket?"
 			>
 				<p className={dialog.lead}>
-					“{saved.name}” is deleted for good. A ticket guests hold can't be
+					“{saved.name}” is deleted for good. A ticket guests hold can’t be
 					deleted: close its sales instead.
 				</p>
 				{deleteError ? (
@@ -1195,11 +1413,11 @@ function ApprovalRow({
 			{draft.needsApproval ? (
 				<div className={styles.subRows}>
 					<p className={styles.rowDescription}>
-						Guests apply on the event page and are told you'll review it.
-						Applications don't take places: you can accept until the ticket is
+						Guests apply on the event page and are told you’ll review it.
+						Applications don’t take places: you can accept until the ticket is
 						full.{" "}
 						{draft.paid
-							? "Accepted guests are emailed a link to pay. Their place is held while they pay; not paid in time, it's freed."
+							? "Accepted guests are emailed a link to pay. Their place is held while they pay; not paid in time, it’s freed."
 							: "Accepted guests are emailed their pass."}{" "}
 						When you reject, you can give a reason and let them change their
 						answers and apply again.
@@ -1240,7 +1458,7 @@ function BookingRow({
 	const labelId = useId();
 	const descriptionId = useId();
 	const description = draft.needsApproval
-		? "One place a booking while Needs approval is on: each application is one person's."
+		? "One place a booking while Needs approval is on: each application is one person’s."
 		: draft.booking === "group"
 			? "One buyer books several places; every pass goes to them."
 			: draft.booking === "team"
@@ -1411,7 +1629,7 @@ function WaitlistRows({
 				<p className={styles.rowDescription} id={descriptionId}>
 					{draft.waitlistAuto
 						? "When a place frees up, the next person waiting is emailed an offer and the place is held for them."
-						: "You choose who to offer a place to, from Guests. They're emailed, and the place is held for them."}{" "}
+						: "You choose who to offer a place to, from Guests. They’re emailed, and the place is held for them."}{" "}
 					Not claimed in time, it goes to the next person.
 				</p>
 				<NumberField
@@ -1431,7 +1649,7 @@ function WaitlistRows({
 					description={
 						draft.waitlistAfterOn
 							? "After this many registrations, everyone joins the waiting list, even with places left."
-							: "Off: guests join the waiting list only when it's full."
+							: "Off: guests join the waiting list only when it’s full."
 					}
 					checked={draft.waitlistAfterOn}
 					onChange={(waitlistAfterOn) => set({ waitlistAfterOn })}

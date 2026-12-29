@@ -199,7 +199,7 @@ export function DoorGuests({
 
 			{failed ? (
 				<p className={styles.listNote} role="alert">
-					The list couldn't be loaded. It tries again in a few seconds.
+					The list couldn’t be loaded. It tries again in a few seconds.
 				</p>
 			) : guests === null ? (
 				<ul className={styles.rows} aria-busy="true">

@@ -1,0 +1,12 @@
+{
+	"title": "Tickets",
+	"pages": [
+		"add-tickets",
+		"paid-tickets",
+		"places-and-bookings",
+		"who-can-register",
+		"approval-and-waitlist",
+		"discount-codes",
+		"pass-design"
+	]
+}

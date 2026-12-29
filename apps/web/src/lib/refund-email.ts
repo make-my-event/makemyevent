@@ -57,7 +57,7 @@ function lead(p: RefundEmail): string {
 				? `${p.eventTitle}, planned for ${p.when}, has been cancelled by its organisers, so everything you paid is being refunded: ${amount}.`
 				: `${p.eventTitle} has been cancelled by its organisers, so everything you paid is being refunded: ${amount}.`;
 		case "no_place":
-			return `Your payment for ${p.eventTitle} went through just as its last places were taken, so you didn't get one. Everything you paid is being refunded: ${amount}.`;
+			return `Your payment for ${p.eventTitle} went through just as its last places were taken, so you didn’t get one. Everything you paid is being refunded: ${amount}.`;
 		default:
 			return `The organisers of ${p.eventTitle} have refunded ${amount} to you.`;
 	}
@@ -70,8 +70,8 @@ function places(p: RefundEmail): string[] {
 	const lines = [
 		`${many ? "Places" : "Place"} refunded: ${p.guests.join(", ")}.`,
 		many
-			? "Those passes won't be accepted at the door."
-			: "That pass won't be accepted at the door.",
+			? "Those passes won’t be accepted at the door."
+			: "That pass won’t be accepted at the door.",
 	];
 	if (!p.whole)
 		lines.push("Your other places on this booking stay as they are.");

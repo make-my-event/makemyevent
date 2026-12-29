@@ -150,4 +150,51 @@ SELECT pg_temp.expect('doors on, volunteer at the copy''s South',
 -- And it can still be deleted, as a draft can.
 DELETE FROM events WHERE id = (SELECT id FROM copy);
 
+-- An organization's event (20270109090000_duplicate_org_access): its host
+-- copies it only while still an owner, admin or organizer there. Removed,
+-- or made a volunteer, they can't, though they still host the original.
+INSERT INTO organizations (id, owner_user_id, handle, name) VALUES
+  ('dddddddd-0000-4000-8000-000000000051', 'aaaaaaaa-0000-4000-8000-000000000052',
+   'dup-guild', 'Dup Guild');
+INSERT INTO organization_members (organization_id, email, display_name, role, user_id, joined_at)
+VALUES ('dddddddd-0000-4000-8000-000000000051', 'dup-door@test.local', 'Door',
+  'organizer', 'aaaaaaaa-0000-4000-8000-000000000053', now());
+INSERT INTO events (id, host_user_id, organization_id, slug, title, time_zone)
+VALUES ('bbbbbbbb-0000-4000-8000-000000000052', 'aaaaaaaa-0000-4000-8000-000000000053',
+  'dddddddd-0000-4000-8000-000000000051', 'dup-org-source', 'Org source', 'Asia/Kolkata');
+
+CREATE FUNCTION pg_temp.dup_org(slug text) RETURNS text
+  LANGUAGE sql AS $$
+  SELECT pg_temp.try(format(
+    'SELECT app.duplicate_event(%L, %L, %L)',
+    'bbbbbbbb-0000-4000-8000-000000000052', slug, 'Copy of Org source'))
+$$;
+GRANT EXECUTE ON FUNCTION pg_temp.dup_org(text) TO app_user;
+
+SET LOCAL ROLE app_user;
+SELECT set_config('app.user_id', 'aaaaaaaa-0000-4000-8000-000000000053', true),
+       set_config('app.aal', 'aal2', true);
+SELECT pg_temp.expect('organizer copies the organization''s event',
+  pg_temp.dup_org('dup-org-copy'), 'ok');
+RESET ROLE;
+SELECT pg_temp.expect('the copy is the organization''s',
+  (SELECT organization_id::text FROM events WHERE slug = 'dup-org-copy'),
+  'dddddddd-0000-4000-8000-000000000051');
+
+UPDATE organization_members SET role = 'volunteer'
+ WHERE organization_id = 'dddddddd-0000-4000-8000-000000000051';
+SET LOCAL ROLE app_user;
+SELECT pg_temp.expect('volunteer copies', pg_temp.dup_org('dup-org-copy-2'),
+  'duplicate: organization');
+RESET ROLE;
+
+DELETE FROM organization_members
+ WHERE organization_id = 'dddddddd-0000-4000-8000-000000000051';
+SET LOCAL ROLE app_user;
+SELECT pg_temp.expect('removed member copies', pg_temp.dup_org('dup-org-copy-3'),
+  'duplicate: organization');
+RESET ROLE;
+SELECT pg_temp.expect('no copy made after removal',
+  (SELECT count(*)::text FROM events WHERE slug IN ('dup-org-copy-2', 'dup-org-copy-3')), '0');
+
 ROLLBACK;

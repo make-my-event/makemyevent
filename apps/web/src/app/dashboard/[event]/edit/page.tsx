@@ -1,4 +1,9 @@
-import { editableLink, isLinkKind, utcToZoned } from "@makemyevent/core";
+import {
+	editableLink,
+	isLinkKind,
+	themeFromColumns,
+	utcToZoned,
+} from "@makemyevent/core";
 import type { Metadata } from "next";
 import { asUser } from "@/lib/db";
 import { env } from "@/lib/env";
@@ -6,6 +11,7 @@ import { imageUrl } from "@/lib/storage";
 import styles from "../event-shell.module.css";
 import { loadManagedEvent } from "../load-event";
 import { EventPageForm } from "./event-page-form";
+import { themeDraft } from "./theme-draft";
 import { VisibilityDialog } from "./visibility-dialog";
 
 export const metadata: Metadata = {
@@ -44,6 +50,10 @@ export default async function EventEditPage({ params, searchParams }: Props) {
 				onlineUrl: true,
 				ticketsFirst: true,
 				checkoutEnabled: true,
+				themeFill: true,
+				themeColor: true,
+				themeColor2: true,
+				themeAngle: true,
 				links: {
 					orderBy: { position: "asc" },
 					select: { kind: true, url: true },
@@ -107,6 +117,7 @@ export default async function EventEditPage({ params, searchParams }: Props) {
 					onlineUrl: more.onlineUrl ?? "",
 					ticketsFirst: more.ticketsFirst,
 					checkoutEnabled: more.checkoutEnabled,
+					theme: themeDraft(themeFromColumns(more)),
 					// As the host would type them: handles, not addresses.
 					links: more.links.flatMap((link, i) =>
 						isLinkKind(link.kind)

@@ -152,7 +152,7 @@ export function EmbedButton({ url, title }: { url: string; title: string }) {
 				title="Embed on your website"
 			>
 				<p className={dialog.lead}>
-					Paste this into your site's HTML. It adds a button that opens the
+					Paste this into your site’s HTML. It adds a button that opens the
 					event page, with no script and nothing loaded from us.
 				</p>
 				<div className={styles.preview}>

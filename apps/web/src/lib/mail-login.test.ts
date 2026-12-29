@@ -7,6 +7,7 @@ import {
 	isReserved,
 	openLogin,
 	reach,
+	savedPassword,
 	sealLogin,
 } from "./mail-login.ts";
 
@@ -68,4 +69,29 @@ test("a name that answers with any private address is refused", async () => {
 
 test("an organization's name can't break the From line", () => {
 	assert.equal(fromName('Club "A" <x>\r\nBcc: y'), "Club A x Bcc: y");
+});
+
+test("a saved password is reused only for its own server and username", () => {
+	const saved = {
+		host: "smtp.club.example",
+		port: 587 as const,
+		username: "tickets@club.example",
+		password: "the-owners-secret",
+	};
+	const same = {
+		host: "SMTP.club.example",
+		port: 587 as const,
+		username: saved.username,
+	};
+	assert.equal(savedPassword(saved, same), "the-owners-secret");
+	assert.equal(
+		savedPassword(saved, { ...same, host: "smtp.attacker.example" }),
+		undefined,
+	);
+	assert.equal(savedPassword(saved, { ...same, port: 2525 }), undefined);
+	assert.equal(
+		savedPassword(saved, { ...same, username: "other@club.example" }),
+		undefined,
+	);
+	assert.equal(savedPassword(null, same), undefined);
 });

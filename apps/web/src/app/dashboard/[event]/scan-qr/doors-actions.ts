@@ -18,7 +18,7 @@ import { actingUser } from "@/lib/require-user";
 export type DoorResult = { ok: true } | { ok: false; message: string };
 
 const NOT_ALLOWED =
-	"You can't change this event's doors. Ask its owner or an admin for the Organizer role.";
+	"You can’t change this event’s doors. Ask its owner or an admin for the Organizer role.";
 const NAME_MAX = 40;
 
 function refresh() {
@@ -208,7 +208,7 @@ export async function assignDoor(
 	)
 		return {
 			ok: false,
-			message: "That couldn't be saved. Reload and try again.",
+			message: "That couldn’t be saved. Reload and try again.",
 		};
 	return run(eventId, async (tx) => {
 		if (doorId === null) {

@@ -25,7 +25,7 @@ export type GoodieResult =
 	| { ok: false; message: string; field?: keyof GoodieForm };
 
 const NOT_ALLOWED =
-	"You can't change this event's goodies. Ask its owner or an admin for the Organizer role.";
+	"You can’t change this event’s goodies. Ask its owner or an admin for the Organizer role.";
 
 const refused = (
 	message = NOT_ALLOWED,

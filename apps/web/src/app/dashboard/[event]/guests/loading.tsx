@@ -12,7 +12,7 @@ import styles from "./guests.module.css";
 const CARDS = [
 	["Invites", "Add guests yourself, one or many"],
 	["Blocklist", "Emails and numbers kept out"],
-	["Dropped", "Didn't finish registering"],
+	["Dropped", "Didn’t finish registering"],
 ] as const;
 
 export default function GuestsLoading() {

@@ -54,10 +54,10 @@ export function emailConfigured(): boolean {
 }
 
 export const EMAIL_NOT_SET_UP =
-	"Email isn't set up on this site yet. It needs RESEND_API_KEY and EMAIL_FROM.";
+	"Email isn’t set up on this site yet. It needs RESEND_API_KEY and EMAIL_FROM.";
 
 export const SENDER_INVALID =
-	"Email can't be sent: the site's sender address (EMAIL_FROM) isn't written as name@domain or Name <name@domain>.";
+	"Email can’t be sent: the site’s sender address (EMAIL_FROM) isn’t written as name@domain or Name <name@domain>.";
 
 export async function sendEmail(email: Email): Promise<SendResult> {
 	const key = process.env.RESEND_API_KEY;
@@ -106,7 +106,7 @@ export async function sendEmail(email: Email): Promise<SendResult> {
 	} catch {
 		return {
 			ok: false,
-			message: "The email service didn't answer. Try again.",
+			message: "The email service didn’t answer. Try again.",
 			retry: true,
 		};
 	}

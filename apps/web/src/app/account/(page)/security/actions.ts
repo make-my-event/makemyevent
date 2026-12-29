@@ -36,7 +36,7 @@ async function tooMany(user: CurrentUser): Promise<SecurityState> {
 
 function failed(previous: SecurityState): SecurityState {
 	return {
-		error: "We couldn't do that just now. Try again in a moment.",
+		error: "We couldn’t do that just now. Try again in a moment.",
 		attempt: (previous && "attempt" in previous ? previous.attempt : 0) + 1,
 	};
 }

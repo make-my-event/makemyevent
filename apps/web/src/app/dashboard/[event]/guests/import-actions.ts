@@ -64,7 +64,7 @@ export type ImportResult =
 	| { ok: false; message: string; confirm?: boolean };
 
 const NOT_ALLOWED =
-	"You can't add guests to this event. Ask its owner or an admin for the Organizer role.";
+	"You can’t add guests to this event. Ask its owner or an admin for the Organizer role.";
 
 /** A body read no further than the limit, however long it claims to be. */
 async function capped(
@@ -105,7 +105,7 @@ async function fetchSheet(
 	const notShared = {
 		ok: false as const,
 		message:
-			"That sheet isn't shared. In Google Sheets, Share → General access → Anyone with the link (Viewer), then try again.",
+			"That sheet isn’t shared. In Google Sheets, Share → General access → Anyone with the link (Viewer), then try again.",
 	};
 	try {
 		let response = await fetch(url, {
@@ -140,7 +140,7 @@ async function fetchSheet(
 		return {
 			ok: false,
 			message:
-				"Google Sheets didn't answer. Try again, or download it as CSV and upload that.",
+				"Google Sheets didn’t answer. Try again, or download it as CSV and upload that.",
 		};
 	}
 }
@@ -515,7 +515,7 @@ export async function importGuests(
 		if (/blocked contact/.test(text))
 			return {
 				ok: false,
-				message: "A row's email was just blocked. Preview again.",
+				message: "A row’s email was just blocked. Preview again.",
 			};
 		if (
 			error instanceof Prisma.PrismaClientKnownRequestError &&

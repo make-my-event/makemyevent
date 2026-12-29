@@ -120,7 +120,7 @@ export function AcceptForm({
 			</div>
 			<p className={styles.hint}>
 				Any payment between you and the sender is your own arrangement: the
-				organizer and MakeMyEvent aren't part of it.
+				organizer and MakeMyEvent aren’t part of it.
 			</p>
 			{state.error ? (
 				<p className={styles.error} role="alert" ref={errorRef} tabIndex={-1}>

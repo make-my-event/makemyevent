@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { headers } from "next/headers";
+import { SkipLink } from "@/components/skip-link";
 import { NONCE_HEADER } from "@/lib/csp";
 import { SITE_ORIGIN } from "@/lib/site";
 import { THEME_SCRIPT } from "@/lib/theme-script.mjs";
@@ -76,7 +77,7 @@ export default async function RootLayout({
 			<head>
 				{/*
 				  Once a nonce-based CSP is active the browser blanks the nonce
-				  attribute in the DOM (the value lives only on the element's
+				  attribute in the DOM (the value lives only on the element’s
 				  `nonce` property), so React would report a mismatch against
 				  the string the server wrote. The script has already run by
 				  then; nothing needs patching, only the warning silenced.
@@ -88,7 +89,10 @@ export default async function RootLayout({
 					dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }}
 				/>
 			</head>
-			<body>{children}</body>
+			<body>
+				<SkipLink />
+				{children}
+			</body>
 		</html>
 	);
 }

@@ -71,7 +71,7 @@ export async function PATCH(
 		);
 
 	const { id } = await params;
-	if (!UUID.test(id)) return answer(404, "This organization doesn't exist.");
+	if (!UUID.test(id)) return answer(404, "This organization doesn’t exist.");
 
 	const stated = Number(request.headers.get("content-length") ?? "0");
 	if (stated > UPLOAD_MAX_BYTES + 64 * 1024)
@@ -101,7 +101,7 @@ export async function PATCH(
 	}
 	const input = parsed.data;
 	if (input.parentId === id)
-		return answer(422, "An organization can't be part of itself.", "parentId");
+		return answer(422, "An organization can’t be part of itself.", "parentId");
 
 	let linksInput: unknown;
 	try {
@@ -202,7 +202,7 @@ export async function PATCH(
 		if (error instanceof NotFound)
 			return answer(
 				404,
-				"This organization doesn't exist, or you can't edit it.",
+				"This organization doesn’t exist, or you can’t edit it.",
 			);
 		if (error instanceof ParentNotOwned)
 			return answer(

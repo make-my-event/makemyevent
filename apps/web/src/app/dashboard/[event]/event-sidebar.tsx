@@ -92,6 +92,9 @@ const SECTIONS = [
 	},
 ] as const;
 
+/** Named in the sidebar but not built yet: each opens a placeholder page. */
+const SOON: ReadonlySet<string> = new Set(["cfp", "schedule", "partners"]);
+
 /** Phones: the same width the stylesheet switches at. */
 const NARROW = "(max-width: 767px)";
 
@@ -245,8 +248,11 @@ export function EventSidebar({
 								>
 									<Icon className={styles.icon} />
 									<span className={styles.label}>{label}</span>
+									{SOON.has(path) ? (
+										<span className={styles.soonTag}>Soon</span>
+									) : null}
 									<span className={styles.tip} aria-hidden="true">
-										{label}
+										{SOON.has(path) ? `${label} (soon)` : label}
 									</span>
 								</HoverLink>
 							</li>
@@ -269,6 +275,9 @@ export function EventSidebar({
 					>
 						<Icon className={styles.chipIcon} />
 						{label}
+						{SOON.has(path) ? (
+							<span className={styles.soonTag}>Soon</span>
+						) : null}
 					</HoverLink>
 				))}
 			</nav>

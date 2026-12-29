@@ -64,7 +64,7 @@ export function DuplicateEventButton({
 				{made ? (
 					<>
 						<p className={dialog.lead}>
-							The copy is a private draft. These team members weren't emailed;
+							The copy is a private draft. These team members weren’t emailed;
 							they are on its team, so share its dashboard link with them
 							yourself:
 						</p>

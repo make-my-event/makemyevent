@@ -173,7 +173,7 @@ function PosterImage({
 					decoding="async"
 				/>
 			) : null}
-			{/* biome-ignore lint/performance/noImgElement: the organizer's upload, pre-sized in storage */}
+			{/* biome-ignore lint/performance/noImgElement: the organizer’s upload, pre-sized in storage */}
 			<img
 				className={styles.posterImage}
 				src={small}

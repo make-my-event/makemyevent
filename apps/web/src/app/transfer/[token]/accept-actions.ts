@@ -55,20 +55,20 @@ const shape = z.object({
 const TRY_AGAIN = "Something went wrong. Try again.";
 
 function refused(text: string): string | null {
-	if (/transfer: gone/.test(text)) return "This link isn't valid.";
+	if (/transfer: gone/.test(text)) return "This link isn’t valid.";
 	if (/transfer: accepted/.test(text))
 		return "This ticket was already accepted. Its pass was emailed to you.";
 	if (/transfer: withdrawn/.test(text))
 		return "The sender took this ticket back.";
 	if (/transfer: lapsed/.test(text))
-		return "This ticket can't be accepted any more: it was used or cancelled, or the event has started.";
+		return "This ticket can’t be accepted any more: it was used or cancelled, or the event has started.";
 	if (/transfer: registered/.test(text))
 		return "You already have a place at this event, or are on its waiting list.";
 	if (/transfer: bad input/.test(text)) return "Check your name.";
 	if (/registration: bad input/.test(text))
-		return "The event's questions changed. Reload the page and try again.";
+		return "The event’s questions changed. Reload the page and try again.";
 	if (/blocked contact/.test(text))
-		return "This ticket can't be accepted. Contact the organizer.";
+		return "This ticket can’t be accepted. Contact the organizer.";
 	if (/event full|ticket full/.test(text)) return TRY_AGAIN;
 	return null;
 }
@@ -90,7 +90,7 @@ export async function acceptTransfer(
 	payload: unknown,
 ): Promise<AcceptState> {
 	const hash = transferHash(token);
-	if (!hash) return { error: "This link isn't valid." };
+	if (!hash) return { error: "This link isn’t valid." };
 	if (JSON.stringify(payload ?? null).length > PAYLOAD_MAX)
 		return { error: TRY_AGAIN };
 	const parsed = shape.safeParse(payload);
@@ -99,14 +99,14 @@ export async function acceptTransfer(
 	if (slow) return { error: slow.message };
 
 	const found = await loadTransfer(hash);
-	if (!found) return { error: "This link isn't valid." };
+	if (!found) return { error: "This link isn’t valid." };
 	const { view } = found;
 	const read = readForm(found.formFields);
 	const fields: FormField[] = read.ok ? read.fields : [];
 	if (fields.some((f) => f.kind === "file"))
 		return {
 			error:
-				"This event's form asks for a file, which can't be added here yet. Contact the organizer.",
+				"This event’s form asks for a file, which can’t be added here yet. Contact the organizer.",
 		};
 
 	// The email is the one the sender typed, whatever came in.

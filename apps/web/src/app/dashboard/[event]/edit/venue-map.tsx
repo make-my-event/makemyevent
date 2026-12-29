@@ -249,7 +249,7 @@ export default function VenueMap({
 				) : (
 					<div ref={containerRef} className={styles.map} />
 				)}
-				{/* Top left, clear of the map's credits along the bottom. */}
+				{/* Top left, clear of the map’s credits along the bottom. */}
 				{!failed || pinned ? (
 					<div className={styles.chips}>
 						{name && pinned ? (

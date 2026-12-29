@@ -47,7 +47,7 @@ export async function HubEvents({
 					Upcoming events
 				</h2>
 				<p className={`${styles.card} ${styles.empty}`}>
-					Events didn't load just now. Reload the page to try again.
+					Events didn’t load just now. Reload the page to try again.
 				</p>
 			</section>
 		);

@@ -35,7 +35,7 @@ export default async function FeedbackPage({ params, searchParams }: Props) {
 						<h1 className={styles.title}>This is a test</h1>
 						<p className={styles.body}>
 							{startingRating(r) ? `You tapped ${startingRating(r)}. ` : ""}
-							In the real email, each guest's numbers open their own page, where
+							In the real email, each guest’s numbers open their own page, where
 							they can send their rating and a comment. Nothing was saved.
 						</p>
 					</div>
@@ -68,7 +68,7 @@ export default async function FeedbackPage({ params, searchParams }: Props) {
 							<p className={styles.body}>
 								{form.asked
 									? "Answers for this event have closed."
-									: "Ratings aren't open for this event."}
+									: "Ratings aren’t open for this event."}
 							</p>
 							{form.rating !== null ? (
 								<p className={styles.done}>

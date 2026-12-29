@@ -43,7 +43,7 @@ function lead(p: CancelEmail): string {
 
 /** For a paid ticket: the refund is automatic. */
 const REFUND =
-	"This ticket was paid for, so the payment is being refunded in full automatically. Whoever paid will get an email when it's on its way; there's nothing you need to do.";
+	"This ticket was paid for, so the payment is being refunded in full automatically. Whoever paid will get an email when it’s on its way; there’s nothing you need to do.";
 
 const ASK = "Questions? Contact the organisers:";
 
@@ -52,7 +52,7 @@ export function cancelText(p: CancelEmail): string {
 		`Hi ${p.guestName},`,
 		"",
 		lead(p),
-		"Your pass won't be accepted at the door.",
+		"Your pass won’t be accepted at the door.",
 		...(p.paid ? ["", REFUND] : []),
 		"",
 		ASK,
@@ -78,13 +78,13 @@ export function cancelHtml(p: CancelEmail): string {
 <p style="margin:0 0 4px;color:${ALERT};font-size:14px;font-weight:600">Event cancelled</p>
 <h1 style="margin:0 0 10px;font-size:24px;line-height:1.2">${e(p.eventTitle)}</h1>
 <p style="margin:0 0 8px;font-size:14px;line-height:1.5">Hi ${e(first)}, ${e(lead(p))}</p>
-<p style="margin:0;font-size:14px;line-height:1.5">Your pass won't be accepted at the door.</p>
+<p style="margin:0;font-size:14px;line-height:1.5">Your pass won’t be accepted at the door.</p>
 ${p.paid ? `<p style="margin:8px 0 0;font-size:14px;line-height:1.5">${e(REFUND)}</p>` : ""}
 </td></tr>
 <tr><td style="padding:12px 20px 20px"><div style="border-top:1px dashed ${PERFORATION};padding-top:12px">
 <p style="margin:0 0 6px;font-size:14px;line-height:1.5">${e(ASK)}</p>
 <ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.5">${contacts}</ul>
-<p style="margin:12px 0 0;color:${MUTED};font-size:12px;line-height:1.5">You can reply to this email to reach the event's owner.</p>
+<p style="margin:12px 0 0;color:${MUTED};font-size:12px;line-height:1.5">You can reply to this email to reach the event’s owner.</p>
 </div></td></tr>
 </table>
 </td></tr></table>

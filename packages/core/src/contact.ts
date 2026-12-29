@@ -36,8 +36,8 @@ export const contactInput = z.object({
 		.toLowerCase()
 		.min(1, "Enter your email address.")
 		.max(EMAIL_MAX, "That email is too long.")
-		.pipe(z.email({ error: "That doesn't look like an email address." })),
-	topic: z.enum(CONTACT_TOPICS, { error: "Choose what it's about." }),
+		.pipe(z.email({ error: "That doesn’t look like an email address." })),
+	topic: z.enum(CONTACT_TOPICS, { error: "Choose what it’s about." }),
 	message: z
 		.string()
 		.trim()

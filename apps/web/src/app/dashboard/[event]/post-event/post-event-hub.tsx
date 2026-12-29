@@ -1,11 +1,5 @@
 import Link from "next/link";
-import {
-	AwardIcon,
-	ChatIcon,
-	ImageIcon,
-	MailIcon,
-	RightIcon,
-} from "@/components/icons";
+import { AwardIcon, ChatIcon, ImageIcon, MailIcon } from "@/components/icons";
 import styles from "./post-event.module.css";
 
 export type PostEventCounts = {
@@ -46,58 +40,62 @@ function plural(n: number, one: string, many: string): string {
 	return `${count.format(n)} ${n === 1 ? one : many}`;
 }
 
-/** What the Certificates card says of them now. */
-function certificateLine(c: PostEventCounts): string {
-	if (c.certificates === 0) return "Upload a design with guest names";
-	const parts = [plural(c.certificates, "certificate", "certificates")];
-	if (c.sent > 0) parts.push(`sent to ${plural(c.issued, "guest", "guests")}`);
-	if (c.scheduled > 0) parts.push(`${count.format(c.scheduled)} scheduled`);
-	if (c.sent === 0 && c.scheduled === 0) parts.push("not sent yet");
-	return parts.join(", ");
+/** A card's short line, and the number in its corner when one means something. */
+type CardState = { line: string; count?: { n: number; of: string } };
+
+function certificateCard(c: PostEventCounts): CardState {
+	if (c.fixes > 0)
+		return {
+			line: `${plural(c.fixes, "name fix", "name fixes")} to check`,
+			...(c.sent > 0 ? { count: { n: c.issued, of: "guests have one" } } : {}),
+		};
+	if (c.certificates === 0) return { line: "Add a design" };
+	if (c.sent > 0)
+		return { line: "Sent", count: { n: c.issued, of: "guests have one" } };
+	if (c.scheduled > 0) return { line: "Scheduled" };
+	return { line: "Not sent yet" };
 }
 
-/** What an email's card says once the event is over. */
-function emailLine(
+function emailCard(
 	state: EmailState,
 	sent: number,
 	audience: number,
-	who: [string, string],
 	nobody: string,
-	doing: string,
-): string {
-	if (state === "sent") return `Sent to ${plural(sent, "guest", "guests")}.`;
+	waiting: string,
+): CardState {
+	if (state === "sent") return { line: "Sent", count: { n: sent, of: "sent" } };
 	if (state === "scheduled")
-		return `Scheduled for ${plural(audience, who[0], who[1])}.`;
-	if (audience === 0) return nobody;
-	return `Off. ${plural(audience, who[0], who[1])} ${doing}.`;
+		return { line: "Scheduled", count: { n: audience, of: waiting } };
+	if (audience === 0) return { line: nobody };
+	return { line: "Off", count: { n: audience, of: waiting } };
 }
 
-/** What the Feedback card says once the event is over. */
-function feedbackLine(f: PostEventCounts["feedback"]): string {
+function feedbackCard(f: PostEventCounts["feedback"]): CardState {
 	if (f.answered > 0 && f.average !== null)
-		return `${f.average.toFixed(1)} average from ${plural(f.answered, "guest", "guests")}.`;
-	if (f.asked > 0)
-		return `Asked ${plural(f.asked, "guest", "guests")}. No answers yet.`;
-	if (f.asking) return "Asked in the thank-you email, once it goes.";
-	return "Off. Turn it on in the thank-you email.";
+		return {
+			line: `${f.average.toFixed(1)} average`,
+			count: { n: f.answered, of: "answers" },
+		};
+	if (f.asked > 0) return { line: "No answers yet" };
+	if (f.asking) return { line: "In the thank-you email" };
+	return { line: "Off" };
 }
 
-/** What the Photos and recap card says: which links are set. */
-function recapLine(r: PostEventCounts["recap"]): string {
-	if (r.video && r.album) return "Recap video and photo album added.";
-	if (r.video) return "Recap video added.";
-	if (r.album) return "Photo album added.";
-	return "Links to the recap video and photos";
+function recapCard(r: PostEventCounts["recap"]): CardState {
+	if (r.video && r.album) return { line: "Video and photos added" };
+	if (r.video) return { line: "Video added" };
+	if (r.album) return { line: "Photos added" };
+	return { line: "Not added yet" };
 }
 
 /**
- * Post Event's cards: one for each thing an event does after it ends. A
- * link to its own page that says where it stands; the emails and Feedback
- * stay closed (dashed) until the event ends, and say so in their line.
+ * Post Event's cards, in one row: one for each thing an event does after it
+ * ends, each a link to its own page with a short line on where it stands and,
+ * where one means something, a number in its corner. The emails and Feedback
+ * stay closed (dashed) until the event ends. On a narrow screen the row wraps.
  *
- *   ┌ Certificates            [1 name fix] ┐ ┌ Thank-you email   After… ┐
- *   │ 2 certificates, sent to 120 guests ›│ │ After the event, to …     │
- *   └─────────────────────────────────────┘ └──────────────────────────┘
+ *   [◎ Certificates  120] [✉ Thank-you  98] [▢ Feedback] [✉ Sorry…] [▣ Photos…]
+ *   [  Sent              ] [  Sent         ] [  Off      ] [  Off    ] [  Not…    ]
  */
 export function PostEventHub({
 	slug,
@@ -112,119 +110,100 @@ export function PostEventHub({
 	const base = `/dashboard/${encodeURIComponent(slug)}/post-event`;
 	return (
 		<ul className={styles.cards}>
-			<li>
-				<Link
-					className={`${styles.card} ${styles.cardLink}`}
-					href={`${base}/certificates`}
-				>
-					<span className={styles.icon} aria-hidden="true">
-						<AwardIcon />
-					</span>
-					<span className={styles.text}>
-						<span className={styles.titleRow}>
-							<h3 className={styles.title}>Certificates</h3>
-							{counts.fixes > 0 ? (
-								<span className={styles.badge}>
-									{plural(counts.fixes, "name fix", "name fixes")}
-								</span>
-							) : null}
-						</span>
-						<span className={styles.body}>{certificateLine(counts)}</span>
-					</span>
-					<RightIcon className={styles.go} />
-				</Link>
-			</li>
-			<EmailCard
-				over={over}
+			<Card
+				icon={AwardIcon}
+				open
+				href={`${base}/certificates`}
+				title="Certificates"
+				state={certificateCard(counts)}
+			/>
+			<Card
+				icon={MailIcon}
+				open={over}
 				href={`${base}/thank-you`}
 				title="Thank-you email"
-				closed="After the event, to checked-in guests"
-				line={emailLine(
+				state={emailCard(
 					counts.thankYou,
 					counts.thankYouSent,
 					counts.checkedIn,
-					["checked-in guest", "checked-in guests"],
-					"No one was checked in, so there's no one to thank.",
-					"to thank",
+					"No one checked in",
+					"checked-in guests",
 				)}
 			/>
-			<EmailCard
+			<Card
 				icon={ChatIcon}
-				over={over}
+				open={over}
 				href={`${base}/feedback`}
 				title="Feedback"
-				closed="After the event, in the thank-you email"
-				line={feedbackLine(counts.feedback)}
+				state={feedbackCard(counts.feedback)}
 			/>
-			<EmailCard
-				over={over}
+			<Card
+				icon={MailIcon}
+				open={over}
 				href={`${base}/sorry`}
 				title="Sorry we missed you"
-				closed="After the event, to guests who missed it"
-				line={emailLine(
+				state={emailCard(
 					counts.missed,
 					counts.missedSent,
 					counts.notCheckedIn,
-					["confirmed guest", "confirmed guests"],
-					"Every confirmed guest was checked in.",
-					"not checked in",
+					"Everyone came",
+					"guests not checked in",
 				)}
 			/>
 			{/* Open before the event too: the links can be ready when it ends. */}
-			<EmailCard
+			<Card
 				icon={ImageIcon}
-				over
+				open
 				href={`${base}/photos`}
 				title="Photos and recap"
-				closed=""
-				line={recapLine(counts.recap)}
+				state={recapCard(counts.recap)}
 			/>
 		</ul>
 	);
 }
 
-/** A card that is closed until the event ends, then a link to its page. */
-function EmailCard({
-	icon: Icon = MailIcon,
-	over,
+/** One card: a link once open; before the event ends, a dashed "After the event". */
+function Card({
+	icon: Icon,
+	open,
 	href,
 	title,
-	closed,
-	line,
+	state,
 }: {
-	icon?: typeof MailIcon;
-	over: boolean;
+	icon: typeof MailIcon;
+	open: boolean;
 	href: string;
 	title: string;
-	closed: string;
-	line: string;
+	state: CardState;
 }) {
+	const inside = (
+		<>
+			<span className={styles.icon} aria-hidden="true">
+				<Icon />
+			</span>
+			<span className={styles.text}>
+				<h3 className={styles.title}>{title}</h3>
+				<span className={styles.body}>
+					{open ? state.line : "After the event"}
+				</span>
+			</span>
+			{open && state.count ? (
+				<span className={styles.count}>
+					{count.format(state.count.n)}
+					<span className={styles.srOnly}> {state.count.of}</span>
+				</span>
+			) : null}
+		</>
+	);
 	return (
 		<li>
-			{over ? (
+			{open ? (
 				<Link className={`${styles.card} ${styles.cardLink}`} href={href}>
-					<span className={styles.icon} aria-hidden="true">
-						<Icon />
-					</span>
-					<span className={styles.text}>
-						<span className={styles.titleRow}>
-							<h3 className={styles.title}>{title}</h3>
-						</span>
-						<span className={styles.body}>{line}</span>
-					</span>
-					<RightIcon className={styles.go} />
+					{inside}
 				</Link>
 			) : (
 				<div className={styles.card} data-later="">
-					<span className={styles.icon} aria-hidden="true">
-						<Icon />
-					</span>
-					<span className={styles.text}>
-						<span className={styles.titleRow}>
-							<h3 className={styles.title}>{title}</h3>
-						</span>
-						<span className={styles.body}>{closed}</span>
-					</span>
+					{inside}
 				</div>
 			)}
 		</li>

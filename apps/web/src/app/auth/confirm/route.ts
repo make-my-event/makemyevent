@@ -44,15 +44,8 @@ export async function GET(request: NextRequest) {
 	});
 	if (error) return fail();
 
-	let next = safeRedirectPath(null);
-	const raw = request.cookies.get(NEXT_COOKIE)?.value;
-	if (raw) {
-		try {
-			next = safeRedirectPath(decodeURIComponent(raw));
-		} catch {
-			// keep the default
-		}
-	}
+	// Next has already decoded the cookie's value; it is never decoded again.
+	const next = safeRedirectPath(request.cookies.get(NEXT_COOKIE)?.value);
 
 	const response = NextResponse.redirect(
 		new URL(afterSignIn(next, data.user), request.url),

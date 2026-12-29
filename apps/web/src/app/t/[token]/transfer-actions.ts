@@ -30,7 +30,7 @@ import {
 
 export type TransferResult = { ok: true } | { ok: false; message: string };
 
-const BAD_LINK = "This link isn't valid. Use the one in your email.";
+const BAD_LINK = "This link isn’t valid. Use the one in your email.";
 const TRY_AGAIN = "Something went wrong. Try again.";
 
 const input = z.object({
@@ -50,20 +50,20 @@ const input = z.object({
 function refused(text: string): string | null {
 	if (/transfer: gone/.test(text)) return "This place is no longer yours.";
 	if (/transfer: off/.test(text))
-		return "This ticket can't be transferred. Contact the organizer.";
+		return "This ticket can’t be transferred. Contact the organizer.";
 	if (/transfer: started/.test(text))
-		return "The event has started, so tickets can't be transferred now.";
+		return "The event has started, so tickets can’t be transferred now.";
 	if (/transfer: checked in/.test(text))
-		return "You've already been checked in, so this ticket can't be transferred.";
+		return "You’ve already been checked in, so this ticket can’t be transferred.";
 	if (/transfer: pending/.test(text))
 		return "A transfer of this ticket is already waiting. Take it back first.";
 	if (/transfer: self/.test(text))
-		return "That's your own email. Enter the email of the person you're sending it to.";
+		return "That’s your own email. Enter the email of the person you’re sending it to.";
 	if (/transfer: registered/.test(text))
 		return "That person already has a place at this event, or is on its waiting list.";
 	if (/transfer: bad input/.test(text)) return "Check their name and email.";
 	if (/blocked contact/.test(text))
-		return "This ticket can't be sent to that email. Contact the organizer.";
+		return "This ticket can’t be sent to that email. Contact the organizer.";
 	return null;
 }
 
@@ -98,7 +98,7 @@ export async function startTransfer(
 	if (!emailConfigured())
 		return {
 			ok: false,
-			message: "Tickets can't be sent just now. Try again later.",
+			message: "Tickets can’t be sent just now. Try again later.",
 		};
 	const slow =
 		(await limited("guest.transfer", {})) ??
@@ -158,7 +158,7 @@ export async function startTransfer(
 		);
 		return {
 			ok: false,
-			message: "The email to them couldn't be sent. Try again in a minute.",
+			message: "The email to them couldn’t be sent. Try again in a minute.",
 		};
 	}
 	// The page again, in this answer: it now shows the transfer waiting.
@@ -183,7 +183,7 @@ export async function withdrawTransfer(token: string): Promise<TransferResult> {
 		return {
 			ok: false,
 			message:
-				"There's nothing to take back: it was already accepted, or taken back.",
+				"There’s nothing to take back: it was already accepted, or taken back.",
 		};
 	// Nothing to email: their link now says it was taken back.
 	return { ok: true };

@@ -24,7 +24,7 @@ export type DesignResult =
 	| { ok: false; message: string };
 
 const NOT_ALLOWED =
-	"You can't change this event's tickets. Ask its owner or an admin for the Organizer role.";
+	"You can’t change this event’s tickets. Ask its owner or an admin for the Organizer role.";
 const NOT_READ =
 	"That design could not be saved. Reload the page and try again.";
 

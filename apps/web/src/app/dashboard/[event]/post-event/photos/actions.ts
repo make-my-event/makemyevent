@@ -12,7 +12,7 @@ export type RecapResult =
 	| { ok: false; message: string; field?: "video" | "album" };
 
 const NOT_ALLOWED =
-	"You can't change this event. Ask its owner or an admin for the Organizer role.";
+	"You can’t change this event. Ask its owner or an admin for the Organizer role.";
 
 /**
  * The two recap links, as the person signed in, under the event's own

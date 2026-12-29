@@ -151,7 +151,7 @@ export function ProfileForm({
 		if (!online)
 			return fail(
 				null,
-				"You're offline. Connect to the internet, then try again.",
+				"You’re offline. Connect to the internet, then try again.",
 			);
 
 		const body = new FormData();
@@ -176,7 +176,7 @@ export function ProfileForm({
 		} catch {
 			return fail(
 				null,
-				"Couldn't reach MakeMyEvent. Check your connection, then try again.",
+				"Couldn’t reach MakeMyEvent. Check your connection, then try again.",
 			);
 		}
 		const answer = (await response.json().catch(() => ({}))) as {
@@ -187,7 +187,7 @@ export function ProfileForm({
 		if (!response.ok)
 			return fail(
 				answer.field ?? null,
-				answer.error ?? "Your changes couldn't be saved. Try again.",
+				answer.error ?? "Your changes couldn’t be saved. Try again.",
 				answer.linkIndex,
 			);
 
@@ -265,7 +265,7 @@ export function ProfileForm({
 							aria-describedby={`${id}-slug-help`}
 						/>
 						<p className={form.helper} id={`${id}-slug-help`}>
-							Can't change once created.
+							Can’t change once created.
 						</p>
 					</div>
 
@@ -456,7 +456,7 @@ export function ProfileForm({
 			<SocialLinksCard
 				value={draft.links}
 				onChange={(links) => set("links", links)}
-				lead="Shown on your organization's page"
+				lead="Shown on your organization’s page"
 				emptyText="No links yet."
 				error={
 					error?.field === "links"

@@ -391,29 +391,38 @@ model Event {
   doorConfirm      Boolean       @default(false) @map("door_confirm")
 
   // Post Event → Photos and recap: https links, shown once the event ends.
-  recapVideoUrl  String?            @map("recap_video_url")
-  recapAlbumUrl  String?            @map("recap_album_url")
-  links          EventLink[]
-  days           EventDay[]
-  ticketTypes    TicketType[]
-  certificates   Certificate[]
-  coupons        Coupon[]
-  postEmails     PostEventEmail[]
-  emailOptouts   EventEmailOptout[]
-  registrations  Registration[]
-  transfers      TicketTransfer[]
-  members        EventMember[]
-  doors          EventDoor[]
-  groups         EventGroup[]
-  goodies        EventGoodie[]
-  formFields     FormField[]
-  blocked        BlockedContact[]
-  addresses      EventAddress[]
-  orders         Order[]
-  refunds        Refund[]
-  withdrawals    Withdrawal[]
-  payoutDetails  PayoutDetails?
-  billingDetails BillingDetails?
+  recapVideoUrl   String?            @map("recap_video_url")
+  recapAlbumUrl   String?            @map("recap_album_url")
+  // The latest end the event has had since it had orders; withdrawals wait
+  // for it (20270109100000_payout_after_latest_end). Set only by a trigger.
+  latestSoldEndAt DateTime?          @map("latest_sold_end_at") @db.Timestamptz
+  // Event page colour (20270110090000_event_theme): solid, linear or radial,
+  // #rrggbb colours as picked; the page makes them readable (core eventTheme).
+  themeFill       String?            @map("theme_fill")
+  themeColor      String?            @map("theme_color")
+  themeColor2     String?            @map("theme_color_2")
+  themeAngle      Int?               @map("theme_angle") @db.SmallInt
+  links           EventLink[]
+  days            EventDay[]
+  ticketTypes     TicketType[]
+  certificates    Certificate[]
+  coupons         Coupon[]
+  postEmails      PostEventEmail[]
+  emailOptouts    EventEmailOptout[]
+  registrations   Registration[]
+  transfers       TicketTransfer[]
+  members         EventMember[]
+  doors           EventDoor[]
+  groups          EventGroup[]
+  goodies         EventGoodie[]
+  formFields      FormField[]
+  blocked         BlockedContact[]
+  addresses       EventAddress[]
+  orders          Order[]
+  refunds         Refund[]
+  withdrawals     Withdrawal[]
+  payoutDetails   PayoutDetails?
+  billingDetails  BillingDetails?
 
   @@index([hostUserId, startsAt])
   @@index([organizationId, startsAt])
@@ -1154,6 +1163,10 @@ model Order {
   // How the guest paid, from Cashfree's payment_group: upi, card,
   // net_banking, wallet, pay_later, emi or other (20270108090000_payment_method).
   paymentMethod          String?   @map("payment_method")
+  // A keyed hash of the network an unpaid checkout came from, never the
+  // address: one network holds at most 20 unpaid places of an event
+  // (20270109110000_hold_network_cap).
+  holdNetwork            String?   @map("hold_network")
   createdAt              DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt              DateTime  @default(now()) @map("updated_at") @db.Timestamptz
 

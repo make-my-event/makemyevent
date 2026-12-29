@@ -29,7 +29,7 @@ export type BlockResult =
 	| { ok: false; message: string };
 
 const NOT_ALLOWED =
-	"You can't change this event's blocklist. Ask its owner or an admin for the Organizer role.";
+	"You can’t change this event’s blocklist. Ask its owner or an admin for the Organizer role.";
 
 /** Blocks one or many, as pasted. All or none: one bad entry stops the rest. */
 export async function blockContacts(

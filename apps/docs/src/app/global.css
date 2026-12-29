@@ -1,0 +1,113 @@
+@import "tailwindcss";
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+
+/* ------------------------------------------------------------------
+   Colour. The values are design-spec.md's, the same as apps/web's
+   globals.css: change them there first, then here. Fumadocs' own colour
+   names below are only mapped onto them, never given values of their own.
+   ------------------------------------------------------------------ */
+:root {
+	--paper: #f7f6f2;
+	--ink: #1b1a18;
+	--stamp: #1f7a4d;
+	--perforation: #dad6cc;
+	--alert: #c0432a;
+	--muted: color-mix(in srgb, var(--ink) 65%, var(--paper));
+	--border-strong: color-mix(in srgb, var(--ink) 55%, var(--paper));
+	--surface: #fefdfc;
+	--tint: #eeece5;
+	--stamp-tint: #e6eee9;
+	color-scheme: light;
+}
+
+.dark {
+	--paper: #131211;
+	--ink: #e6e4de;
+	--stamp: #2d9b5e;
+	--perforation: #2a2925;
+	--alert: #ef4444;
+	--border-strong: color-mix(in srgb, var(--ink) 42%, var(--paper));
+	--surface: #1a1917;
+	--tint: #26251f;
+	--stamp-tint: #17281e;
+	color-scheme: dark;
+}
+
+:root,
+.dark,
+.dark #nd-sidebar {
+	--color-fd-background: var(--paper);
+	--color-fd-foreground: var(--ink);
+	--color-fd-muted: var(--tint);
+	--color-fd-muted-foreground: var(--muted);
+	--color-fd-popover: var(--surface);
+	--color-fd-popover-foreground: var(--ink);
+	--color-fd-card: var(--surface);
+	--color-fd-card-foreground: var(--ink);
+	--color-fd-border: var(--perforation);
+	--color-fd-primary: var(--stamp);
+	--color-fd-primary-foreground: var(--paper);
+	--color-fd-secondary: var(--tint);
+	--color-fd-secondary-foreground: var(--ink);
+	--color-fd-accent: var(--stamp-tint);
+	--color-fd-accent-foreground: var(--ink);
+	--color-fd-ring: var(--stamp);
+	--color-fd-overlay: color-mix(in srgb, var(--ink) 20%, transparent);
+	/* Callouts. The spec has no info or warning colour: a note is ink, a
+	   warning is alert (the spec's colour for what can go wrong), a tip is
+	   stamp. */
+	--color-fd-info: var(--muted);
+	--color-fd-warning: var(--alert);
+	--color-fd-error: var(--alert);
+	--color-fd-success: var(--stamp);
+	--color-fd-idea: var(--stamp);
+}
+
+/* ------------------------------------------------------------------
+   Typography, from design-spec.md: Bricolage Grotesque for headings, IBM
+   Plex Sans for everything else, IBM Plex Mono for code.
+   ------------------------------------------------------------------ */
+@theme inline {
+	--font-sans: var(--face-body), system-ui, -apple-system, sans-serif;
+	--font-mono: var(--face-mono), ui-monospace, "SFMono-Regular", monospace;
+}
+
+body {
+	font-family: var(--face-body), system-ui, -apple-system, sans-serif;
+}
+
+h1,
+h2,
+h3,
+.prose :where(h1, h2, h3) {
+	font-family: var(--face-display), system-ui, sans-serif;
+	font-weight: 700;
+}
+
+html {
+	scrollbar-gutter: stable;
+}
+
+/* Opening the search dialog locks scrolling; with the gutter above kept,
+   the page must not also shift by a scrollbar's width. */
+html > body[data-scroll-locked] {
+	/* biome-ignore lint/complexity/noImportantStyles: overrides the inline style the scroll lock sets. */
+	margin-right: 0px !important;
+	/* biome-ignore lint/complexity/noImportantStyles: same reason. */
+	--removed-body-scroll-bar-size: 0px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		/* biome-ignore lint/complexity/noImportantStyles: a reduced-motion override
+		   must win over every component rule, as in the web app. */
+		animation: none !important;
+		/* biome-ignore lint/complexity/noImportantStyles: same reason. */
+		transition: none !important;
+		/* biome-ignore lint/complexity/noImportantStyles: same reason. */
+		scroll-behavior: auto !important;
+	}
+}

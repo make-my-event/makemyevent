@@ -378,8 +378,8 @@ export function DirectoryControls({
 
 			{offline ? (
 				<p className={styles.offline} role="status">
-					You're offline. The list below may be out of date, and filters will
-					load once you're back online.
+					You’re offline. The list below may be out of date, and filters will
+					load once you’re back online.
 				</p>
 			) : null}
 

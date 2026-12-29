@@ -18,7 +18,7 @@ const IDLE: ContactState = { status: "idle" };
 const WITHOUT_SCRIPT =
 	"The contact form needs JavaScript. Turn it on, or email us instead.";
 const CHECK_FAILED =
-	"We couldn't check that you're not a bot. A content blocker or your network may be stopping it. Try again, or email us instead.";
+	"We couldn’t check that you’re not a bot. A content blocker or your network may be stopping it. Try again, or email us instead.";
 
 export function ContactForm({ siteKey }: { siteKey: string | null }) {
 	const [state, send, sending] = useActionState(sendContactMessage, IDLE);

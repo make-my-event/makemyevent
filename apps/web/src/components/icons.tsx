@@ -470,3 +470,17 @@ export function SoundOffIcon({ className }: IconProps) {
 		</Icon>
 	);
 }
+
+/** Two columns of three dots: a grip to drag by. */
+export function GripIcon({ className }: IconProps) {
+	return (
+		<Icon className={className}>
+			<circle cx="6" cy="3.5" r="0.75" />
+			<circle cx="10" cy="3.5" r="0.75" />
+			<circle cx="6" cy="8" r="0.75" />
+			<circle cx="10" cy="8" r="0.75" />
+			<circle cx="6" cy="12.5" r="0.75" />
+			<circle cx="10" cy="12.5" r="0.75" />
+		</Icon>
+	);
+}
