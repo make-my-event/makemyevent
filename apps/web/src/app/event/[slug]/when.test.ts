@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { eventWhen, shortWhen } from "./when.ts";
+import { cardWhen, eventWhen, shortWhen } from "./when.ts";
 
 const now = new Date("2026-11-29T10:00:00Z");
 const ist = "Asia/Kolkata";
@@ -46,4 +46,25 @@ test("next year says which", () => {
 
 test("registration opening time", () => {
 	assert.equal(shortWhen("2026-12-02T04:30:00Z", ist), "2 Dec, 10:00 am");
+});
+
+test("directory card: today, tomorrow, a later day, and on now", () => {
+	const now = new Date("2026-12-29T06:00:00Z"); // 11:30 am in India
+	const zone = "Asia/Kolkata";
+	assert.equal(
+		cardWhen("2026-12-29T10:01:00Z", null, zone, now),
+		"Today, 3:31 pm",
+	);
+	assert.equal(
+		cardWhen("2026-12-30T12:30:00Z", null, zone, now),
+		"Tomorrow, 6:00 pm",
+	);
+	assert.equal(
+		cardWhen("2027-02-06T04:00:00Z", null, zone, now),
+		"Sat 6 Feb 2027, 9:30 am",
+	);
+	assert.equal(
+		cardWhen("2026-12-28T04:00:00Z", "2026-12-30T12:00:00Z", zone, now),
+		"On now, until 30 Dec",
+	);
 });
