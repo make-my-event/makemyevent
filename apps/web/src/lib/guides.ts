@@ -42,6 +42,12 @@ export type Guide = {
 	sources?: { label: string; url: string }[];
 	/** When the sources were last read, ISO date. */
 	checked?: string;
+	/**
+	 * When this page's words last changed, ISO date: shown under its heading,
+	 * in its structured data and in the sitemap. Change it only with the
+	 * content, never on a timer.
+	 */
+	updated: string;
 };
 
 const FEE = PAID_TICKET_FEE_TEXT;
@@ -49,6 +55,7 @@ const FEE = PAID_TICKET_FEE_TEXT;
 export const USE_CASES: readonly Guide[] = [
 	{
 		slug: "college-fest-ticketing",
+		updated: "2026-12-09",
 		label: "College fest ticketing",
 		title: "College fest ticketing and registration",
 		description: `Run your college fest's registrations and passes on MakeMyEvent: day passes and pro-show tickets, UPI payments, a QR pass per student and fast gate check-in. Free events cost nothing; paid tickets ${FEE}.`,
@@ -109,6 +116,7 @@ export const USE_CASES: readonly Guide[] = [
 	},
 	{
 		slug: "hackathon-registration",
+		updated: "2026-12-09",
 		label: "Hackathon registration",
 		title: "Hackathon registration and check-in",
 		description:
@@ -153,6 +161,7 @@ export const USE_CASES: readonly Guide[] = [
 	},
 	{
 		slug: "college-club-events",
+		updated: "2026-12-09",
 		label: "College club events",
 		title: "Event registration for college clubs",
 		description:
@@ -199,6 +208,7 @@ export const USE_CASES: readonly Guide[] = [
 export const COMPARISONS: readonly Guide[] = [
 	{
 		slug: "google-forms-upi",
+		updated: "2026-12-09",
 		label: "vs Google Forms + UPI",
 		title: "MakeMyEvent vs Google Forms + UPI for event registration",
 		description:
@@ -290,6 +300,7 @@ export const COMPARISONS: readonly Guide[] = [
 	},
 	{
 		slug: "eventbrite",
+		updated: "2026-12-09",
 		label: "vs Eventbrite",
 		title: "MakeMyEvent vs Eventbrite for events in India",
 		description: `Comparing MakeMyEvent and Eventbrite for Indian events: fees in rupees (${FEE} per paid ticket, gateway included), UPI payments, QR passes and check-in.`,
@@ -369,6 +380,7 @@ export const COMPARISONS: readonly Guide[] = [
 	},
 	{
 		slug: "luma",
+		updated: "2026-12-09",
 		label: "vs Luma",
 		title: "MakeMyEvent vs Luma for events in India",
 		description: `Comparing MakeMyEvent and Luma: Luma's 5% platform fee on paid events on its free plan versus ${FEE} per paid ticket in rupees, gateway included, with UPI.`,

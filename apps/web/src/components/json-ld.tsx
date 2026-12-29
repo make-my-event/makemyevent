@@ -103,6 +103,30 @@ export function breadcrumbs(trail: { name: string; path: string }[]): Thing {
 	};
 }
 
+/**
+ * A content page, with when its words last changed (lib/page-dates.ts, or a
+ * guide's `updated`). The same date shows on the page itself.
+ */
+export function webPage(page: {
+	path: string;
+	name: string;
+	description: string;
+	dateModified: string;
+}): Thing {
+	const url = siteUrl(page.path);
+	return {
+		"@type": "WebPage",
+		"@id": `${url}#webpage`,
+		url,
+		name: page.name,
+		description: page.description,
+		dateModified: page.dateModified,
+		inLanguage: "en-IN",
+		isPartOf: { "@id": `${SITE_ORIGIN}/#website` },
+		publisher: { "@id": ORG_ID },
+	};
+}
+
 /** One graph, so the pieces can point at each other by @id. */
 export function graph(...things: Thing[]): Thing {
 	return { "@context": "https://schema.org", "@graph": things };

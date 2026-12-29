@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { breadcrumbs, graph, JsonLd } from "@/components/json-ld";
+import { breadcrumbs, graph, JsonLd, webPage } from "@/components/json-ld";
+import { LastUpdated } from "@/components/last-updated";
 import type { Guide } from "@/lib/guides";
 import { publicPageMetadata } from "@/lib/site";
 import styles from "../content.module.css";
@@ -102,6 +103,12 @@ export function GuidePage({
 		<main className={styles.page}>
 			<JsonLd
 				data={graph(
+					webPage({
+						path,
+						name: page.title,
+						description: page.description,
+						dateModified: page.updated,
+					}),
 					breadcrumbs([
 						{ name: "Home", path: "/" },
 						{ name: section.name, path: section.base },
@@ -124,6 +131,7 @@ export function GuidePage({
 					</nav>
 
 					<h1 className={styles.h1}>{page.h1}</h1>
+					<LastUpdated date={page.updated} />
 					<p className={styles.lede}>{page.lede}</p>
 
 					<div className={guide.actions}>
@@ -236,6 +244,8 @@ export function GuideIndex({
 	section,
 	h1,
 	lede,
+	description,
+	updated,
 	pages,
 	children,
 	cardsHeading,
@@ -243,6 +253,10 @@ export function GuideIndex({
 	section: GuideSection;
 	h1: string;
 	lede: string;
+	/** The page's meta description, repeated in its structured data. */
+	description: string;
+	/** When the page's words last changed (lib/page-dates.ts). */
+	updated: string;
 	pages: readonly Guide[];
 	/** Shown between the lede and the list, such as a summary table. */
 	children?: ReactNode;
@@ -252,6 +266,12 @@ export function GuideIndex({
 		<main className={styles.page}>
 			<JsonLd
 				data={graph(
+					webPage({
+						path: section.base,
+						name: section.name,
+						description,
+						dateModified: updated,
+					}),
 					breadcrumbs([
 						{ name: "Home", path: "/" },
 						{ name: section.name, path: section.base },
@@ -261,6 +281,7 @@ export function GuideIndex({
 			<div className={styles.inner}>
 				<div className={styles.column}>
 					<h1 className={styles.h1}>{h1}</h1>
+					<LastUpdated date={updated} />
 					<p className={styles.lede}>{lede}</p>
 				</div>
 				{children}

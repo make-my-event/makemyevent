@@ -1,16 +1,19 @@
 import Link from "next/link";
 import { COMPARE_ALL, COMPARISONS } from "@/lib/guides";
+import { PAGE_UPDATED } from "@/lib/page-dates";
 import { publicPageMetadata } from "@/lib/site";
 import { ComparisonTable, GuideIndex } from "../guide-page";
 import guide from "../guide.module.css";
 import { COMPARE_SECTION } from "./section";
 
+const DESCRIPTION =
+	"MakeMyEvent, Google Forms + UPI, Eventbrite and Luma side by side for events in India: fees in rupees, UPI payments, QR passes and check-in.";
+
 export const metadata = publicPageMetadata({
 	path: "/compare",
 	// Absolute: the template would add "— MakeMyEvent" a second time.
 	title: { absolute: "MakeMyEvent alternatives and comparisons" },
-	description:
-		"MakeMyEvent, Google Forms + UPI, Eventbrite and Luma side by side for events in India: fees in rupees, UPI payments, QR passes and check-in.",
+	description: DESCRIPTION,
 });
 
 const checkedFormat = new Intl.DateTimeFormat("en-IN", {
@@ -30,6 +33,8 @@ export default function ComparePage() {
 			section={COMPARE_SECTION}
 			h1="How MakeMyEvent compares."
 			lede="Honest comparisons with the tools organisers in India use today, with sources for every fact about them."
+			description={DESCRIPTION}
+			updated={PAGE_UPDATED["/compare"]}
 			pages={COMPARISONS}
 			cardsHeading="Each one in detail"
 		>
