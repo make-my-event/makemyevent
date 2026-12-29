@@ -511,11 +511,6 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 											<span className={styles.cellValue}>
 												{event.venueName ?? event.venueAddress}
 											</span>
-											{event.venueName && event.venueAddress ? (
-												<span className={styles.cellSub}>
-													{event.venueAddress}
-												</span>
-											) : null}
 										</span>
 									</a>
 								) : (

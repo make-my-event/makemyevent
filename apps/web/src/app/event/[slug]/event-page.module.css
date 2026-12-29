@@ -534,17 +534,6 @@ a.cell:hover .cellValue {
 	font-size: var(--text-caption);
 }
 
-/* The address under the place, two lines at most. */
-.cellSub {
-	display: -webkit-box;
-	overflow: hidden;
-	color: var(--muted);
-	font-size: var(--text-caption);
-	line-height: 1.4;
-	-webkit-box-orient: vertical;
-	-webkit-line-clamp: 2;
-}
-
 .links {
 	display: flex;
 	align-items: center;

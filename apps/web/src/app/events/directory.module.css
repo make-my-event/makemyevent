@@ -525,31 +525,33 @@
 	padding: var(--space-xs) var(--space-s) var(--space-s);
 }
 
-.when {
+/* The date and the place under the name: an icon says which line is which,
+   one line each, a long venue shortened. */
+.fact {
 	display: flex;
-	flex-wrap: wrap;
-	gap: 0 var(--space-xs);
+	min-width: 0;
+	align-items: center;
+	gap: var(--space-2xs);
 	margin: 0;
-	font-family: var(--font-mono);
+	color: var(--muted);
 	font-size: var(--text-caption);
 	line-height: 1.3;
 }
 
-.when time {
-	color: var(--stamp);
-	font-weight: 500;
+.fact svg {
+	flex: none;
 }
 
-.time,
-.place {
-	color: var(--muted);
-}
-
-.place {
+.fact > :last-child {
 	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+.fact time {
+	color: var(--ink);
+	font-weight: 500;
 }
 
 .cardTitle {
@@ -696,25 +698,9 @@
 	line-height: 1.4;
 }
 
-.venue {
-	display: flex;
-	min-width: 0;
-	align-items: center;
-	gap: var(--space-2xs);
-	margin: 0;
-	color: var(--muted);
+.card[data-view="compact"] .fact {
 	font-size: var(--text-small);
 	line-height: 1.4;
-}
-
-.venue svg {
-	flex: none;
-}
-
-.venue span {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
 }
 
 /* The price and the place, set apart like a ticket's stub. */
@@ -894,11 +880,6 @@ a.pageStep:hover {
 	border-radius: 0;
 }
 
-.whenBone {
-	width: 60%;
-	height: calc(var(--text-caption) * 1.3);
-}
-
 .titleBone {
 	width: 90%;
 	height: calc(var(--text-small) * 1.3);
@@ -906,6 +887,11 @@ a.pageStep:hover {
 
 .hostBone {
 	width: 45%;
+	height: calc(var(--text-caption) * 1.3);
+}
+
+.factBone {
+	width: 60%;
 	height: calc(var(--text-caption) * 1.3);
 }
 

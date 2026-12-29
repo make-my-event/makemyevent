@@ -299,9 +299,10 @@ export function ResultsSkeleton({ view }: { view: DirectoryFilters["view"] }) {
 								<span className={`${styles.bone} ${styles.posterBone}`} />
 							</span>
 							<div className={styles.body}>
-								<span className={`${styles.bone} ${styles.whenBone}`} />
 								<span className={`${styles.bone} ${styles.titleBone}`} />
 								<span className={`${styles.bone} ${styles.hostBone}`} />
+								<span className={`${styles.bone} ${styles.factBone}`} />
+								<span className={`${styles.bone} ${styles.factBone}`} />
 							</div>
 							{view === "compact" ? (
 								<div className={styles.foot}>
