@@ -23,7 +23,7 @@ const ROLE_HINTS: Record<MemberRole, string> = {
 const WORDING: TeamWording = {
 	roleHints: ROLE_HINTS,
 	removeLead: (name) =>
-		`${name} loses this role, and with it the organization's events, straight away. You can add them again later.`,
+		`${name} loses this role, and with it the organization’s events, straight away. You can add them again later.`,
 };
 
 /** The event Team card, writing to the organization's team. */

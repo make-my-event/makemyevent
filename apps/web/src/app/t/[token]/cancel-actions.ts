@@ -43,9 +43,9 @@ type Cancelled = {
 function refused(text: string): string | null {
 	if (/cancel: gone/.test(text)) return "This place is already cancelled.";
 	if (/cancel: started/.test(text))
-		return "The event has started, so places can't be cancelled here. Contact the organizer.";
+		return "The event has started, so places can’t be cancelled here. Contact the organizer.";
 	if (/cancel: checked in/.test(text))
-		return "You've already been checked in, so this place can't be cancelled.";
+		return "You’ve already been checked in, so this place can’t be cancelled.";
 	if (/cancel: paid/.test(text))
 		return "A paid place is cancelled by the organizer, who handles refunds. Reply to your ticket email to reach them.";
 	if (/cancel: team/.test(text))
@@ -59,7 +59,7 @@ export async function cancelSelf(token: string): Promise<CancelResult> {
 	if (!claims)
 		return {
 			ok: false,
-			message: "This link isn't valid. Use the one in your email.",
+			message: "This link isn’t valid. Use the one in your email.",
 		};
 	const slow = await limited("guest.self_cancel", {});
 	if (slow) return { ok: false, message: slow.message };

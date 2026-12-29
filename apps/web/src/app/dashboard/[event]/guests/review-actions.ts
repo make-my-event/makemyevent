@@ -38,7 +38,7 @@ export type ReviewResult =
 /** The most guests one bulk review takes: a page of the list. */
 const BULK_REVIEWS = 50;
 
-const NOT_ALLOWED = "You can't review guests for this event.";
+const NOT_ALLOWED = "You can’t review guests for this event.";
 
 type Reviewed = {
 	outcome: "confirmed" | "offered" | "rejected";
@@ -229,7 +229,7 @@ export async function reviewGuest(
 					ok: true,
 					emailNote:
 						told.note ??
-						`Rejected, but the email to ${done.row.attendee_email} didn't send. Their page shows the decision.`,
+						`Rejected, but the email to ${done.row.attendee_email} didn’t send. Their page shows the decision.`,
 				};
 	}
 	const told = await tellAccepted(user, eventId, done.row);
@@ -239,8 +239,8 @@ export async function reviewGuest(
 		emailNote:
 			told.note ??
 			(done.row.outcome === "offered"
-				? `Accepted, but the link to pay didn't reach ${done.row.attendee_email}. Their place is still held.`
-				: `Accepted, but their pass didn't send. Send it again from their pass.`),
+				? `Accepted, but the link to pay didn’t reach ${done.row.attendee_email}. Their place is still held.`
+				: `Accepted, but their pass didn’t send. Send it again from their pass.`),
 	};
 }
 
@@ -381,7 +381,7 @@ export async function offerAgain(
 					"No place is free on this ticket. Raise its limit on Tickets first.",
 			};
 		if (/waitlist: not waiting/.test(text))
-			return { ok: false, message: "They're no longer waiting to pay." };
+			return { ok: false, message: "They’re no longer waiting to pay." };
 		const message = refusal(error);
 		if (message) return { ok: false, message };
 		throw error;
@@ -394,6 +394,6 @@ export async function offerAgain(
 				ok: true,
 				emailNote:
 					told.note ??
-					`Held again, but the link to pay didn't reach ${row.attendee_email}.`,
+					`Held again, but the link to pay didn’t reach ${row.attendee_email}.`,
 			};
 }

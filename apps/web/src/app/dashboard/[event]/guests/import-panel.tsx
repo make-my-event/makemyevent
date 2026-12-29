@@ -33,7 +33,7 @@ const SHOWN_ROWS = 100;
 /** A call that didn't come back: said in the panel, never a broken page. */
 const FAILED: { ok: false; message: string; confirm?: boolean } = {
 	ok: false,
-	message: "That didn't go through. Check your connection and try again.",
+	message: "That didn’t go through. Check your connection and try again.",
 };
 
 /**
@@ -335,7 +335,7 @@ export function ImportPanel({
 						className={styles.textLink}
 						onClick={downloadTemplate}
 					>
-						<DownloadIcon /> Download a template with your form's questions
+						<DownloadIcon /> Download a template with your form’s questions
 					</button>
 
 					<label className={styles.formRow}>
@@ -390,7 +390,7 @@ export function ImportPanel({
 						</label>
 					) : (
 						<p className={styles.formNote}>
-							Emailing passes isn't set up yet; guests are added with their
+							Emailing passes isn’t set up yet; guests are added with their
 							codes.
 						</p>
 					)}
@@ -403,7 +403,7 @@ export function ImportPanel({
 							<p className={styles.previewSummary}>
 								<strong>{preview.good}</strong>{" "}
 								{preview.good === 1 ? "guest" : "guests"} can be added
-								{bad.length ? `, ${bad.length} can't` : ""}.
+								{bad.length ? `, ${bad.length} can’t` : ""}.
 							</p>
 							{preview.missing.length > 0 ? (
 								<p className={styles.fieldError}>
@@ -424,7 +424,7 @@ export function ImportPanel({
 							{bad.length > 0 ? (
 								<table className={styles.previewTable}>
 									<caption className={styles.srOnly}>
-										Rows that can't be added
+										Rows that can’t be added
 									</caption>
 									<thead>
 										<tr>

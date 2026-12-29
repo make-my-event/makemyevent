@@ -42,7 +42,7 @@ export default async function PhotosPage({ params }: Props) {
 						: showing
 							? "On the event page."
 							: !live
-								? "On the event page once it's published and has ended."
+								? "On the event page once it’s published and has ended."
 								: "On the event page once it ends."}
 				</p>
 			</header>

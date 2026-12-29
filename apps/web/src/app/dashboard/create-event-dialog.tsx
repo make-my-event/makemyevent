@@ -107,7 +107,7 @@ export function CreateEventButton({
 				</span>
 			</button>
 
-			{/* biome-ignore lint/a11y/useKeyWithClickEvents: the click only closes on a backdrop press; Escape is the keyboard's way out, built into <dialog> */}
+			{/* biome-ignore lint/a11y/useKeyWithClickEvents: the click only closes on a backdrop press; Escape is the keyboard’s way out, built into <dialog> */}
 			<dialog
 				ref={dialogRef}
 				className={styles.dialog}

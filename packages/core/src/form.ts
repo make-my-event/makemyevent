@@ -311,7 +311,7 @@ export const OP_INFO: Record<ConditionOp, OpInfo> = {
 	any_of: { label: "is any of", value: "options" },
 	none_of: { label: "is none of", value: "options" },
 	includes: { label: "includes", value: "option" },
-	excludes: { label: "doesn't include", value: "option" },
+	excludes: { label: "doesn’t include", value: "option" },
 	yes: { label: "is yes", value: "none" },
 	no: { label: "is no", value: "none" },
 	eq: { label: "=", value: "number" },
@@ -742,8 +742,8 @@ export function formProblems(
 				null,
 				"form",
 				core === "name"
-					? "The form must ask for the guest's name."
-					: "The form must ask for the guest's email.",
+					? "The form must ask for the guest’s name."
+					: "The form must ask for the guest’s email.",
 			);
 	}
 
@@ -860,7 +860,7 @@ function settingsProblems(
 		else if (max != null && (!isCount(max) || max < 1 || max > cap))
 			add(id, "validation", `The most is between 1 and ${cap} characters.`);
 		else if (min != null && max != null && min > max)
-			add(id, "validation", "The least can't be more than the most.");
+			add(id, "validation", "The least can’t be more than the most.");
 	}
 	if (
 		field.kind === "number" &&
@@ -868,7 +868,7 @@ function settingsProblems(
 		s.max != null &&
 		s.min > s.max
 	)
-		add(id, "validation", "The smallest can't be more than the largest.");
+		add(id, "validation", "The smallest can’t be more than the largest.");
 	if (field.kind === "checkboxes") {
 		const count = s.options?.length ?? 0;
 		const { minSelected: min, maxSelected: max } = s;
@@ -876,12 +876,12 @@ function settingsProblems(
 			add(
 				id,
 				"validation",
-				"They can't be asked to pick more options than there are.",
+				"They can’t be asked to pick more options than there are.",
 			);
 		else if (max != null && (!isCount(max) || max < 1))
 			add(id, "validation", "The most to pick is at least 1.");
 		else if (min != null && max != null && min > max)
-			add(id, "validation", "The least can't be more than the most.");
+			add(id, "validation", "The least can’t be more than the most.");
 	}
 	if (field.kind === "date") {
 		if (s.earliest != null && !isDate(s.earliest))
@@ -964,7 +964,7 @@ function showIfProblems(
 			if (!source) {
 				fail(
 					condition.source === id
-						? "A question can't depend on itself."
+						? "A question can’t depend on itself."
 						: "This depends on a question that is gone or now below it. Choose another.",
 				);
 				return;
@@ -978,7 +978,7 @@ function showIfProblems(
 			}
 		}
 		if (!ops.includes(condition.op)) {
-			fail("That test doesn't fit this question. Choose another.");
+			fail("That test doesn’t fit this question. Choose another.");
 			return;
 		}
 		const v = condition.value;
@@ -1339,9 +1339,9 @@ export function answerProblem(
 		case "date": {
 			if (!isDate(value)) return "Choose a date.";
 			if (s.noFuture && value > today)
-				return "Choose a date that isn't in the future.";
+				return "Choose a date that isn’t in the future.";
 			if (s.noPast && value < today)
-				return "Choose a date that isn't in the past.";
+				return "Choose a date that isn’t in the past.";
 			if (s.earliest && value < s.earliest)
 				return `Choose ${s.earliest} or later.`;
 			if (s.latest && value > s.latest) return `Choose ${s.latest} or earlier.`;
@@ -1442,7 +1442,7 @@ export const FIELD_PRESETS: readonly FieldPreset[] = [
 		label: "City",
 		keywords: "location town place",
 		build: () =>
-			preset("short_text", "City", { placeholder: "Where you're coming from" }),
+			preset("short_text", "City", { placeholder: "Where you’re coming from" }),
 	},
 	{
 		id: "tshirt",
@@ -1527,7 +1527,7 @@ export const FIELD_PRESETS: readonly FieldPreset[] = [
 		label: "Code of conduct",
 		keywords: "consent agree terms rules conduct",
 		build: () =>
-			preset("consent", "I agree to follow the event's code of conduct", {
+			preset("consent", "I agree to follow the event’s code of conduct", {
 				required: true,
 			}),
 	},

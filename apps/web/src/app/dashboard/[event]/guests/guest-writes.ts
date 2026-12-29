@@ -81,7 +81,7 @@ export type GuestWriteResult =
 	  };
 
 const NOT_ALLOWED =
-	"You can't change guests on this event. Ask its owner or an admin for the Organizer role.";
+	"You can’t change guests on this event. Ask its owner or an admin for the Organizer role.";
 
 /** Thrown inside a transaction to end it, writing nothing, with a result. */
 class Refused extends Error {
@@ -232,7 +232,7 @@ async function checked(
 		if (blocked)
 			throw new Refused({
 				ok: false,
-				message: `${blocked.value} is on this event's blocklist.`,
+				message: `${blocked.value} is on this event’s blocklist.`,
 			});
 	}
 	return submission;
@@ -258,7 +258,7 @@ function failure(
 	if (/blocked contact/.test(text))
 		return {
 			ok: false,
-			message: "That email is on this event's blocklist.",
+			message: "That email is on this event’s blocklist.",
 			...(emailFieldId
 				? { problems: { [emailFieldId]: "On the blocklist." } }
 				: {}),
@@ -276,7 +276,7 @@ function failure(
 		return {
 			ok: false,
 			message:
-				"Their place was refunded, so it can't be given back. They can book again.",
+				"Their place was refunded, so it can’t be given back. They can book again.",
 		};
 	if (/payment not recorded/.test(text))
 		return {
@@ -757,7 +757,7 @@ export async function setCancelled(
 				return {
 					ok: true,
 					id: registrationId,
-					emailNote: `Cancelled, but the email to ${email.guestEmail} didn't send.`,
+					emailNote: `Cancelled, but the email to ${email.guestEmail} didn’t send.`,
 				};
 		}
 		return { ok: true, id: registrationId };
@@ -801,7 +801,7 @@ export async function offerPlace(
 					"No place is free on this ticket. Raise its limit, or give them a place anyway.",
 			};
 		if (/waitlist: not waiting/.test(text))
-			return { ok: false, message: "They're no longer on the waiting list." };
+			return { ok: false, message: "They’re no longer on the waiting list." };
 		if (/not allowed/.test(text)) return { ok: false, message: NOT_ALLOWED };
 		throw error;
 	}

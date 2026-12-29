@@ -207,7 +207,7 @@ export default async function OrderPage({ params }: Props) {
 				</p>
 				<h1 className={styles.title} id="order-title">
 					{declined
-						? "Your payment didn't go through"
+						? "Your payment didn’t go through"
 						: "Confirming your payment"}
 				</h1>
 				{declined ? (

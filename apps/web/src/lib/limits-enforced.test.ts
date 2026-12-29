@@ -17,6 +17,8 @@ const NO_LIMIT: Record<string, string> = {
 	"app/admin/withdrawals/actions.ts rejectWithdrawalBatch":
 		"asks in decideBatch()",
 	"app/auth/signout/route.ts POST": "ends the caller's own session",
+	"app/event/[slug]/calendar.ics/route.ts GET":
+		"a read of the event page's own cached data, as the page itself",
 	"app/dashboard/[event]/goodies/actions.ts goodieHandouts": "a read",
 	"app/dashboard/[event]/overview/live-actions.ts newestRegistration":
 		"a read, one indexed row",

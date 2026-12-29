@@ -13,7 +13,7 @@ export default function BlocklistLoading() {
 					<span className={styles.back}>Guests</span>
 					<h3 className={styles.title}>Blocklist</h3>
 					<p className={styles.lead}>
-						Emails and phone numbers that can't register for this event. Changes
+						Emails and phone numbers that can’t register for this event. Changes
 						save as you make them.
 					</p>
 				</header>

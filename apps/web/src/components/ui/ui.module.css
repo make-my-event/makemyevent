@@ -21,6 +21,21 @@
 
 /* ---- Touch target ---------------------------------------------------- */
 
+/* A text link shorter than 24px keeps its look, but its click area grows
+   above and below to 24px, the WCAG 2.2 target minimum, without moving
+   anything around it (26px, so rounding never leaves it short). The link must be positioned (relative) for the area
+   to hang off it. Before .touch, so a touch screen's larger area wins. */
+.target::after {
+	position: absolute;
+	top: 50%;
+	right: 0;
+	left: 0;
+	height: 26px;
+	min-height: 100%;
+	translate: 0 -50%;
+	content: "";
+}
+
 /* A compact (32px) control keeps its look, but on a touch screen its tap
    area reaches the Touch height (44px), as the Vercel guidelines ask of
    anything smaller than a finger. It grows above and below only: compact
@@ -32,6 +47,10 @@
 	.touch::after {
 		position: absolute;
 		inset: calc((var(--control-compact) - var(--control)) / 2) 0;
+		/* Clears .target's band when a link has both. */
+		height: auto;
+		min-height: 0;
+		translate: none;
 		content: "";
 	}
 }

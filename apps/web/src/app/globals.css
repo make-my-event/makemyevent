@@ -273,6 +273,12 @@ svg {
 	outline-offset: 2px;
 }
 
+/* The skip link sends focus to <main> (components/skip-link.tsx); the page
+   itself needs no ring around it. */
+main[tabindex="-1"]:focus-visible {
+	outline: none;
+}
+
 /* The theme switch crossfades the page (components/theme-toggle.tsx). */
 ::view-transition-old(root),
 ::view-transition-new(root) {

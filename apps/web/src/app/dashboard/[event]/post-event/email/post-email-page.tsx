@@ -37,7 +37,7 @@ const COPY: Record<
 		title: "Thank-you email",
 		closedBody:
 			"The thank-you email goes to guests who were checked in, so it can be written and sent once the event is over.",
-		nobody: "No one was checked in, so there's no one to thank.",
+		nobody: "No one was checked in, so there’s no one to thank.",
 		goesTo: (n, one) =>
 			`Goes to the ${n} ${one ? "guest who was" : "guests who were"} checked in.`,
 		note: null,
@@ -45,11 +45,11 @@ const COPY: Record<
 	missed: {
 		title: "Sorry we missed you",
 		closedBody:
-			"This email goes to confirmed guests who weren't checked in, so it can be written and sent once the event is over.",
+			"This email goes to confirmed guests who weren’t checked in, so it can be written and sent once the event is over.",
 		nobody:
-			"Every confirmed guest was checked in, so there's no one to send it to.",
+			"Every confirmed guest was checked in, so there’s no one to send it to.",
 		goesTo: (n, one) =>
-			`Goes to the ${n} confirmed ${one ? "guest who wasn't" : "guests who weren't"} checked in.`,
+			`Goes to the ${n} confirmed ${one ? "guest who wasn’t" : "guests who weren’t"} checked in.`,
 		note: "Some guests may have come without being scanned. Check them in on Guests before sending, so they get the thank-you email instead.",
 	},
 };

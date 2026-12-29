@@ -75,7 +75,7 @@ export function readGoodie(form: GoodieForm): Read {
 			return {
 				ok: false,
 				field: "stock",
-				message: `Stock is less than one guest's ${each}.`,
+				message: `Stock is less than one guest’s ${each}.`,
 			};
 	}
 	const ticketIds = [...new Set(form.ticketIds)];
@@ -135,14 +135,14 @@ export function giveKind(outcome: GiveOutcome): ScanKind {
 export const GIVE_WORDS: Record<GiveOutcome, string> = {
 	given: "",
 	already: "",
-	not_in: "They haven't checked in. Check them in first, then give it.",
-	not_for_ticket: "Their ticket doesn't include this.",
+	not_in: "They haven’t checked in. Check them in first, then give it.",
+	not_for_ticket: "Their ticket doesn’t include this.",
 	none_left: "All of it has been handed out.",
-	not_running: "The event doesn't run today.",
+	not_running: "The event doesn’t run today.",
 	not_confirmed: "Their ticket is cancelled or still on the waiting list.",
 	retired: "An organizer took this off the scanner. Pick another.",
 	unknown:
-		"This isn't a ticket for this event. Check the code, or send them to the help desk.",
+		"This isn’t a ticket for this event. Check the code, or send them to the help desk.",
 	other_event: "This ticket is for a different event.",
 	reissued: "This pass was reissued. Ask for the newest email from the event.",
 };

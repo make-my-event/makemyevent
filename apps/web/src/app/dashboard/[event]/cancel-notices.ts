@@ -73,7 +73,7 @@ export async function sendCancelNotices(
 		return { event, due };
 	});
 	if (!data)
-		return { ok: false, message: "You can't email this event's guests." };
+		return { ok: false, message: "You can’t email this event’s guests." };
 	const { event, due } = data;
 	if (event.status !== "cancelled")
 		return { ok: false, message: "Only a cancelled event sends these." };

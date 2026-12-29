@@ -5,6 +5,9 @@ import {
 	percentOff,
 	SHOW_IF_OPS,
 	type ShowIfOp,
+	eventThemeCss,
+	googleCalendarUrl,
+	outlookCalendarUrl,
 } from "@makemyevent/core";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -34,6 +37,8 @@ import { type CardTicket, RegistrationCard } from "./registration-card";
 import { eventState, releases, ticketState } from "./registration-state";
 import { eventJsonLd } from "./structured-data";
 import { eventWhen, shortWhen } from "./when";
+import { AddToCalendar } from "./add-to-calendar";
+import { calendarEventOf, eventSummary } from "./event-calendar";
 import { openCoupon } from "./open-coupon";
 import { openInvite } from "./open-invite";
 import { formatMoney } from "@/lib/money";
@@ -90,28 +95,13 @@ function posterOf(event: PublicEvent) {
 	};
 }
 
-/** The first words of the About text, for search results and link previews. */
-function summary(event: PublicEvent): string {
-	const words: string[] = [];
-	const walk = (node: unknown): void => {
-		if (words.join(" ").length > 200 || typeof node !== "object" || !node)
-			return;
-		const n = node as { type?: string; text?: string; content?: unknown[] };
-		if (n.type === "text" && n.text) words.push(n.text);
-		for (const child of n.content ?? []) walk(child);
-	};
-	walk(event.about);
-	const text = words.join(" ").replace(/\s+/g, " ").trim();
-	return text.length > 160 ? `${text.slice(0, 157).trimEnd()}…` : text;
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const { slug } = await params;
 	const found = await load(slug);
 	if (!found) return { title: "Event not found", robots: { index: false } };
 	const { event, preview } = found;
 	const poster = posterOf(event);
-	const description = summary(event) || `${event.title} on MakeMyEvent.`;
+	const description = eventSummary(event) || `${event.title} on MakeMyEvent.`;
 	return {
 		title: event.title,
 		description,
@@ -251,6 +241,11 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 	const when = event.startsAt
 		? eventWhen(event.startsAt, event.endsAt, event.timeZone, now)
 		: null;
+	// Add to calendar, while there is something still to go to.
+	const calendarEntry =
+		state.kind === "ended" || state.kind === "cancelled"
+			? null
+			: calendarEventOf(event, url);
 	// A release waits for its ticket to sell out or close. The database
 	// checks the same when someone registers; this only decides what shows.
 	const released = new Set(
@@ -352,8 +347,19 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 	const host = event.hosts[0];
 	const going = places.total;
 
+	const themeCss = eventThemeCss(event.theme, "[data-event-theme]");
+
 	return (
-		<>
+		<div className={styles.theme} data-event-theme="">
+			{themeCss ? (
+				// Built in core from checked #rrggbb codes only (eventThemeCss),
+				// never from text an organizer typed.
+				<style
+					// biome-ignore lint/security/noDangerouslySetInnerHtml: computed colours only
+					dangerouslySetInnerHTML={{ __html: themeCss }}
+				/>
+			) : null}
+			{themeCss ? <div className={styles.wash} aria-hidden="true" /> : null}
 			<div className={backdrop.backdrop} aria-hidden="true" />
 			<main className={styles.page} id="main">
 				{/* Phones: whose page this is, before the event, as MakeMyPass
@@ -476,10 +482,16 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 												</time>{" "}
 												<span className={styles.cellZone}>{when.zone}</span>
 											</p>
-											<p className={`${styles.cellSub} ${styles.zoneSub}`}>
-												{when.zone}
-											</p>
 										</div>
+										{calendarEntry ? (
+											<span className={styles.cellAction}>
+												<AddToCalendar
+													google={googleCalendarUrl(calendarEntry)}
+													outlook={outlookCalendarUrl(calendarEntry)}
+													ics={`/event/${encodeURIComponent(event.slug)}/calendar.ics`}
+												/>
+											</span>
+										) : null}
 									</div>
 								) : null}
 								{hasPlace ? (
@@ -651,7 +663,7 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 									</a>
 								) : null}
 							</div>
-							{/* The ticket's Location row already names the venue and
+							{/* The ticket’s Location row already names the venue and
 							    shows the address cut short: here, the map, then the
 							    whole address once. */}
 							{hasMap ? (
@@ -684,6 +696,6 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 					</nav>
 				</footer>
 			</main>
-		</>
+		</div>
 	);
 }

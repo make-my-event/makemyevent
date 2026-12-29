@@ -23,7 +23,7 @@ export type RemovalSummary =
 
 export type RemoveResult = { ok: true } | { ok: false; message: string };
 
-const NOT_YOURS = "Only the event's owner can remove it.";
+const NOT_YOURS = "Only the event’s owner can remove it.";
 
 /** Counted under the owner's own row-level security, which shows them all. */
 export async function removalSummary(eventId: string): Promise<RemovalSummary> {

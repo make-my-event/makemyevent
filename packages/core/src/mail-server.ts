@@ -56,7 +56,7 @@ export function readMailServer(
 		return {
 			ok: false,
 			field: "host",
-			message: "Enter the server's name, like smtp.gmail.com.",
+			message: "Enter the server’s name, like smtp.gmail.com.",
 		};
 	const port = Number(input.port.trim());
 	if (!(MAIL_PORTS as readonly number[]).includes(port))
@@ -78,7 +78,7 @@ export function readMailServer(
 			ok: false,
 			field: "password",
 			message:
-				"That password can't be right: it's too long or has line breaks.",
+				"That password can’t be right: it’s too long or has line breaks.",
 		};
 	if (password.length === 0 && !hasSavedPassword)
 		return { ok: false, field: "password", message: "Enter the password." };

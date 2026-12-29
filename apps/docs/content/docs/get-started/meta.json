@@ -1,0 +1,11 @@
+{
+	"title": "Get started",
+	"defaultOpen": true,
+	"pages": [
+		"sign-in",
+		"create-an-organization",
+		"create-an-event",
+		"event-page",
+		"publish-and-share"
+	]
+}

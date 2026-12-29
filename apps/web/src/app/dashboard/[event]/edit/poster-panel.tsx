@@ -244,7 +244,7 @@ export function PosterPanel({
 						</button>
 					) : null}
 				</div>
-				{/* Over the poster's top corner, not under it: the column keeps
+				{/* Over the poster’s top corner, not under it: the column keeps
 				    its height whether or not there is a poster. */}
 				{media.poster ? (
 					<div className={styles.posterTools}>

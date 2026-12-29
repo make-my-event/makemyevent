@@ -23,9 +23,9 @@ export type ContactState = {
 };
 
 const NOT_CHECKED =
-	"We couldn't check that you're not a bot. Try again, or email us instead.";
+	"We couldn’t check that you’re not a bot. Try again, or email us instead.";
 
-const UNAVAILABLE = `The form can't send just now. Email ${BUSINESS.email} instead.`;
+const UNAVAILABLE = `The form can’t send just now. Email ${BUSINESS.email} instead.`;
 
 function text(form: FormData, key: ContactField): string {
 	const value = form.get(key);
@@ -93,7 +93,7 @@ export async function sendContactMessage(
 		return {
 			status: "idle",
 			error: sent.retry
-				? "Your message didn't send. Try again in a moment."
+				? "Your message didn’t send. Try again in a moment."
 				: UNAVAILABLE,
 			values,
 			at,

@@ -125,7 +125,7 @@ export function WhoGetsIt({
 				setResult(found.ok ? found : { error: found.message });
 			} catch {
 				if (live)
-					setResult({ error: "The count couldn't be loaded. Try again." });
+					setResult({ error: "The count couldn’t be loaded. Try again." });
 			} finally {
 				if (live) setCounting(false);
 			}
@@ -441,7 +441,7 @@ function RuleParams({
 					}
 				>
 					<option value="on_team">Is on a team</option>
-					<option value="no_team">Isn't on a team</option>
+					<option value="no_team">Isn’t on a team</option>
 				</select>
 			);
 		case "ticket":
@@ -575,7 +575,7 @@ function Picker({
 		const result = await findCertificateGuests(eventId, text).catch(() => null);
 		setSearching(false);
 		if (!result?.ok) {
-			setNote(result?.message ?? "That list couldn't be read. Try again.");
+			setNote(result?.message ?? "That list couldn’t be read. Try again.");
 			return;
 		}
 		const fresh = result.guests.filter((g) => !chosen.includes(g.id));

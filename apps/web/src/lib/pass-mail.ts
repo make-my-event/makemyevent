@@ -11,6 +11,7 @@ import { whenText, whereText } from "./event-text";
 import { env } from "./env";
 import { signPass, signView } from "./pass-token";
 import { qrPng } from "./qr";
+import { limited } from "./rate-limit";
 import { sendEventEmail } from "./event-email";
 
 /**
@@ -82,8 +83,9 @@ export type PassMailGuest = {
 /**
  * Every pass of a booking, one email each (so each can be forwarded to
  * whoever uses it). A group's passes all go to the buyer, numbered; a
- * team's each go to their own member, who is named on the place. True when
- * all of them went.
+ * team's each go to their own member, who is named on the place; each
+ * member's inbox counts against what it may be sent (passes.recipient), and
+ * one that has had too many is skipped. True when all of them went.
  */
 export async function emailPasses(
 	master: Buffer,
@@ -105,6 +107,16 @@ export async function emailPasses(
 	const numbered =
 		places.length > 1 && places.every((p) => to(p) === guest.attendeeEmail);
 	for (const [i, place] of places.entries()) {
+		// The caller charged the buyer's inbox. Anyone else's (a team member's,
+		// typed by whoever registered) is charged here, so one registration
+		// can't send passes to many inboxes past what each may be sent.
+		if (
+			to(place) !== guest.attendeeEmail &&
+			(await limited("passes.recipient", { email: to(place) }))
+		) {
+			failed.push(place.id);
+			continue;
+		}
 		const sent = await emailPass(
 			master,
 			event,

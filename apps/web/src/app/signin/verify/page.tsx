@@ -39,9 +39,9 @@ export default async function VerifyPage({ searchParams }: Props) {
 			<h1 className={styles.title}>Enter your code</h1>
 			<p className={styles.lede}>
 				{sensitive
-					? "This moves money, changes who has access or deletes something, so confirm it's you with a code from your authenticator app. You won't be asked again for two hours."
+					? "This moves money, changes who has access or deletes something, so confirm it’s you with a code from your authenticator app. You won’t be asked again for two hours."
 					: again
-						? "This change affects how you sign in, so confirm it's you with a code from your authenticator app."
+						? "This change affects how you sign in, so confirm it’s you with a code from your authenticator app."
 						: "Open your authenticator app and enter the code it shows for makemyevent."}
 			</p>
 			<CodeForm kind="app" next={next} />

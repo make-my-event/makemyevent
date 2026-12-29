@@ -131,11 +131,11 @@ export function RefundButton({
 					</p>
 				) : options === null ? (
 					<p className={styles.confirmText} role="alert">
-						This order can't be refunded here. Reload the page.
+						This order can’t be refunded here. Reload the page.
 					</p>
 				) : options.tooOld ? (
 					<p className={styles.confirmText}>
-						It was paid more than six months ago, so Cashfree can't refund it
+						It was paid more than six months ago, so Cashfree can’t refund it
 						any more.
 					</p>
 				) : (
@@ -171,7 +171,7 @@ export function RefundButton({
 									</span>
 								</label>
 							))}
-							{/* Disabled boxes aren't sent: the chosen seats are. */}
+							{/* Disabled boxes aren’t sent: the chosen seats are. */}
 							{options.team || free.length === 1
 								? seats.map((s) => (
 										<input key={s} type="hidden" name="seat" value={s} />
@@ -228,7 +228,7 @@ export function RefundButton({
 							</dl>
 						) : null}
 						<p className={styles.refundWarn} id={`${kindName}-warn`}>
-							This can't be undone. The places are cancelled now, and the money
+							This can’t be undone. The places are cancelled now, and the money
 							reaches the guest in 5 to 7 working days.
 							{kind === "full" && options.feePaidBy === "guest"
 								? " Cashfree keeps its gateway fee, so that part comes from your balance."

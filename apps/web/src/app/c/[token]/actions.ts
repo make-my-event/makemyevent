@@ -32,14 +32,14 @@ export type AskNameResult =
 const ASK_REFUSED: Record<string, string> = {
 	name_fix_not_yours:
 		"Only the person this certificate was sent to can ask. Sign in with the email it went to.",
-	name_fix_revoked: "This certificate was revoked, so its name can't change.",
+	name_fix_revoked: "This certificate was revoked, so its name can’t change.",
 	name_fix_bad_name:
 		"Write your name as it should be printed, up to 80 characters.",
 	name_fix_bad_reason: "Keep the note to 300 characters, on one line.",
 	name_fix_same: "That is already the name on your certificate.",
 	name_fix_waiting: "You already asked. The organizer will answer by email.",
 	name_fix_too_many:
-		"You've asked five times. Reply to the certificate email to reach the organizer.",
+		"You’ve asked five times. Reply to the certificate email to reach the organizer.",
 };
 
 /**
@@ -58,7 +58,7 @@ export async function askCertificateName(
 	if (!issueId)
 		return {
 			ok: false,
-			message: "This link isn't valid. Open it from your email again.",
+			message: "This link isn’t valid. Open it from your email again.",
 		};
 	const user = await getCurrentUser();
 	if (!user)
@@ -85,7 +85,7 @@ export async function askCertificateName(
 		console.error(
 			JSON.stringify({ event: "certificates.name_ask_failed", error: text }),
 		);
-		return { ok: false, message: "That didn't send. Try again." };
+		return { ok: false, message: "That didn’t send. Try again." };
 	}
 	revalidatePath(`/c/${token}`);
 	return state === "auto"
@@ -98,6 +98,6 @@ export async function askCertificateName(
 		: {
 				ok: true,
 				auto: false,
-				message: "Sent to the organizer. They'll answer by email.",
+				message: "Sent to the organizer. They’ll answer by email.",
 			};
 }

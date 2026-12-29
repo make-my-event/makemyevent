@@ -81,8 +81,8 @@ export async function requestWithdrawal(
 	}
 
 	const held = done.heldUntil
-		? `This is a new destination, so it's held until ${heldText(done.heldUntil)} before we send it. If no one on your team asked for this, cancel it on the Finance page now.`
-		: "It goes to your saved payout details. We email you when it's sent.";
+		? `This is a new destination, so it’s held until ${heldText(done.heldUntil)} before we send it. If no one on your team asked for this, cancel it on the Finance page now.`
+		: "It goes to your saved payout details. We email you when it’s sent.";
 	// Sent once the page has its answer: a slow mail server never holds it.
 	after(() =>
 		Promise.all([

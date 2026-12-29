@@ -14,7 +14,6 @@ export type NavLink = { label: string; href: string };
 export const PRIMARY_LINKS: readonly NavLink[] = [
 	{ label: "Events", href: "/events" },
 	{ label: "Features", href: "/#features" },
-	{ label: "How it works", href: "/#how-it-works" },
 ];
 
 /**
@@ -35,6 +34,6 @@ export const ACCOUNT_LINKS: readonly NavLink[] = [
 	// Events they hold tickets for: the Attending list. Organizations get a
 	// link here when they exist.
 	{ label: "My tickets", href: "/dashboard/attending" },
-	{ label: "Payout details", href: "/account/payouts" },
+	{ label: "Payouts and billing", href: "/account/payouts" },
 	{ label: "Account security", href: "/account/security" },
 ];

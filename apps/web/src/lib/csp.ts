@@ -42,7 +42,12 @@ export function contentSecurityPolicy(nonce: string): string {
 		// element for fonts and streamed markup. Styles cannot execute code,
 		// so this is the one allowance made.
 		"style-src 'self' 'unsafe-inline'",
-		`script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isProduction ? "" : " 'unsafe-eval'"}`,
+		// https: and 'unsafe-inline' are for browsers too old for nonces
+		// (CSP 1): any browser that knows nonces ignores 'unsafe-inline'
+		// beside one, and one that knows strict-dynamic ignores https: and
+		// 'self'. So today's browsers get the strict rule, and old ones get
+		// "scripts over https only" instead of no rule (Google's strict CSP).
+		`script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https: 'unsafe-inline'${isProduction ? "" : " 'unsafe-eval'"}`,
 		// Event posters and logos are served from our Supabase project's
 		// Storage, and from nowhere else.
 		// The venue map's tiles come from OpenFreeMap.

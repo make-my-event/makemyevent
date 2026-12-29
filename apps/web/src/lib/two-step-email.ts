@@ -34,7 +34,7 @@ const NOTICES = {
 export type TwoStepNotice = keyof typeof NOTICES;
 
 const IF_NOT_YOU =
-	"If this wasn't you, reply to this email or write to admin@makemyevent.org straight away.";
+	"If this wasn’t you, reply to this email or write to admin@makemyevent.org straight away.";
 
 export async function sendTwoStepNotice(
 	to: string | undefined,

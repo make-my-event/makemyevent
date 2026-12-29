@@ -155,7 +155,7 @@ test("conditions only look up the form, and fit their question", () => {
 				}
 			: f,
 	);
-	assert.match(formProblems(wrong, none)[0]?.message ?? "", /doesn't fit/);
+	assert.match(formProblems(wrong, none)[0]?.message ?? "", /doesn’t fit/);
 	// A ticket rule needs real tickets.
 	const ticketed = fields.map((f) =>
 		f.id === college.id

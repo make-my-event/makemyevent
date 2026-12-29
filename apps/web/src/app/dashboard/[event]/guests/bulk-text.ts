@@ -45,7 +45,7 @@ export function placesText(
 		);
 	if (o.unemailed > 0)
 		parts.push(
-			`${o.unemailed === 1 ? "1 email" : `${o.unemailed} emails`} didn't send.`,
+			`${o.unemailed === 1 ? "1 email" : `${o.unemailed} emails`} didn’t send.`,
 		);
 	if (o.failed.length > 0) parts.push(`Not changed: ${names(o.failed)}.`);
 	if (parts.length === 0) parts.push("Nothing to change.");
@@ -73,11 +73,11 @@ export function reviewText(
 		parts.push(`${accept ? "Accepted" : "Rejected"} ${guests(o.done)}.`);
 	if (o.skipped > 0)
 		parts.push(
-			`${o.skipped === 1 ? "1 guest wasn't" : `${o.skipped} guests weren't`} waiting for approval.`,
+			`${o.skipped === 1 ? "1 guest wasn’t" : `${o.skipped} guests weren’t`} waiting for approval.`,
 		);
 	if (o.unemailed > 0)
 		parts.push(
-			`${o.unemailed === 1 ? "1 email" : `${o.unemailed} emails`} didn't send.`,
+			`${o.unemailed === 1 ? "1 email" : `${o.unemailed} emails`} didn’t send.`,
 		);
 	if (o.failed.length > 0) parts.push(`Not changed: ${names(o.failed)}.`);
 	if (parts.length === 0) parts.push("Nothing to change.");
@@ -196,7 +196,7 @@ export function arrivalTime(
 	if (at.getTime() > now.getTime())
 		return {
 			at: null,
-			hint: "That time hasn't come yet. Choose a time before now.",
+			hint: "That time hasn’t come yet. Choose a time before now.",
 			error: true,
 		};
 	return {

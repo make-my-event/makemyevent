@@ -58,11 +58,11 @@ export const SCAN_WORDS: Record<
 	},
 	waitlisted: {
 		title: "No place yet",
-		detail: "They're on the waiting list, not let in yet.",
+		detail: "They’re on the waiting list, not let in yet.",
 	},
 	not_today: {
 		title: "Not today",
-		detail: "Their ticket doesn't admit them today.",
+		detail: "Their ticket doesn’t admit them today.",
 	},
 	used_elsewhere: {
 		title: "Already used",
@@ -79,11 +79,11 @@ export const SCAN_WORDS: Record<
 	unknown: {
 		title: "Not a ticket",
 		detail:
-			"This isn't a ticket for this event. Check the code, or send them to the help desk.",
+			"This isn’t a ticket for this event. Check the code, or send them to the help desk.",
 	},
 	not_running: {
 		title: "No doors today",
-		detail: "The event doesn't run today, so no one can be let in.",
+		detail: "The event doesn’t run today, so no one can be let in.",
 	},
 	back_in: { title: "Welcome back", detail: "" },
 	checked_out: { title: "Checked out", detail: "" },
@@ -94,7 +94,7 @@ export const SCAN_WORDS: Record<
 	},
 	not_in: {
 		title: "Not checked in",
-		detail: "They haven't come in today, so there's nothing to check out.",
+		detail: "They haven’t come in today, so there’s nothing to check out.",
 	},
 };
 

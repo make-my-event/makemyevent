@@ -51,9 +51,11 @@
 }
 
 /* Any shape of poster, whole: the frame is its own and never crops it. */
+/* The width and height on the <img> give the poster's shape before it loads. */
 .poster {
 	display: block;
 	width: 100%;
+	height: auto;
 	max-height: calc(var(--qr-size) * 1.25);
 	object-fit: contain;
 	background: var(--tint);

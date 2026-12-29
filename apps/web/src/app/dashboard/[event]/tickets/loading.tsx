@@ -1,16 +1,13 @@
 import styles from "./tickets.module.css";
 
-/** The section's shape while it loads: the strip, the list, the editor. */
+/** The section's shape while it loads: the strip, then the list of rows. */
 export default function TicketsLoading() {
 	return (
 		<main aria-busy="true">
 			<span className={styles.srOnly}>Loading tickets</span>
 			<div className={styles.page} aria-hidden="true">
 				<span className={`${styles.bone} ${styles.boneStrip}`} />
-				<div className={styles.columns}>
-					<span className={`${styles.bone} ${styles.boneList}`} />
-					<span className={`${styles.bone} ${styles.boneEditor}`} />
-				</div>
+				<span className={`${styles.bone} ${styles.boneList}`} />
 			</div>
 		</main>
 	);

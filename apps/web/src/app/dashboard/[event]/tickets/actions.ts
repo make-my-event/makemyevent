@@ -13,6 +13,7 @@ import {
 } from "@makemyevent/core";
 import { Prisma, type Tx } from "@makemyevent/db";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { after } from "next/server";
 import { publicPageChanged } from "@/lib/public-event";
 import { asUser } from "@/lib/db";
@@ -39,7 +40,7 @@ export type TicketResult =
 const editorInput = ticketInput.extend({ presentation: presentationInput });
 
 const NOT_ALLOWED =
-	"You can't change this event's tickets. Ask its owner or an admin for the Organizer role.";
+	"You can’t change this event’s tickets. Ask its owner or an admin for the Organizer role.";
 /** Plenty for any event, and a bound on what one list draws. */
 const TICKETS_MAX = 30;
 
@@ -61,7 +62,7 @@ function failure(error: unknown): TicketResult | null {
 		return {
 			ok: false,
 			field: "capacity",
-			message: "A ticket can't have more places than the whole event.",
+			message: "A ticket can’t have more places than the whole event.",
 		};
 	if (/paid ticket needs a phone question/.test(text))
 		return {
@@ -79,7 +80,7 @@ function failure(error: unknown): TicketResult | null {
 		return {
 			ok: false,
 			field: "regularPrice",
-			message: "Make the regular price more than the ticket's price.",
+			message: "Make the regular price more than the ticket’s price.",
 		};
 	if (/ticket: release (loop|not this event)/.test(text))
 		return {
@@ -115,7 +116,7 @@ function failure(error: unknown): TicketResult | null {
 		error.code === "P2003"
 	)
 		return refused(
-			"Guests hold this ticket, so it can't be deleted. Close its sales instead.",
+			"Guests hold this ticket, so it can’t be deleted. Close its sales instead.",
 		);
 	return null;
 }
@@ -153,6 +154,67 @@ export async function createTicket(eventId: string): Promise<TicketResult> {
 		if (result) return result;
 		throw error;
 	}
+}
+
+const ticketOrder = z
+	.array(recordId)
+	.min(1)
+	.max(TICKETS_MAX)
+	.refine((ids) => new Set(ids).size === ids.length);
+
+export type OrderResult = { ok: true } | { ok: false; message: string };
+
+/**
+ * The list's new order, from a drag on Tickets: every ticket of the event,
+ * each once, top first. Written in one transaction; the public page and
+ * every list that sorts by position follow. A list that changed meanwhile
+ * (a ticket added or deleted) is refused, so nothing is dropped from it.
+ */
+export async function reorderTickets(
+	eventId: string,
+	ids: unknown,
+): Promise<OrderResult> {
+	const user = await actingUser();
+	const order = ticketOrder.safeParse(ids);
+	if (!recordId.safeParse(eventId).success || !order.success)
+		return { ok: false, message: "That order could not be saved." };
+	const slow = await limited("event.write", { user: user.id });
+	if (slow) return { ok: false, message: slow.message };
+
+	const CHANGED =
+		"The tickets changed meanwhile. Reload the page and try again.";
+	try {
+		const result = await asUser(user, async (tx) => {
+			const held = await tx.ticketType.findMany({
+				where: { eventId },
+				select: { id: true },
+			});
+			const known = new Set(held.map((t) => t.id));
+			if (
+				held.length !== order.data.length ||
+				!order.data.every((id) => known.has(id))
+			)
+				return CHANGED;
+			for (const [position, id] of order.data.entries()) {
+				const { count } = await tx.ticketType.updateMany({
+					where: { id, eventId },
+					data: { position },
+				});
+				// Row-level security hides the row from those who can't manage
+				// the event: undo everything rather than save half an order.
+				if (count === 0) throw new Error("permission denied");
+			}
+			return null;
+		});
+		if (result) return { ok: false, message: result };
+	} catch (error) {
+		const text = error instanceof Error ? error.message : "";
+		if (/row-level security|permission denied/.test(text))
+			return { ok: false, message: NOT_ALLOWED };
+		throw error;
+	}
+	refresh(eventId);
+	return { ok: true };
 }
 
 /** Everything the editor holds, checked, then saved together. */
@@ -396,7 +458,7 @@ export async function deleteTicket(
 				);
 			if (holders > 0)
 				return refused(
-					"Guests hold this ticket, so it can't be deleted. Close its sales instead.",
+					"Guests hold this ticket, so it can’t be deleted. Close its sales instead.",
 				);
 			const design = await tx.ticketDesign.findUnique({
 				where: { ticketTypeId: ticketId },

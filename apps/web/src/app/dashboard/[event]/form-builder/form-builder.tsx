@@ -534,7 +534,7 @@ export function FormBuilder({
 													tipAlign="end"
 													label={
 														field.core
-															? `${label} can't be deleted`
+															? `${label} can’t be deleted`
 															: `Delete ${label}`
 													}
 													tip={
@@ -631,7 +631,7 @@ export function FormBuilder({
 								: !online
 									? {
 											tone: "error",
-											text: "You're offline. Your changes are kept here; save when you're back.",
+											text: "You’re offline. Your changes are kept here; save when you’re back.",
 										}
 									: canUndo
 										? {

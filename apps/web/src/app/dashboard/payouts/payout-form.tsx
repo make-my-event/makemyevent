@@ -96,7 +96,7 @@ export function PayoutDetails({
 					<SavedDetails saved={saved} />
 					{justSaved ? (
 						<p className={styles.saved} role="status">
-							Saved. We've emailed {told} about the change.
+							Saved. We’ve emailed {told} about the change.
 						</p>
 					) : null}
 				</>

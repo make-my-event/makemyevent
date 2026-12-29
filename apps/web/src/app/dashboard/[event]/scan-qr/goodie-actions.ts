@@ -33,7 +33,7 @@ export type GiveResult =
 export type GiveTo = { pass: string } | { code: string } | { guest: string };
 
 const NO_KEY =
-	"Passes aren't set up on this site yet. It needs TICKET_SIGNING_KEY.";
+	"Passes aren’t set up on this site yet. It needs TICKET_SIGNING_KEY.";
 
 type Given = {
 	outcome: GiveOutcome;
@@ -58,7 +58,7 @@ export async function giveGoodie(
 		typeof to !== "object" ||
 		to === null
 	)
-		return { ok: false, message: "That couldn't be handed out." };
+		return { ok: false, message: "That couldn’t be handed out." };
 	const slow = await limited("guest.check_in", { user: user.id });
 	if (slow) return { ok: false, message: slow.message };
 	const door =
@@ -83,11 +83,11 @@ export async function giveGoodie(
 		if (!code)
 			return {
 				ok: false,
-				message: "That isn't a ticket code. It looks like MME-7K2Q-9F4B.",
+				message: "That isn’t a ticket code. It looks like MME-7K2Q-9F4B.",
 			};
 	} else if ("guest" in to && recordId.safeParse(to.guest).success)
 		guestId = to.guest;
-	else return { ok: false, message: "That guest wasn't found. Search again." };
+	else return { ok: false, message: "That guest wasn’t found. Search again." };
 
 	try {
 		const result = await asUser(user, async (tx): Promise<GiveResult> => {
@@ -174,7 +174,7 @@ export async function giveGoodie(
 		if (/not allowed|row-level security|permission denied/.test(text))
 			return {
 				ok: false,
-				message: "You can't hand out goodies at this event.",
+				message: "You can’t hand out goodies at this event.",
 			};
 		throw error;
 	}
@@ -258,7 +258,7 @@ export async function giveAlso(
 		const text = error instanceof Error ? error.message : "";
 		if (/not allowed|row-level security|permission denied/.test(text))
 			return [
-				{ ok: false, message: "You can't hand out goodies at this event." },
+				{ ok: false, message: "You can’t hand out goodies at this event." },
 			];
 		throw error;
 	}

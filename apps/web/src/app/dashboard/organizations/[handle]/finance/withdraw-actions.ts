@@ -16,8 +16,8 @@ import { money, sendNotice } from "@/app/dashboard/payouts/payout-mail";
 /** The organization's refusals, where its words differ from an event's. */
 const ORG_REFUSALS: Record<string, string> = {
 	"not allowed":
-		"Only the organization's owner and admins can withdraw, with two-step sign-in.",
-	open: "Everything ready is already asked for. We email you once it's sent.",
+		"Only the organization’s owner and admins can withdraw, with two-step sign-in.",
+	open: "Everything ready is already asked for. We email you once it’s sent.",
 	nothing: "Nothing is ready to withdraw yet.",
 	"no details": "Add payout details first: where the money goes.",
 	decided: "That withdrawal has already been sent or cancelled.",
@@ -95,8 +95,8 @@ export async function requestOrgWithdrawal(
 	const from = `${done.events} ${done.events === 1 ? "event" : "events"} of ${done.org}`;
 	const to = done.hints.join(", ");
 	const held = done.heldUntil
-		? `Part of it goes to a new destination, so it's held until ${heldText(done.heldUntil)} before we send it. If no one on your team asked for this, cancel it on the Finance page now.`
-		: "It goes to your saved payout details. We email you when it's sent.";
+		? `Part of it goes to a new destination, so it’s held until ${heldText(done.heldUntil)} before we send it. If no one on your team asked for this, cancel it on the Finance page now.`
+		: "It goes to your saved payout details. We email you when it’s sent.";
 	// Sent once the page has its answer: a slow mail server never holds it.
 	after(() =>
 		Promise.all([

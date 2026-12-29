@@ -12,6 +12,7 @@ import {
 } from "@/components/icons";
 import styles from "./events.module.css";
 import { cardWhen } from "@/lib/event-text";
+import { POSTER_SIZES, posterShape } from "@/lib/poster-shape";
 import { initialsOf } from "./organized-events";
 import type { OrganizedEvent } from "./types";
 
@@ -57,6 +58,8 @@ export function EventCard({ event }: { event: OrganizedEvent }) {
 						className={styles.coverImage}
 						src={event.coverUrl}
 						alt=""
+						width={POSTER_SIZES[posterShape(event.coverUrl)].small[0]}
+						height={POSTER_SIZES[posterShape(event.coverUrl)].small[1]}
 						loading="lazy"
 						decoding="async"
 					/>

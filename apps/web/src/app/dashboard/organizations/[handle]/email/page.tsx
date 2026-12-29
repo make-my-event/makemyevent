@@ -80,7 +80,7 @@ export default async function EmailSettingsPage({ params }: Props) {
 				</dl>
 			) : (
 				<p className={styles.status}>
-					Off. Guest emails come from MakeMyEvent's address.
+					Off. Guest emails come from MakeMyEvent’s address.
 				</p>
 			)}
 			{shownFailure ? (

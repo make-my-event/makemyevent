@@ -53,7 +53,7 @@ export async function deleteAccount(
 			};
 		console.error("account delete failed", { userId: user.id });
 		return {
-			error: "We couldn't delete your account. Nothing was changed. Try again.",
+			error: "We couldn’t delete your account. Nothing was changed. Try again.",
 			attempt,
 		};
 	}

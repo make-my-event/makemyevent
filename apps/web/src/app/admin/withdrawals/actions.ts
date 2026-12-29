@@ -22,7 +22,7 @@ const REFUSALS: Record<string, string> = {
 	"not allowed": "Only a platform admin can do this.",
 	"not found": "That withdrawal is gone.",
 	decided: "That withdrawal has already been decided.",
-	held: "It's still held. Wait until the hold ends.",
+	held: "It’s still held. Wait until the hold ends.",
 };
 
 function refusal(error: unknown): string | null {
@@ -49,7 +49,7 @@ export async function revealWithdrawal(
 	const slow = await limited("withdrawal.admin", { user: user.id });
 	if (slow) return { ok: false, message: slow.message };
 	const key = payoutKey();
-	if (!key) return { ok: false, message: "PAYOUT_ENCRYPTION_KEY isn't set." };
+	if (!key) return { ok: false, message: "PAYOUT_ENCRYPTION_KEY isn’t set." };
 	try {
 		const [row] = await asUser(
 			user,
@@ -70,7 +70,7 @@ export async function revealWithdrawal(
 		if (!destination)
 			return {
 				ok: false,
-				message: "It can't be read with this key. Was the key changed?",
+				message: "It can’t be read with this key. Was the key changed?",
 			};
 		return { ok: true, destination, pan };
 	} catch (error) {
@@ -179,9 +179,9 @@ export async function rejectWithdrawal(
 			to: done.to,
 			subject: `Withdrawal not sent for ${done.title}`,
 			lines: [
-				`We didn't send the withdrawal of ${money(done.amount)} from ${done.title} to ${done.hint}.`,
+				`We didn’t send the withdrawal of ${money(done.amount)} from ${done.title} to ${done.hint}.`,
 				`Why: ${reason}`,
-				"The balance stays yours. Fix what's needed and ask again from the Finance page.",
+				"The balance stays yours. Fix what’s needed and ask again from the Finance page.",
 			],
 			link: {
 				label: "Open Finance",
@@ -312,9 +312,9 @@ export async function rejectWithdrawalBatch(
 			to: done.to,
 			subject: `Withdrawal not sent for ${done.org}`,
 			lines: [
-				`We didn't send the withdrawal of ${money(done.amount)} from ${done.org} to ${done.hint}.`,
+				`We didn’t send the withdrawal of ${money(done.amount)} from ${done.org} to ${done.hint}.`,
 				`Why: ${reason}`,
-				"The balance stays yours. Fix what's needed and ask again from the Finance page.",
+				"The balance stays yours. Fix what’s needed and ask again from the Finance page.",
 			],
 			link: { label: "Open Finance", path: orgFinancePath(done.handle) },
 			key: `withdrawal-batch-rejected:${batchId}`,

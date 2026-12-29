@@ -54,7 +54,7 @@ async function Head({ handle }: { handle: string }) {
 	return (
 		<div className={styles.head}>
 			<div className={styles.headStart}>
-				{/* Back to this organization's events, the list the gear opened from. */}
+				{/* Back to this organization’s events, the list the gear opened from. */}
 				<Link
 					className={styles.back}
 					href={organizedHref("", null, org.handle)}

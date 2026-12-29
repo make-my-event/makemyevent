@@ -281,7 +281,7 @@ export const LIMITS = {
 			{ by: "ip", count: 100, per: HOUR },
 		],
 		withoutRedis: "local",
-		says: "You've created a lot of events just now.",
+		says: "You’ve created a lot of events just now.",
 	},
 	/** A handle claims a public address, so few a day: no squatting runs. */
 	"org.create": {
@@ -291,7 +291,7 @@ export const LIMITS = {
 			{ by: "ip", count: 60, per: HOUR },
 		],
 		withoutRedis: "local",
-		says: "You've created a lot of organizations just now.",
+		says: "You’ve created a lot of organizations just now.",
 	},
 	/** Saving the profile in settings; it may carry a logo. */
 	"org.update": {
@@ -300,7 +300,7 @@ export const LIMITS = {
 			{ by: "ip", count: 300, per: 10 * MINUTE },
 		],
 		withoutRedis: "local",
-		says: "You're saving changes too fast.",
+		says: "You’re saving changes too fast.",
 	},
 	/** "Is this handle free?" while someone types; a read, but anyone can ask. */
 	"org.handle": {
@@ -318,7 +318,7 @@ export const LIMITS = {
 			{ by: "ip", count: 1200, per: MINUTE },
 		],
 		withoutRedis: "local",
-		says: "You're making changes too fast.",
+		says: "You’re making changes too fast.",
 	},
 	/** Asked as the host types. */
 	"event.address": {
@@ -327,7 +327,7 @@ export const LIMITS = {
 			{ by: "ip", count: 600, per: MINUTE },
 		],
 		withoutRedis: "local",
-		says: "You're checking addresses too fast.",
+		says: "You’re checking addresses too fast.",
 	},
 	"event.media": {
 		rules: [
@@ -335,7 +335,7 @@ export const LIMITS = {
 			{ by: "ip", count: 300, per: 10 * MINUTE },
 		],
 		withoutRedis: "local",
-		says: "You've uploaded a lot of images just now.",
+		says: "You’ve uploaded a lot of images just now.",
 	},
 	/** An invitation is a row and a name shown to the invited person. */
 	"team.add": {
@@ -344,7 +344,7 @@ export const LIMITS = {
 			{ by: "ip", count: 300, per: HOUR },
 		],
 		withoutRedis: "local",
-		says: "You've added a lot of people just now.",
+		says: "You’ve added a lot of people just now.",
 	},
 	/**
 	 * The email telling someone they were added to a team. It goes to an
@@ -393,7 +393,7 @@ export const LIMITS = {
 			{ by: "ip", count: 6000, per: MINUTE },
 		],
 		withoutRedis: "local",
-		says: "You're checking in too fast.",
+		says: "You’re checking in too fast.",
 	},
 	/** Reads a whole file, or fetches it from Google. */
 	"guest.import_preview": {
@@ -402,7 +402,7 @@ export const LIMITS = {
 			{ by: "ip", count: 300, per: 10 * MINUTE },
 		],
 		withoutRedis: "local",
-		says: "You've previewed a lot of imports just now.",
+		says: "You’ve previewed a lot of imports just now.",
 	},
 	"guest.import": {
 		rules: [
@@ -410,7 +410,7 @@ export const LIMITS = {
 			{ by: "ip", count: 200, per: HOUR },
 		],
 		withoutRedis: "local",
-		says: "You've imported a lot of files just now.",
+		says: "You’ve imported a lot of files just now.",
 	},
 	/** Post Event → Feedback's CSV download, as the guest list's. */
 	"feedback.export": {
@@ -427,7 +427,7 @@ export const LIMITS = {
 			{ by: "ip", count: 200, per: HOUR },
 		],
 		withoutRedis: "local",
-		says: "You've downloaded a lot of guest lists just now.",
+		says: "You’ve downloaded a lot of guest lists just now.",
 	},
 	"finance.export": {
 		rules: [
@@ -435,7 +435,7 @@ export const LIMITS = {
 			{ by: "ip", count: 200, per: HOUR },
 		],
 		withoutRedis: "local",
-		says: "You've downloaded a lot of transaction lists just now.",
+		says: "You’ve downloaded a lot of transaction lists just now.",
 	},
 	"payout.save": {
 		rules: [
@@ -443,7 +443,7 @@ export const LIMITS = {
 			{ by: "ip", count: 50, per: HOUR },
 		],
 		withoutRedis: "local",
-		says: "You've changed payout details a lot just now. Try again in an hour.",
+		says: "You’ve changed payout details a lot just now. Try again in an hour.",
 	},
 	/** Each logs in to a server the organizer named: a cost to it and to us. */
 	"mail.server_save": {
@@ -453,7 +453,7 @@ export const LIMITS = {
 			{ by: "site", count: 500, per: HOUR },
 		],
 		withoutRedis: "local",
-		says: "You've tried the mail settings a lot just now.",
+		says: "You’ve tried the mail settings a lot just now.",
 	},
 	/** A test email, to the person asking, through their own server. */
 	"mail.server_test": {
@@ -470,7 +470,7 @@ export const LIMITS = {
 			{ by: "ip", count: 50, per: HOUR },
 		],
 		withoutRedis: "local",
-		says: "You've asked to withdraw a lot just now. Try again in an hour.",
+		says: "You’ve asked to withdraw a lot just now. Try again in an hour.",
 	},
 	"refund.request": {
 		rules: [
@@ -478,7 +478,7 @@ export const LIMITS = {
 			{ by: "ip", count: 100, per: HOUR },
 		],
 		withoutRedis: "local",
-		says: "You've asked for a lot of refunds just now. Try again in an hour.",
+		says: "You’ve asked for a lot of refunds just now. Try again in an hour.",
 	},
 	"withdrawal.admin": {
 		rules: [{ by: "user", count: 120, per: HOUR }],
@@ -498,7 +498,7 @@ export const LIMITS = {
 			{ by: "ip", count: 600, per: 10 * MINUTE },
 		],
 		withoutRedis: "local",
-		says: "You're changing groups too fast. Try again shortly.",
+		says: "You’re changing groups too fast. Try again shortly.",
 	},
 	"guest.block": {
 		rules: [
@@ -506,7 +506,7 @@ export const LIMITS = {
 			{ by: "ip", count: 600, per: 10 * MINUTE },
 		],
 		withoutRedis: "local",
-		says: "You're changing the blocklist too fast.",
+		says: "You’re changing the blocklist too fast.",
 	},
 	/**
 	 * A test certificate, emailed to the organizer: a handful while they get

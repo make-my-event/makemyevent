@@ -48,9 +48,9 @@ export type SendingResult =
 
 const NOT_FOUND = "That certificate was not found. Reload the page.";
 const NOT_ALLOWED =
-	"You can't send this event's certificates. Ask its owner or an admin for the Organizer role.";
+	"You can’t send this event’s certificates. Ask its owner or an admin for the Organizer role.";
 const NO_KEY =
-	"Certificates can't be sent on this site yet: it needs TICKET_SIGNING_KEY.";
+	"Certificates can’t be sent on this site yet: it needs TICKET_SIGNING_KEY.";
 const NO_DESIGN = "Upload a design first.";
 /** One email per certificate per minute, however often it is asked for. */
 const RESEND_GAP_MS = 60_000;
@@ -177,7 +177,7 @@ export async function saveCertificateSending(
 					return {
 						kind: "refused",
 						message:
-							"Set the event's date first: certificates go after it ends.",
+							"Set the event’s date first: certificates go after it ends.",
 					};
 				if (at < over)
 					return {
@@ -195,7 +195,7 @@ export async function saveCertificateSending(
 				if (!over)
 					return {
 						kind: "refused",
-						message: "Set the event's date first, or choose a time.",
+						message: "Set the event’s date first, or choose a time.",
 					};
 				sendMode = "after_end";
 			}
@@ -408,7 +408,7 @@ export async function resendCertificate(
 	if (!loaded) return { ok: false, message: NOT_FOUND };
 	const { issue } = loaded;
 	if (issue.revokedAt)
-		return { ok: false, message: "A revoked certificate isn't emailed." };
+		return { ok: false, message: "A revoked certificate isn’t emailed." };
 	if (issue.emailedAt && Date.now() - issue.emailedAt.getTime() < RESEND_GAP_MS)
 		return { ok: false, message: "It was emailed less than a minute ago." };
 	if (issue.emailAttempts >= 10)
@@ -596,7 +596,7 @@ export async function reissueCertificate(
 		? { ok: true, message: `Reissued and emailed to ${made.issue.name}.` }
 		: {
 				ok: true,
-				message: `Reissued, but the email didn't go: ${sent.message} Try Email again.`,
+				message: `Reissued, but the email didn’t go: ${sent.message} Try Email again.`,
 			};
 }
 

@@ -163,7 +163,7 @@ export function FieldEditor({
 					</select>
 					{field.core ? (
 						<p className={styles.hint} id={`${id}kindNote`}>
-							<LockIcon /> Registration needs every guest's {field.core}, so
+							<LockIcon /> Registration needs every guest’s {field.core}, so
 							this field stays.
 						</p>
 					) : hasAnswers ? (
@@ -245,7 +245,7 @@ export function FieldEditor({
 							<LockIcon /> Always required
 						</span>
 					) : field.showIf && field.required ? (
-						<span className={styles.hint}>Only while it's shown</span>
+						<span className={styles.hint}>Only while it’s shown</span>
 					) : null}
 				</div>
 			) : null}

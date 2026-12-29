@@ -106,7 +106,7 @@ export async function sendEventEmail(
 	if (!login) {
 		await noteFailure(
 			server.orgId,
-			"The saved login can't be read any more. Enter the password again.",
+			"The saved login can’t be read any more. Enter the password again.",
 		);
 		return fallback();
 	}

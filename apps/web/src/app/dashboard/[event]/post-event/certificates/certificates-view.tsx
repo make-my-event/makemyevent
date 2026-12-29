@@ -183,7 +183,7 @@ export function CertificatesView({
 					</h3>
 					<p className={styles.emptyBody}>
 						Upload your own design, made in Canva, Figma or anything else, and
-						place each guest's name on it. Make one for everyone who came, and
+						place each guest’s name on it. Make one for everyone who came, and
 						others for winners or volunteers.
 					</p>
 					<button
@@ -319,7 +319,7 @@ export function CertificatesView({
 										</span>
 										<span className={styles.uploadBody}>
 											Make it in Canva, Figma or anything else, with blank space
-											where each guest's name goes. A JPG, PNG or WebP under 4
+											where each guest’s name goes. A JPG, PNG or WebP under 4
 											MB; 2480 px or wider prints sharp.
 										</span>
 									</Link>
@@ -459,7 +459,7 @@ function NamePopup({
 						onChange={(e) => setName(e.target.value)}
 					/>
 					<p className={styles.note} id={`${id}help`}>
-						Shown in the email's subject.
+						Shown in the email’s subject.
 					</p>
 					{error ? (
 						<p className={dialog.error} id={`${id}err`} role="alert">

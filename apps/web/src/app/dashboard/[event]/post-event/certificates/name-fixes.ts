@@ -33,7 +33,7 @@ export type NameFixResult =
 
 const REFUSED: Record<string, string> = {
 	name_fix_not_found:
-		"That request was not found, or you can't change this event's certificates. Reload the page.",
+		"That request was not found, or you can’t change this event’s certificates. Reload the page.",
 	name_fix_answered: "That request was already answered. Reload the page.",
 	name_fix_revoked: "That certificate is revoked. Reissue it instead.",
 	name_fix_bad_name:
@@ -51,7 +51,7 @@ function refused(error: unknown): NameFixResult {
 	console.error(
 		JSON.stringify({ event: "certificates.name_fix_failed", error: text }),
 	);
-	return { ok: false, message: "That didn't save. Try again." };
+	return { ok: false, message: "That didn’t save. Try again." };
 }
 
 function refresh() {

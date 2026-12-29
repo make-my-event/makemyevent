@@ -391,7 +391,7 @@ export async function checkInMany(
 	)
 		return {
 			ok: false,
-			message: "Choose an arrival time that isn't later than now.",
+			message: "Choose an arrival time that isn’t later than now.",
 		};
 	if (
 		!recordId.safeParse(eventId).success ||
@@ -482,20 +482,20 @@ export async function checkInMany(
 				ok: false,
 				message: arrived
 					? "Choose an arrival time on a day the event ran, not later than now."
-					: "That arrival time can't be used.",
+					: "That arrival time can’t be used.",
 			};
 		if (/not this day/.test(said))
 			return {
 				ok: false,
 				message: arrived
-					? "Their ticket doesn't admit them on that day."
-					: "Their ticket doesn't admit them today.",
+					? "Their ticket doesn’t admit them on that day."
+					: "Their ticket doesn’t admit them today.",
 			};
 		if (/not your door/.test(said))
 			return {
 				ok: false,
 				message:
-					"You're assigned to another door. Ask an organizer to move you.",
+					"You’re assigned to another door. Ask an organizer to move you.",
 			};
 		// A row-level security refusal: a cancelled guest, or not this event.
 		// Anything else is a fault, and surfaces as one.
@@ -503,7 +503,7 @@ export async function checkInMany(
 			return {
 				ok: false,
 				message:
-					"Some of these guests can't be checked in: cancelled, or not on this event.",
+					"Some of these guests can’t be checked in: cancelled, or not on this event.",
 			};
 		throw error;
 	}
@@ -530,7 +530,7 @@ export async function undoCheckIn(
 			where: { eventId, registrationId, eventDayId: dayId },
 		});
 		if (count === 0)
-			return { ok: false, message: "They weren't checked in today." } as const;
+			return { ok: false, message: "They weren’t checked in today." } as const;
 		await tx.auditLog.create({
 			data: {
 				eventId,

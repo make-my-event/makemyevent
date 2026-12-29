@@ -48,7 +48,7 @@ export function passText(p: PassEmail): string {
 	return [
 		`Hi ${p.guestName},`,
 		"",
-		`You're on the list for ${p.eventTitle}.`,
+		`You’re on the list for ${p.eventTitle}.`,
 		p.when ? `When: ${p.when}` : null,
 		p.where ? `Where: ${p.where}` : null,
 		`Ticket: ${p.ticketName}`,
@@ -57,8 +57,8 @@ export function passText(p: PassEmail): string {
 		`View your ticket: ${p.ticketUrl}`,
 		`See all your tickets (sign in with this email): ${p.ticketsUrl}`,
 		"",
-		"Show the code on your ticket at the door. If it won't scan, read out the ticket code.",
-		"This link is your ticket. Don't share it.",
+		"Show the code on your ticket at the door. If it won’t scan, read out the ticket code.",
+		"This link is your ticket. Don’t share it.",
 	]
 		.filter((line) => line !== null)
 		.join("\n");
@@ -100,7 +100,7 @@ ${p.when ? row("When", p.when) : ""}${p.where ? row("Where", p.where) : ""}${row
 <tr><td style="padding:16px 20px 20px">
 <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-top:1px dashed ${PERFORATION}"><tr>
 <td width="168" style="padding-top:14px;vertical-align:top"><img src="cid:${e(p.qrCid)}" width="160" height="160" alt="QR code for ${e(p.guestName)}'s ticket" style="display:block;width:160px;height:160px;border:0"></td>
-<td style="padding:14px 0 0 12px;vertical-align:top;color:${MUTED};font-size:12px;line-height:1.5">No signal at the door? Show this code. This email is your ticket: don't forward it.</td>
+<td style="padding:14px 0 0 12px;vertical-align:top;color:${MUTED};font-size:12px;line-height:1.5">No signal at the door? Show this code. This email is your ticket: don’t forward it.</td>
 </tr></table>
 </td></tr>
 </table>

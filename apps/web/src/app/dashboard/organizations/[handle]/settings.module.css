@@ -303,6 +303,8 @@ a.navItem:focus-visible {
 }
 
 .viewAddress {
+	composes: target from "../../../../components/ui/ui.module.css";
+	position: relative;
 	min-width: 0;
 	color: var(--muted);
 	font-family: var(--font-mono);

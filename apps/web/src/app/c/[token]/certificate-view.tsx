@@ -140,7 +140,7 @@ export function CertificateView({
 			}
 		} catch {
 			setError(
-				"The download couldn't be made. Check your connection and try again.",
+				"The download couldn’t be made. Check your connection and try again.",
 			);
 		} finally {
 			setMaking(null);

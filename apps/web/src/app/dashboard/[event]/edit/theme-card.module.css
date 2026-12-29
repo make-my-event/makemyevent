@@ -1,0 +1,202 @@
+/* Page colour (theme-card.tsx): controls beside a light and a dark preview
+   of the event page. Every colour in the previews comes from core
+   eventTheme as custom properties; nothing here is a raw colour. */
+
+/* Shared parts (components/ui/ui.module.css). */
+.secondary {
+	composes: secondary from "../../../../components/ui/ui.module.css";
+}
+
+.panel {
+	grid-column: 1 / -1;
+}
+
+.card {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--space-m);
+}
+
+@media (min-width: 768px) {
+	.card {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		align-items: start;
+	}
+}
+
+.controls {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-s);
+	min-width: 0;
+}
+
+.fills {
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.colourRow,
+.angleRow {
+	display: flex;
+	align-items: center;
+	gap: var(--space-xs);
+}
+
+/* The browser's colour chart, as a square the height of the code field. */
+.swatch {
+	flex: none;
+	inline-size: var(--control);
+	block-size: var(--control);
+	padding: var(--space-2xs);
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-m);
+	background: var(--surface);
+	cursor: pointer;
+}
+
+.swatch::-webkit-color-swatch-wrapper {
+	padding: 0;
+}
+
+.swatch::-webkit-color-swatch,
+.swatch::-moz-color-swatch {
+	border: 0;
+	border-radius: var(--radius-compact);
+}
+
+.swatch:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+.code {
+	max-inline-size: calc(var(--space-xl) * 3);
+	font-family: var(--font-mono);
+	text-transform: uppercase;
+}
+
+.range {
+	flex: 1;
+	accent-color: var(--stamp);
+}
+
+.angleValue {
+	min-inline-size: 4ch;
+	color: var(--muted);
+	font-size: var(--text-small);
+	font-variant-numeric: tabular-nums;
+	text-align: end;
+}
+
+.match {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-2xs) var(--space-s);
+}
+
+.notes {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2xs);
+	margin: 0;
+	padding: 0;
+	color: var(--muted);
+	font-size: var(--text-caption);
+	line-height: 1.4;
+	list-style: none;
+}
+
+.notes li {
+	display: flex;
+	align-items: baseline;
+	gap: var(--space-2xs);
+}
+
+.dot {
+	flex: none;
+	inline-size: 0.7em;
+	block-size: 0.7em;
+	border-radius: 50%;
+}
+
+/* ---- Previews ------------------------------------------------------------ */
+
+.previews {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--space-xs);
+}
+
+.preview {
+	display: flex;
+	padding: var(--space-s);
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-m);
+	background: var(--page-fill);
+	color: var(--ink);
+}
+
+.previewCard {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: var(--space-xs);
+	min-width: 0;
+	padding: var(--space-s);
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-m);
+	background: var(--surface);
+	font-size: var(--text-caption);
+}
+
+.previewTitle {
+	font-family: var(--font-display);
+	font-size: var(--text-small);
+	font-weight: 700;
+}
+
+.previewTicket {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-2xs);
+	padding: var(--space-2xs) var(--space-xs);
+	border: 2px solid var(--stamp);
+	border-radius: var(--radius-compact);
+	background: var(--stamp-tint);
+}
+
+.previewRadio {
+	inline-size: 0.8em;
+	block-size: 0.8em;
+	border: 3px solid var(--stamp);
+	border-radius: 50%;
+	background: var(--surface);
+}
+
+.previewBadge {
+	color: var(--stamp);
+	font-weight: 700;
+}
+
+.previewLink {
+	color: var(--stamp);
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+.previewButton {
+	padding: var(--space-2xs);
+	border-radius: var(--radius-compact);
+	background: var(--stamp-fill);
+	color: var(--paper);
+	font-weight: 700;
+	text-align: center;
+}
+
+@media (forced-colors: active) {
+	.previews {
+		display: none;
+	}
+}

@@ -56,7 +56,7 @@ export function TransferOrganization({
 				<ConfirmForm
 					action={transferOrganization.bind(null, orgId, handle)}
 					handle={handle}
-					lead={`The new owner can delete ${name} or hand it on again. You become an admin, and can't undo this yourself.`}
+					lead={`The new owner can delete ${name} or hand it on again. You become an admin, and can’t undo this yourself.`}
 					submitLabel="Transfer ownership"
 					pendingLabel="Transferring…"
 					onCancel={() => setOpen(false)}
@@ -111,7 +111,7 @@ export function DeleteOrganization({
 				</h3>
 				<p className={styles.dangerLead}>
 					{blocked
-						? `It hosts ${count.format(events)} ${events === 1 ? "event" : "events"}, so it can't be deleted. Draft events can be deleted from the dashboard; published ones keep their host.`
+						? `It hosts ${count.format(events)} ${events === 1 ? "event" : "events"}, so it can’t be deleted. Draft events can be deleted from the dashboard; published ones keep their host.`
 						: `Its page at makemyevent.org/${handle}, its profile and its team go for good.`}
 				</p>
 			</div>
@@ -133,7 +133,7 @@ export function DeleteOrganization({
 				<ConfirmForm
 					action={deleteOrganization.bind(null, orgId, handle)}
 					handle={handle}
-					lead={`${name} is removed for everyone: its page, profile, links and team. Its slug becomes free for anyone. This can't be undone.`}
+					lead={`${name} is removed for everyone: its page, profile, links and team. Its slug becomes free for anyone. This can’t be undone.`}
 					submitLabel="Delete organization"
 					pendingLabel="Deleting…"
 					onCancel={() => setOpen(false)}

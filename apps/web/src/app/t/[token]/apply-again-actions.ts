@@ -29,11 +29,11 @@ const TRY_AGAIN = "Something went wrong. Try again.";
 
 function refused(text: string): string | null {
 	if (/review: no resubmit/.test(text))
-		return "This application can't be changed any more. Reload the page to see where it stands.";
+		return "This application can’t be changed any more. Reload the page to see where it stands.";
 	if (/review: event closed/.test(text))
-		return "This event isn't taking applications now.";
+		return "This event isn’t taking applications now.";
 	if (/registration: ticket not for answer/.test(text))
-		return "Your ticket isn't open for these answers. Check the answer that decides tickets.";
+		return "Your ticket isn’t open for these answers. Check the answer that decides tickets.";
 	if (/registration: bad input|answers?:/.test(text))
 		return "Check your answers and try again.";
 	return null;
@@ -48,7 +48,7 @@ export async function applyAgain(
 	if (!claims)
 		return {
 			ok: false,
-			message: "This link isn't valid. Use the one in your email.",
+			message: "This link isn’t valid. Use the one in your email.",
 		};
 	if (JSON.stringify(input ?? null).length > 64 * 1024)
 		return { ok: false, message: TRY_AGAIN };
@@ -60,7 +60,7 @@ export async function applyAgain(
 		return {
 			ok: false,
 			message:
-				"This application can't be changed any more. Reload the page to see where it stands.",
+				"This application can’t be changed any more. Reload the page to see where it stands.",
 		};
 	const read = readForm(view.questions);
 	const fields: FormField[] = read.ok ? read.fields : [];

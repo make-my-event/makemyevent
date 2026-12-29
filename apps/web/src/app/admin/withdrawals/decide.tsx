@@ -120,7 +120,7 @@ export function DecideWithdrawal({
 				<form action={rejectAction} className={styles.form} noValidate>
 					<div className={styles.field}>
 						<label className={styles.label} htmlFor={`${id}reason`}>
-							Why it isn't sent
+							Why it isn’t sent
 						</label>
 						<textarea
 							id={`${id}reason`}
@@ -146,7 +146,7 @@ export function DecideWithdrawal({
 							disabled={busy}
 							aria-busy={rejecting || undefined}
 						>
-							{rejecting ? "Saving…" : "Don't send it"}
+							{rejecting ? "Saving…" : "Don’t send it"}
 						</button>
 						<button
 							type="button"
@@ -165,7 +165,7 @@ export function DecideWithdrawal({
 					onClick={() => setRejectOpen(true)}
 					disabled={busy}
 				>
-					Don't send it…
+					Don’t send it…
 				</button>
 			)}
 		</div>
@@ -196,7 +196,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
 				{state === "copied"
 					? `Copied the ${label}.`
 					: state === "failed"
-						? `Couldn't copy the ${label}. Select it and copy it instead.`
+						? `Couldn’t copy the ${label}. Select it and copy it instead.`
 						: ""}
 			</span>
 		</>

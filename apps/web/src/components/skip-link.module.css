@@ -1,0 +1,29 @@
+/* Hidden above the page until a keyboard user tabs to it. */
+.skipLink {
+	position: fixed;
+	left: var(--space-s);
+	top: var(--space-s);
+	z-index: 100;
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--control);
+	padding-inline: var(--space-s);
+	background: var(--ink);
+	color: var(--paper);
+	border-radius: var(--radius-m);
+	font-size: var(--text-small);
+	font-weight: 500;
+	text-decoration: none;
+	transform: translateY(-200%);
+	transition: transform var(--motion);
+}
+
+.skipLink:focus-visible {
+	transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.skipLink {
+		transition: none;
+	}
+}

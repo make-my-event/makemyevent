@@ -118,7 +118,7 @@ export async function addOrgMember(
 		if (outcome === "owner")
 			return {
 				field: "email",
-				message: "That is the owner's email; they are on the team already.",
+				message: "That is the owner’s email; they are on the team already.",
 			};
 		orgName = outcome.name;
 	} catch (error) {
@@ -140,7 +140,7 @@ export async function addOrgMember(
 		? {
 				field: null,
 				added: true,
-				message: `Added. They weren't emailed: ${unsent} Share the organization's settings link with them yourself.`,
+				message: `Added. They weren’t emailed: ${unsent} Share the organization’s settings link with them yourself.`,
 			}
 		: null;
 }
@@ -204,7 +204,7 @@ async function sendOrgInvite(
 	orgName: string,
 	handle: string,
 ): Promise<string | null> {
-	if (!emailConfigured()) return "email isn't set up on this site yet.";
+	if (!emailConfigured()) return "email isn’t set up on this site yet.";
 	const slow = await limited("team.invite_email", { user: user.id, email });
 	if (slow) return slow.message;
 	const details = {
