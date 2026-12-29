@@ -1,7 +1,7 @@
 import type { DirectoryFilters } from "@makemyevent/core";
 import Link from "next/link";
-import { eventWhen } from "@/app/event/[slug]/when";
-import { GlobeIcon, PinIcon } from "@/components/icons";
+import { cardWhen } from "@/app/event/[slug]/when";
+import { CalendarIcon, GlobeIcon, PinIcon } from "@/components/icons";
 import type { DirectoryEvent, DirectoryTicket } from "@/lib/event-directory";
 import { posterShape } from "@/lib/poster-shape";
 import { imageUrl } from "@/lib/storage";
@@ -14,11 +14,15 @@ import styles from "./directory.module.css";
  * screen reader hears one link with the event's name rather than a poster,
  * a title and a price as three.
  *
- *   grid      [price]  [status]   compact   [    ] when · time    ┊  price
- *             poster (4:5)                  [thumb] title           ┊  chip
- *             when · place                  [    ] by host         ┊
- *             title                                 ⌖ venue, city   ┊
- *             host
+ *   grid      [price]  [status]   compact   [    ] title           ┊  price
+ *             poster (4:5)                  [thumb] by host         ┊  chip
+ *             title                         [    ] ▦ Today, 3:30 pm ┊
+ *             by host                              ⌖ venue, city    ┊
+ *             ▦ Today, 3:30 pm
+ *             ⌖ place
+ *
+ * The name comes first, then who runs it; the date and place each carry an
+ * icon so a first-time visitor can tell which line is which.
  */
 
 /** The compact row's venue line: "Pepper House, Kochi", "Online", or both. */
@@ -59,7 +63,7 @@ export function EventCard({
 	heading?: 2 | 3;
 }) {
 	const Title = heading === 3 ? "h3" : "h2";
-	const when = eventWhen(event.startsAt, event.endsAt, event.timeZone, now);
+	const when = cardWhen(event.startsAt, event.endsAt, event.timeZone, now);
 	const status = availability(
 		{
 			status: "published",
@@ -103,24 +107,20 @@ export function EventCard({
 				) : null}
 			</div>
 			<div className={styles.body}>
-				<p className={styles.when}>
-					<time dateTime={event.startsAt}>{when.day}</time>
-					<span className={styles.place}>
-						{view === "compact" ? when.time : place}
-					</span>
-				</p>
 				<Title className={styles.cardTitle}>
 					<Link className={styles.cardLink} href={`/event/${event.slug}`}>
 						{event.title}
 					</Link>
 				</Title>
 				{event.host ? <p className={styles.host}>by {event.host}</p> : null}
-				{view === "compact" ? (
-					<p className={styles.venue}>
-						{event.format === "online" ? <GlobeIcon /> : <PinIcon />}
-						<span>{venueText(event)}</span>
-					</p>
-				) : null}
+				<p className={styles.fact}>
+					<CalendarIcon />
+					<time dateTime={event.startsAt}>{when}</time>
+				</p>
+				<p className={styles.fact}>
+					{event.format === "online" ? <GlobeIcon /> : <PinIcon />}
+					<span>{view === "compact" ? venueText(event) : place}</span>
+				</p>
 			</div>
 			{view === "compact" ? (
 				<div className={styles.foot}>

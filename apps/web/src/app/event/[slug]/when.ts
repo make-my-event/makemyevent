@@ -117,3 +117,57 @@ export function shortWhen(at: string, timeZone: string | null): string {
 		.replace(/\s?(AM|PM)$/, (_, half: string) => ` ${half.toLowerCase()}`);
 	return `${day}, ${time}`;
 }
+
+/**
+ * When an event starts, as a directory card says it, in the event's own
+ * time zone: "Today, 3:30 pm", "Tomorrow, 6:00 pm", "Sat 6 Feb, 9:30 am"
+ * (the year added when it isn't this year). An event that began on an
+ * earlier day and hasn't ended says how long it runs: "On now, until 30 Dec".
+ */
+export function cardWhen(
+	startsAt: string,
+	endsAt: string | null,
+	timeZone: string | null,
+	now: Date,
+): string {
+	const zone = timeZone ?? "UTC";
+	const start = new Date(startsAt);
+	const end = endsAt ? new Date(endsAt) : null;
+	const parts = (at: Date) =>
+		Object.fromEntries(
+			new Intl.DateTimeFormat("en-GB", {
+				timeZone: zone,
+				weekday: "short",
+				day: "numeric",
+				month: "short",
+				year: "numeric",
+			})
+				.formatToParts(at)
+				.map((p) => [p.type, p.value]),
+		) as Record<string, string>;
+	const key = (at: Date) => {
+		const p = parts(at);
+		return `${p.year}-${p.month}-${p.day}`;
+	};
+	const dateOf = (at: Date) => {
+		const p = parts(at);
+		return `${p.day} ${p.month}${p.year !== parts(now).year ? ` ${p.year}` : ""}`;
+	};
+	const today = key(now);
+	if (end && start <= now && end > now && key(start) !== today)
+		return `On now, until ${dateOf(end)}`;
+	const time = new Intl.DateTimeFormat("en-US", {
+		timeZone: zone,
+		hour: "numeric",
+		minute: "2-digit",
+	})
+		.format(start)
+		.replace(/\s?(AM|PM)$/, (_, half: string) => ` ${half.toLowerCase()}`);
+	const day =
+		key(start) === today
+			? "Today"
+			: key(start) === key(new Date(now.getTime() + 86_400_000))
+				? "Tomorrow"
+				: `${parts(start).weekday} ${dateOf(start)}`;
+	return `${day}, ${time}`;
+}
