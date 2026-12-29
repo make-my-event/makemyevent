@@ -1,0 +1,31 @@
+{
+	"name": "@makemyevent/docs",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "next dev --port 3005",
+		"build": "next build",
+		"start": "next start --port 3005",
+		"typecheck": "next typegen && tsc --noEmit",
+		"clean": "rm -rf .next .source .turbo *.tsbuildinfo"
+	},
+	"dependencies": {
+		"fumadocs-core": "17.0.7",
+		"fumadocs-mdx": "16.1.7",
+		"fumadocs-ui": "17.0.7",
+		"next": "16.5.3",
+		"react": "19.3.1",
+		"react-dom": "19.3.1"
+	},
+	"devDependencies": {
+		"@tailwindcss/postcss": "4.3.5",
+		"@types/mdx": "2.0.14",
+		"@types/node": "^22.15.12",
+		"@types/react": "19.3.4",
+		"@types/react-dom": "19.3.0",
+		"postcss": "8.5.35",
+		"tailwindcss": "4.3.5",
+		"typescript": "^5.8.3"
+	}
+}

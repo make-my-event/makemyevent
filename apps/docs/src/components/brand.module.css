@@ -1,0 +1,63 @@
+/* The MakeMyEvent logo, as the web app draws it (apps/web components/brand).
+   The drawings are the web app's own files, not copies, so the two sites
+   can never show different logos. Backgrounds rather than <img>, so only
+   the wordmark for the current theme is downloaded. */
+.brand {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+
+.symbol {
+	flex: none;
+	width: 24px;
+	height: 24px;
+	background:
+		url("../../../web/src/assets/icon.svg") center / contain no-repeat;
+}
+
+.wordmark {
+	flex: 0 1 auto;
+	min-width: 0;
+	width: 128px;
+	height: 16px;
+	background-repeat: no-repeat;
+	background-position: left center;
+	background-size: contain;
+}
+
+.onLight {
+	background-image: url("../../../web/src/assets/makemyevent-wordmark-light.svg");
+}
+
+.onDark {
+	display: none;
+	background-image: url("../../../web/src/assets/makemyevent-wordmark-dark.svg");
+}
+
+:global(.dark) .onLight {
+	display: none;
+}
+
+:global(.dark) .onDark {
+	display: block;
+}
+
+.label {
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--muted);
+}
+
+.srOnly {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
