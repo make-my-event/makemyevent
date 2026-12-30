@@ -152,6 +152,10 @@ function refusal(text: string): string | null {
 		[/registration: not open/, "Registration hasn’t opened yet."],
 		[/registration: closed/, "Registration has closed."],
 		[/registration: paused/, "The host has paused registration for now."],
+		[
+			/upload: not ready/,
+			"A file didn’t finish uploading. Remove it, add it again, then register.",
+		],
 		[/registration: ticket closed/, "This ticket is closed."],
 		[/registration: ticket not yet/, "This ticket isn’t available yet."],
 		[/registration: ticket ended/, "This ticket is no longer available."],
@@ -353,8 +357,6 @@ export async function register(
 		};
 	const read = readForm(event.formFields);
 	const fields: FormField[] = read.ok ? read.fields : [];
-	if (fields.some((f) => f.kind === "file"))
-		return { status: "idle", error: UNAVAILABLE, at };
 
 	const today = utcToZoned(new Date(), event.timeZone ?? "UTC").date;
 	const submission = readSubmission(
@@ -433,8 +435,10 @@ export async function register(
 
 	let places: Registered[];
 	try {
-		const take = (tx: Tx) =>
-			tx.$queryRaw<Registered[]>`
+		const take = async (tx: Tx) => {
+			// Each file answered is checked and held for this transaction.
+			await tx.$executeRaw`SELECT app.require_form_uploads(${eventId}::uuid, ${JSON.stringify(answers)}::jsonb)`;
+			return tx.$queryRaw<Registered[]>`
 				SELECT * FROM app.register_self(
 					${eventId}::uuid, ${parsed.ticketId}::uuid,
 					${submission.name}, ${submission.email},
@@ -442,6 +446,7 @@ export async function register(
 					${parsed.waitlist ? 1 : quantity}::int, ${teamJson}::jsonb,
 					${parsed.invite || null}
 				)`;
+		};
 		places = await (person ? asUser(person, take) : asVisitor(take));
 		if (places.length === 0) return { status: "idle", error: TRY_AGAIN, at };
 	} catch (error) {
@@ -637,6 +642,9 @@ async function startCheckout(input: {
 		const begin = async (tx: Tx) => {
 			if (network)
 				await tx.$executeRaw`SELECT set_config('app.hold_network', ${network}, true)`;
+			// Files are checked now; the paid answers attach them when the
+			// payment is recorded.
+			await tx.$executeRaw`SELECT app.require_form_uploads(${event.id}::uuid, ${JSON.stringify(input.answers)}::jsonb)`;
 			return tx.$queryRaw<CheckoutRow[]>`
 				SELECT * FROM app.begin_checkout(
 					${event.id}::uuid, ${input.ticketId}::uuid,

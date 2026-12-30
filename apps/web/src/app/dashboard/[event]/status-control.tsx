@@ -167,12 +167,6 @@ export function StatusControl({
 
 	return (
 		<div className={styles.control}>
-			{status !== "draft" ? (
-				<span className={styles.live} data-status={status}>
-					<span className={styles.liveDot} aria-hidden="true" />
-					{status === "published" ? "Live" : LABELS[status]}
-				</span>
-			) : null}
 			<Link
 				className={styles.secondary}
 				href={href}
@@ -203,7 +197,7 @@ export function StatusControl({
 					<button
 						type="button"
 						ref={menu.buttonRef}
-						className={status === "draft" ? styles.primary : styles.secondary}
+						className={styles.secondary}
 						aria-expanded={menu.open}
 						aria-controls={`${id}menu`}
 						onClick={() => menu.setOpen((open) => !open)}
@@ -214,7 +208,9 @@ export function StatusControl({
 							data-status={status}
 							aria-hidden="true"
 						/>
-						{status === "draft" ? "Publish" : LABELS[status]}
+						{/* The state it is in, as for every status; Publish is the
+						    next row in the list it opens. */}
+						{LABELS[status]}
 						<ChevronDownIcon className={styles.chevron} />
 					</button>
 					<div className={styles.menu} id={`${id}menu`} hidden={!menu.open}>

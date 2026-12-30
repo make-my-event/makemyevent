@@ -158,12 +158,15 @@ export function guestInitials(name: string): string {
 /**
  * An answer as a person reads it: option labels instead of ids, "Yes" and
  * "No", a date as written. Empty when there is nothing to show. A choice
- * that was later removed from the form still shows, marked.
+ * that was later removed from the form still shows, marked. A file shows
+ * its name when `fileName` knows the upload (the reader may see it), and
+ * "File" when not.
  */
 export function answerText(
 	field: Pick<FormField, "kind" | "settings">,
 	value: Answer | undefined,
 	otherText: string | null = null,
+	fileName?: (upload: string) => string | undefined,
 ): string {
 	if (
 		value === undefined ||
@@ -189,6 +192,10 @@ export function answerText(
 			return value === "yes" ? "Yes" : value === "no" ? "No" : "";
 		case "consent":
 			return value === true ? "Agreed" : "";
+		case "file":
+			return typeof value === "string" && value
+				? (fileName?.(value) ?? "File")
+				: "";
 		default:
 			return typeof value === "string" ? value.trim() : "";
 	}

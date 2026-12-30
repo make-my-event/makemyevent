@@ -16,7 +16,7 @@ import { env } from "./env";
  */
 export const MEDIA_BUCKET = "event-media";
 
-function client() {
+export function storageClient() {
 	const key = process.env.SUPABASE_SECRET_KEY;
 	if (!key)
 		throw new Error(
@@ -34,7 +34,7 @@ function client() {
  * stops being served from Supabase's CDN within the hour.
  */
 export async function putImage(path: string, body: Buffer): Promise<void> {
-	const { error } = await client()
+	const { error } = await storageClient()
 		.storage.from(MEDIA_BUCKET)
 		.upload(path, body, {
 			contentType: "image/webp",
@@ -47,7 +47,7 @@ export async function putImage(path: string, body: Buffer): Promise<void> {
 /** Removes images; a file already gone is not an error. */
 export async function removeImages(paths: readonly string[]): Promise<void> {
 	if (paths.length === 0) return;
-	const { error } = await client()
+	const { error } = await storageClient()
 		.storage.from(MEDIA_BUCKET)
 		.remove([...paths]);
 	if (error) throw new Error(`Storage remove failed: ${error.message}`);
@@ -66,6 +66,8 @@ export function imageUrl(path: string): string {
  * logo and About images. Never overwrites.
  */
 export async function copyImage(from: string, to: string): Promise<void> {
-	const { error } = await client().storage.from(MEDIA_BUCKET).copy(from, to);
+	const { error } = await storageClient()
+		.storage.from(MEDIA_BUCKET)
+		.copy(from, to);
 	if (error) throw new Error(`Storage copy failed: ${error.message}`);
 }

@@ -180,6 +180,19 @@ export async function GET(
 						},
 					},
 				});
+				// A file answer is its file's name: the file itself is opened
+				// from the guest panel, so no link leaves with the CSV.
+				const fileNames = new Map(
+					(
+						await tx.formUpload.findMany({
+							where: {
+								registrationId: { in: rows.map((row) => row.id) },
+								status: "ready",
+							},
+							select: { id: true, name: true },
+						})
+					).map((f) => [f.id, f.name]),
+				);
 				for (const row of rows) {
 					const answers = new Map(row.answers.map((a) => [a.fieldId, a]));
 					const checked = row.checkIns[0]?.checkedInAt;
@@ -214,6 +227,7 @@ export async function GET(
 										},
 										answer.value as Answer,
 										answer.otherText,
+										(upload) => fileNames.get(upload),
 									)
 								: "";
 						}),

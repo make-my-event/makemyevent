@@ -191,6 +191,15 @@ export default async function TicketPage({ params }: Props) {
 					)
 				)[0] ?? null)
 			: null;
+	// The files they sent with their answers (app.guest_uploads), to open
+	// again from here.
+	const files = await asVisitor(
+		(tx) => tx.$queryRaw<
+			{ id: string; name: string; type: string; bytes: number }[]
+		>`
+			SELECT id, name, type, bytes
+			  FROM app.guest_uploads(${claims.registrationId}::uuid, ${claims.eventId}::uuid)`,
+	);
 	const transferPending =
 		transfer?.pending_name && transfer.pending_email
 			? { name: transfer.pending_name, email: transfer.pending_email }
@@ -281,7 +290,7 @@ export default async function TicketPage({ params }: Props) {
 	// Applying again: the event's form, with what they sent in it.
 	function againForm(app: NonNullable<typeof application>) {
 		const read = readForm(app.questions ?? []);
-		if (!read.ok || read.fields.some((f) => f.kind === "file")) return null;
+		if (!read.ok || !claims) return null;
 		const initialAnswers: Record<string, Answer> = {};
 		const initialOther: Record<string, string> = {};
 		for (const [id, a] of Object.entries(app.answers ?? {})) {
@@ -295,6 +304,8 @@ export default async function TicketPage({ params }: Props) {
 		return (
 			<ApplyAgain
 				token={decodeURIComponent(token)}
+				eventId={claims.eventId}
+				files={files}
 				fields={read.fields}
 				ticketId={app.ticketId}
 				email={app.email}
@@ -397,6 +408,28 @@ export default async function TicketPage({ params }: Props) {
 							<div>
 								<dt>Where</dt>
 								<dd>{where}</dd>
+							</div>
+						) : null}
+						{files.length > 0 ? (
+							<div>
+								<dt>
+									{files.length === 1 ? "File you sent" : "Files you sent"}
+								</dt>
+								<dd>
+									<ul className={styles.files}>
+										{files.map((file) => (
+											<li key={file.id}>
+												<a
+													className={styles.file}
+													href={`/t/${token}/file/${file.id}`}
+													rel="noopener"
+												>
+													{file.name}
+												</a>
+											</li>
+										))}
+									</ul>
+								</dd>
 							</div>
 						) : null}
 					</dl>

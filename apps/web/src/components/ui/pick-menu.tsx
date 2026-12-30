@@ -12,6 +12,8 @@ export type PickOption = {
 	 * value) and the list stays open, so several can be ticked in one go.
 	 */
 	checked?: boolean;
+	/** A quiet second line's worth on the right, such as a sample value. */
+	hint?: string;
 };
 export type PickGroup = { label?: string; options: readonly PickOption[] };
 
@@ -214,6 +216,9 @@ export function PickMenu({
 					</span>
 				) : null}
 				<span className={styles.itemText}>{option.label}</span>
+				{option.hint ? (
+					<span className={styles.hint}>{option.hint}</span>
+				) : null}
 				{current ? <Tick /> : null}
 			</button>
 		);

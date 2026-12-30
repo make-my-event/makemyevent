@@ -108,6 +108,14 @@ test("answers read as words", () => {
 	};
 	assert.equal(answerText(select, "student"), "Student");
 	assert.equal(answerText(select, "gone"), "(a removed option)");
+	const file = { kind: "file" as const, settings: {} };
+	const id = "0c50d263-19bf-4a4b-af13-4b1760bb804e";
+	assert.equal(
+		answerText(file, id, null, () => "my-cv.pdf"),
+		"my-cv.pdf",
+	);
+	assert.equal(answerText(file, id), "File");
+	assert.equal(answerText(file, null), "");
 	assert.equal(answerText(select, "other", "Researcher"), "Other: Researcher");
 	assert.equal(
 		answerText({ ...select, kind: "checkboxes" }, ["student", "working"]),

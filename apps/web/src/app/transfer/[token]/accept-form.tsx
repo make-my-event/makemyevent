@@ -21,12 +21,15 @@ import styles from "./transfer.module.css";
  */
 export function AcceptForm({
 	token,
+	eventId,
 	form,
 	ticketId,
 	name,
 	email,
 }: {
 	token: string;
+	/** For a file question: the event its files upload to. */
+	eventId: string;
 	form: FormField[];
 	ticketId: string;
 	name: string;
@@ -108,6 +111,7 @@ export function AcceptForm({
 							answer={answers[f.id] ?? null}
 							otherText={other[f.id] ?? ""}
 							problem={problems.get(f.id) ?? null}
+							uploadEvent={eventId}
 							onAnswer={(value) =>
 								setAnswers((current) => ({ ...current, [f.id]: value }))
 							}

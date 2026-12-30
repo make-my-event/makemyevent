@@ -482,7 +482,7 @@ test("no one inserts a self registration directly", { skip }, async () => {
 	}
 });
 
-test("publishing needs a date, place and currency, and no file question", {
+test("publishing needs a date, place and currency; a file question is fine", {
 	skip,
 }, async () => {
 	const id = randomUUID();
@@ -504,30 +504,15 @@ test("publishing needs a date, place and currency, and no file question", {
 		 VALUES ($1, $2, 'file', 'CV', 5)`,
 		[file, e.id],
 	);
-	assert.equal(
-		await outcome(
-			pool.query("UPDATE events SET status = 'published' WHERE id = $1", [
-				e.id,
-			]),
-		),
-		"form has a file question",
-	);
-	await pool.query(
-		"UPDATE form_fields SET archived_at = now(), position = NULL WHERE id = $1",
-		[file],
-	);
+	// Uploads work now (20270116090000_form_upload_answers): an event with a
+	// file question publishes, and a published one can be given another.
 	await pool.query("UPDATE events SET status = 'published' WHERE id = $1", [
 		e.id,
 	]);
-	assert.equal(
-		await outcome(
-			pool.query(
-				`INSERT INTO form_fields (id, event_id, kind, label, position)
-				 VALUES ($1, $2, 'file', 'CV', 6)`,
-				[randomUUID(), e.id],
-			),
-		),
-		"file question on a published event",
+	await pool.query(
+		`INSERT INTO form_fields (id, event_id, kind, label, position)
+		 VALUES ($1, $2, 'file', 'Portfolio', 6)`,
+		[randomUUID(), e.id],
 	);
 
 	const { rows } = await pool.query<{ published: boolean; audited: number }>(

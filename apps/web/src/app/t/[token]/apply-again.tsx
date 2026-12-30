@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { PreviewField } from "@/app/dashboard/[event]/form-builder/form-preview";
 import { localToday } from "@/lib/days";
+import { rememberFiles } from "@/app/dashboard/[event]/form-builder/file-question";
 import { applyAgain } from "./apply-again-actions";
 import styles from "./ticket.module.css";
 
@@ -21,17 +22,24 @@ import styles from "./ticket.module.css";
  */
 export function ApplyAgain({
 	token,
+	eventId,
+	files,
 	fields,
 	ticketId,
 	email,
 	initial,
 }: {
 	token: string;
+	/** For a file question: the event its files upload to. */
+	eventId: string;
+	/** The files they sent before, so their answers show the names. */
+	files: readonly { id: string; name: string; bytes: number }[];
 	fields: FormField[];
 	ticketId: string;
 	email: string;
 	initial: { answers: Record<string, Answer>; other: Record<string, string> };
 }) {
+	rememberFiles(files);
 	const router = useRouter();
 	const [open, setOpen] = useState(false);
 	const [answers, setAnswers] = useState(initial.answers);
@@ -130,6 +138,7 @@ export function ApplyAgain({
 							answer={answers[f.id] ?? null}
 							otherText={other[f.id] ?? ""}
 							problem={tried ? (problems.get(f.id) ?? null) : null}
+							uploadEvent={eventId}
 							onAnswer={(value) => {
 								setAnswers((current) => ({ ...current, [f.id]: value }));
 								setServerProblems(({ [f.id]: _, ...rest }) => rest);

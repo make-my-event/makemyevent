@@ -10,6 +10,7 @@ import styles from "./event-header.module.css";
 import { findManagedEvent, type ManagedEvent } from "./load-event";
 import { publishNeeds } from "./publish-check";
 import type { EventStatus } from "./publish-actions";
+import { EditableTitle } from "./editable-title";
 import { StatusControl } from "./status-control";
 
 const relative = new Intl.RelativeTimeFormat("en-US", { numeric: "auto" });
@@ -40,10 +41,7 @@ export async function EventHeader({ slug }: { slug: string }) {
 			eventId={event.id}
 			slug={event.slug}
 			status={status}
-			needs={publishNeeds({
-				...event,
-				fileQuestions: event._count.formFields,
-			})}
+			needs={publishNeeds(event)}
 			address={`${env.appUrl.replace(/^https?:\/\//, "")}/event/${event.slug}`}
 			hasGuests={status !== "cancelled" && toTell > 0}
 			endsAhead={event.endsAt !== null && event.endsAt.getTime() > Date.now()}
@@ -55,6 +53,8 @@ export async function EventHeader({ slug }: { slug: string }) {
 			event={event}
 			now={new Date()}
 			actions={publish}
+			// Those who can change the event rename it here.
+			renameId={managesEvent(event.role) ? event.id : null}
 			// Back to the workspace the event is listed in: the host's, for
 			// someone they invited.
 			back={
@@ -72,6 +72,7 @@ export function EventHeaderView({
 	now,
 	actions = null,
 	back = "/dashboard",
+	renameId = null,
 }: {
 	event: Pick<
 		ManagedEvent,
@@ -82,6 +83,8 @@ export function EventHeaderView({
 	actions?: React.ReactNode;
 	/** The list the back arrow returns to. */
 	back?: string;
+	/** The event's id when the viewer may rename it; null shows the title only. */
+	renameId?: string | null;
 }) {
 	const published = event.status !== "draft";
 	const phase = eventPhase({ ...event, published }, now);
@@ -111,9 +114,13 @@ export function EventHeaderView({
 			</div>
 
 			<div className={styles.text}>
-				<h1 className={styles.title} title={event.title}>
-					{event.title}
-				</h1>
+				{renameId ? (
+					<EditableTitle eventId={renameId} title={event.title} />
+				) : (
+					<h1 className={styles.title} title={event.title}>
+						{event.title}
+					</h1>
+				)}
 				<p className={styles.meta}>
 					<span className={styles.when}>
 						<CalendarIcon className={styles.metaIcon} />

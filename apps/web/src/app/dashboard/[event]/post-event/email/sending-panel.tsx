@@ -91,8 +91,9 @@ export function SendingPanel({
 		new Date(Date.now() + 24 * 60 * 60 * 1000),
 		timeZone,
 	);
-	const [date, setDate] = useState(tomorrow.date);
-	const [time, setTime] = useState("10:00");
+	// One field for both, "2027-01-03T10:00", read on the event's clock.
+	const [when, setWhen] = useState(`${tomorrow.date}T10:00`);
+	const [date, time] = when.split("T");
 	const [confirming, setConfirming] = useState(false);
 	const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(
 		null,
@@ -336,26 +337,15 @@ export function SendingPanel({
 					</span>
 				</label>
 				{mode === "at" ? (
-					<div className={styles.at}>
-						<label className={styles.field}>
-							<span className={styles.fieldLabel}>Day</span>
-							<input
-								className={styles.input}
-								type="date"
-								value={date}
-								onChange={(e) => setDate(e.target.value)}
-							/>
-						</label>
-						<label className={styles.field}>
-							<span className={styles.fieldLabel}>Time</span>
-							<input
-								className={styles.input}
-								type="time"
-								value={time}
-								onChange={(e) => setTime(e.target.value)}
-							/>
-						</label>
-					</div>
+					<label className={styles.field}>
+						<span className={styles.fieldLabel}>Day and time</span>
+						<input
+							className={styles.input}
+							type="datetime-local"
+							value={when}
+							onChange={(e) => setWhen(e.target.value)}
+						/>
+					</label>
 				) : null}
 			</fieldset>
 			{saveFirst}

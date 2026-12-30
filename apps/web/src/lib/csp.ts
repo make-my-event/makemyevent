@@ -53,7 +53,10 @@ export function contentSecurityPolicy(nonce: string): string {
 		// The venue map's tiles come from OpenFreeMap.
 		`img-src 'self' data: blob: ${new URL(env.supabaseUrl).origin} ${MAP_TILES}`,
 		"font-src 'self'",
-		`connect-src 'self' ${MAP_TILES}${cashfreeHosts()}${isProduction ? "" : " ws: http://localhost:*"}`,
+		// Guests' files for a form's file question go straight to our private
+		// Storage bucket, through a one-time address (lib/form-files.ts): that
+		// one path, nothing else of Supabase.
+		`connect-src 'self' ${new URL(env.supabaseUrl).origin}/storage/v1/object/upload/sign/form-files/ ${MAP_TILES}${cashfreeHosts()}${isProduction ? "" : " ws: http://localhost:*"}`,
 		// The map draws in a worker it creates from a blob.
 		"worker-src 'self' blob:",
 		"manifest-src 'self'",

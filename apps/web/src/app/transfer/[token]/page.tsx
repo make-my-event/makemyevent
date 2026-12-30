@@ -57,9 +57,7 @@ export default async function TransferPage({ params }: Props) {
 				? `${view.from_name} took this ticket back, so it can’t be accepted.`
 				: view.state === "lapsed"
 					? "This ticket can’t be accepted any more: it was used or cancelled, or the event has started."
-					: form.some((f) => f.kind === "file")
-						? "This event’s form asks for a file, which can’t be added here yet. Contact the organizer."
-						: null;
+					: null;
 
 	return (
 		<Shell>
@@ -84,6 +82,7 @@ export default async function TransferPage({ params }: Props) {
 				) : (
 					<AcceptForm
 						token={secret}
+						eventId={view.event_id}
 						form={form}
 						ticketId={view.ticket_id}
 						name={view.to_name}
