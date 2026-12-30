@@ -1,6 +1,6 @@
 /* Organization settings: the name and the way to the public page on top,
-   the sections down the side (a strip of chips on phones), the open
-   section beside them. Same materials as the event dashboard's sidebar. */
+   then the event dashboard's own side panel and shell (event-shell.module.css)
+   beside the open section. */
 
 .srOnly {
 	composes: srOnly from "../../../../components/ui/ui.module.css";
@@ -10,17 +10,7 @@
 	composes: secondary from "../../../../components/ui/ui.module.css";
 }
 
-.soonTag {
-	composes: soonTag from "../../../../components/ui/ui.module.css";
-}
-
 /* ---- Page ---------------------------------------------------------- */
-
-.main {
-	max-width: var(--dashboard-width);
-	margin-inline: auto;
-	padding: var(--space-m) var(--dashboard-gutter) var(--space-2xl);
-}
 
 .head {
 	display: flex;
@@ -28,7 +18,6 @@
 	align-items: flex-end;
 	justify-content: space-between;
 	gap: var(--space-s);
-	margin-block-end: var(--space-m);
 }
 
 .headStart {
@@ -68,150 +57,6 @@
 	margin: 0;
 	color: var(--muted);
 	overflow-wrap: anywhere;
-}
-
-.shell {
-	display: grid;
-	gap: var(--space-m);
-	align-items: start;
-}
-
-@media (min-width: 768px) {
-	.shell {
-		grid-template-columns: 220px minmax(0, 1fr);
-	}
-
-	.nav {
-		position: sticky;
-		top: calc(var(--header-height) + var(--space-s));
-	}
-}
-
-.content {
-	min-width: 0;
-}
-
-/* ---- Sections ------------------------------------------------------ */
-
-.navList {
-	display: flex;
-	flex-direction: column;
-	gap: 2px;
-	margin: 0;
-	padding: 0;
-	list-style: none;
-}
-
-.navItem {
-	composes: touch from "../../../../components/ui/ui.module.css";
-	position: relative;
-	display: flex;
-	align-items: center;
-	gap: var(--space-xs);
-	min-height: var(--control);
-	padding-inline: var(--space-s);
-	border-radius: var(--radius-compact);
-	color: var(--muted);
-	font-size: var(--text-small);
-	font-weight: 500;
-	text-decoration: none;
-	white-space: nowrap;
-	transition:
-		background-color var(--motion),
-		color var(--motion);
-}
-
-a.navItem:hover {
-	background: var(--tint);
-	color: var(--ink);
-}
-
-a.navItem:focus-visible {
-	outline: 2px solid var(--stamp);
-	outline-offset: -2px;
-}
-
-.navItem[aria-current="page"] {
-	background: var(--stamp-tint);
-	color: var(--ink);
-	font-weight: 700;
-}
-
-/* Not built yet: named, not a way anywhere. */
-.navItem[aria-disabled="true"] {
-	cursor: default;
-}
-
-/* Phones: one scrolling row of sections above the open one. */
-@media (max-width: 767px) {
-	.nav {
-		margin-inline: calc(var(--dashboard-gutter) * -1);
-		padding-inline: var(--dashboard-gutter);
-		overflow-x: auto;
-		scrollbar-width: none;
-	}
-
-	.navList {
-		flex-direction: row;
-		gap: var(--space-xs);
-	}
-
-	/* The same chips as an event's sections: outlined, the open one filled
-	   with ink. */
-	.navItem {
-		flex: none;
-		min-height: var(--control-compact);
-		padding-inline: var(--space-s);
-		border: 1px solid var(--perforation);
-		border-radius: var(--radius-full);
-		background: var(--surface);
-		white-space: nowrap;
-	}
-
-	.navItem[aria-current="page"] {
-		border-color: var(--border-active);
-		background: var(--ink);
-		color: var(--paper);
-		font-weight: 500;
-	}
-
-	/* The head as an event's: back, the name at H3 with the address under
-	   it, and View page small at the end of the same line. */
-	.head {
-		flex-wrap: nowrap;
-		align-items: center;
-		margin-block-end: var(--space-s);
-	}
-
-	.headStart {
-		flex: 1 1 auto;
-		align-items: center;
-	}
-
-	.title {
-		font-size: var(--text-h3);
-		line-height: 1.25;
-	}
-
-	.headText {
-		min-width: 0;
-	}
-
-	.head .lead {
-		overflow: hidden;
-		font-size: var(--text-caption);
-		overflow-wrap: normal;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	/* Doubled: above the shared button's own size. */
-	.viewPage.viewPage {
-		flex: none;
-		min-height: var(--control-compact);
-		padding-inline: var(--space-s);
-		font-size: var(--text-small);
-	}
 }
 
 /* ---- Overview ------------------------------------------------------ */

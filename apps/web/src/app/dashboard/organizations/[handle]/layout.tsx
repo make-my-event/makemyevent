@@ -1,11 +1,15 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { RightIcon } from "@/components/icons";
 import { Suspense } from "react";
 import { UnsavedChangesGuard } from "@/app/dashboard/[event]/unsaved-changes";
 import { organizedHref } from "../../types";
-import form from "../new/org.module.css";
+import shell from "../../[event]/event-shell.module.css";
+import { SIDEBAR_COOKIE } from "../../[event]/sidebar-cookie";
 import { orgSettings } from "./load-org";
+import { HeadSkeleton } from "./head-skeleton";
 import { SettingsNav } from "./settings-nav";
+import { PendingSlot } from "../../pending-nav";
 import styles from "./settings.module.css";
 
 /**
@@ -29,19 +33,31 @@ export default async function SettingsLayout({
 	children: React.ReactNode;
 	params: Promise<{ handle: string }>;
 }) {
-	const { handle } = await params;
+	const [{ handle }, store] = await Promise.all([params, cookies()]);
+	// The event dashboard's own choice: one side panel, open or closed.
+	const expanded = store.get(SIDEBAR_COOKIE)?.value !== "collapsed";
 
 	return (
 		<UnsavedChangesGuard>
-			<main className={styles.main}>
-				<Suspense fallback={<HeadSkeleton />}>
-					<Head handle={handle} />
-				</Suspense>
-				<div className={styles.shell}>
-					<Suspense fallback={<SettingsNav handle={handle} orgRole={null} />}>
-						<Nav handle={handle} />
+			<main className={shell.shell}>
+				<div className={shell.eventHeader}>
+					<Suspense fallback={<HeadSkeleton />}>
+						<Head handle={handle} />
 					</Suspense>
-					<div className={styles.content}>{children}</div>
+				</div>
+				<Suspense
+					fallback={
+						<SettingsNav
+							handle={handle}
+							orgRole={null}
+							defaultExpanded={expanded}
+						/>
+					}
+				>
+					<Nav handle={handle} expanded={expanded} />
+				</Suspense>
+				<div className={shell.content}>
+					<PendingSlot level="org">{children}</PendingSlot>
 				</div>
 			</main>
 		</UnsavedChangesGuard>
@@ -79,22 +95,15 @@ async function Head({ handle }: { handle: string }) {
 }
 
 /** The sections this person's role opens, from the same read. */
-async function Nav({ handle }: { handle: string }) {
+async function Nav({
+	handle,
+	expanded,
+}: {
+	handle: string;
+	expanded: boolean;
+}) {
 	const { role } = await orgSettings(handle);
-	return <SettingsNav handle={handle} orgRole={role} />;
-}
-
-/** Sized like the head, so nothing moves when the name arrives. */
-function HeadSkeleton() {
 	return (
-		<div className={styles.head} aria-hidden="true">
-			<div className={styles.headStart}>
-				<span className={styles.back} />
-				<div className={styles.headText}>
-					<span className={form.boneTitle} />
-					<span className={form.boneLead} />
-				</div>
-			</div>
-		</div>
+		<SettingsNav handle={handle} orgRole={role} defaultExpanded={expanded} />
 	);
 }
