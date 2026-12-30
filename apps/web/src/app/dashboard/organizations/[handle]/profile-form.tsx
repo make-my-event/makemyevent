@@ -471,7 +471,7 @@ export function ProfileForm({
 						error && error.field === null
 							? { tone: "error", text: error.message }
 							: dirty
-								? { tone: "plain", text: "You have unsaved changes" }
+								? { tone: "plain", text: "Unsaved changes" }
 								: { tone: "saved" }
 					}
 					dirty={dirty}

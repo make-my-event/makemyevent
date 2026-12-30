@@ -113,7 +113,6 @@ export default async function OrgFinancePage({ params, searchParams }: Props) {
 
 	const payoutPanel = (
 		<OrgPayoutPanel
-			orgName={org.name}
 			bank={bankView}
 			billing={billingDetails}
 			saveBank={saveBank}
@@ -129,9 +128,7 @@ export default async function OrgFinancePage({ params, searchParams }: Props) {
 					<div className={empty.empty}>
 						<p className={empty.emptyTitle}>No paid sales yet</p>
 						<p className={empty.emptyBody}>
-							Once one of {org.name}'s events sells a paid ticket, its sales,
-							your earnings and withdrawals show here. You can add payout
-							details now, so the first withdrawal is one press.
+							Sales and withdrawals show here once an event sells a paid ticket.
 						</p>
 					</div>
 					{payoutPanel}
@@ -249,10 +246,7 @@ export default async function OrgFinancePage({ params, searchParams }: Props) {
 					</h3>
 				</header>
 				{groups.length === 0 ? (
-					<p className={styles.emptyRow}>
-						No withdrawals yet. Each one shows here, with its bank reference
-						once it’s sent.
-					</p>
+					<p className={styles.emptyRow}>No withdrawals yet.</p>
 				) : (
 					<WithdrawalTable groups={groups} handle={org.handle} />
 				)}
@@ -286,17 +280,15 @@ function Tile({
 /** The line beside Withdraw: what is ready, or why nothing is. */
 function withdrawText(totals: ReturnType<typeof orgFinanceTotals>): string {
 	if (totals.ready.amount > 0n)
-		return `${formatRupees(totals.ready.amount)} from ${totals.ready.events} ${
-			totals.ready.events === 1 ? "event is" : "events is"
-		} ready to withdraw, in one transfer.`;
+		return `${formatRupees(totals.ready.amount)} ready from ${totals.ready.events} ${
+			totals.ready.events === 1 ? "event" : "events"
+		}.`;
 	if (totals.requested > 0n)
-		return `${formatRupees(totals.requested)} is asked for. We email you once it’s sent.`;
+		return `${formatRupees(totals.requested)} asked for.`;
 	if (totals.processing > 0n)
-		return `No balance in your wallet yet: ${formatRupees(totals.processing)} is processing. It becomes ready once Cashfree pays it out to us, usually within a few working days.`;
+		return `${formatRupees(totals.processing)} processing, usually a few working days.`;
 	if (totals.waiting.next)
-		return `Nothing is ready yet. The next opens on ${moment.format(totals.waiting.next)}, ${
-			totals.paidOut > 0n ? "a day" : "3 days"
-		} after its event ends.`;
+		return `Next opens ${moment.format(totals.waiting.next)}.`;
 	if (totals.held > 0n)
 		return "What’s left is on cancelled events, held while guests are refunded.";
 	return "Everything earned has been paid out.";

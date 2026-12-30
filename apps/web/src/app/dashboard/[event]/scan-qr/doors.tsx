@@ -89,9 +89,7 @@ export function DoorPicker({
 					</p>
 				) : (
 					<fieldset className={styles.doorChoices}>
-						<legend className={styles.hint}>
-							Guests you let in are recorded at this door.
-						</legend>
+						<legend className={styles.hint}>Your door</legend>
 						{doors.list.map((d) => (
 							<label key={d.id} className={styles.doorChoice}>
 								<input
@@ -282,9 +280,6 @@ export function DoorsPanel({
 						<h4 className={styles.assignTitle} id={`${id}a`}>
 							Volunteers
 						</h4>
-						<p className={styles.hint}>
-							Organizers and admins always pick their own door.
-						</p>
 						{setup.volunteers.length === 0 ? (
 							<p className={styles.hint}>No volunteers on the team yet.</p>
 						) : (

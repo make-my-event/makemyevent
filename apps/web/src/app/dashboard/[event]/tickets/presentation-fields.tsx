@@ -153,8 +153,7 @@ export function LabelFields({
 					) : null}
 				</div>
 				<p className={styles.hint} id={`${id}labelHint`}>
-					Shown beside the name on the event page. {presentation.label.length}{" "}
-					of {LABEL_MAX}.
+					{presentation.label.length} of {LABEL_MAX}
 				</p>
 				{fieldError("label")}
 			</div>
@@ -173,16 +172,13 @@ export function LabelFields({
 					placeholder="Day passes"
 					onChange={(e) => set({ category: e.target.value })}
 					aria-invalid={invalid("category")}
-					aria-describedby={describe("category", `${id}categoryHint`)}
+					aria-describedby={describe("category")}
 				/>
 				<datalist id={`${id}categories`}>
 					{categories.map((c) => (
 						<option key={c} value={c} />
 					))}
 				</datalist>
-				<p className={styles.hint} id={`${id}categoryHint`}>
-					Tickets with the same category are listed together under it.
-				</p>
 				{fieldError("category")}
 			</div>
 		</>
@@ -401,8 +397,7 @@ export function WhoSeesIt({
 							</select>
 							{questionInUse ? (
 								<p className={styles.hint} id={`${id}questionHint`}>
-									Other tickets are shown by this question. Every ticket on an
-									event uses the same one.
+									One question for all tickets on this event.
 								</p>
 							) : null}
 							<div
@@ -493,8 +488,8 @@ export function WhoSeesIt({
 					</div>
 					<p className={styles.hint} id={`${id}linkHint`}>
 						{ticket.inviteOnly
-							? "Opens the event page with only this ticket. It’s invite only, so guests still need an invite or its code."
-							: "Opens the event page with only this ticket. Its rules above still apply."}
+							? "Event page showing only this ticket; guests still need an invite or code."
+							: "Event page showing only this ticket."}
 					</p>
 				</div>
 			</fieldset>
