@@ -42,7 +42,7 @@ import { calendarEventOf, eventSummary } from "./event-calendar";
 import { openCoupon } from "./open-coupon";
 import { openInvite } from "./open-invite";
 import { formatMoney } from "@/lib/money";
-import { initials, monogram } from "@/lib/initials";
+import { HostedBy } from "./hosted-by";
 
 /**
  * An event's public page: /event/{slug}. Nothing of the site around it, only
@@ -183,13 +183,6 @@ function priceSummary(event: PublicEvent): string {
 	return lowest === "0"
 		? "From free"
 		: `From ${formatMoney(lowest, event.currency)}`;
-}
-
-/** "Asha Krishnan", "Asha and Ravi", "Asha and 2 others". */
-function hostLine(names: string[]): string {
-	if (names.length <= 1) return names[0] ?? "";
-	if (names.length === 2) return `${names[0]} and ${names[1]}`;
-	return `${names[0]} and ${names.length - 1} others`;
 }
 
 export default async function EventPage({ params, searchParams }: PageProps) {
@@ -440,30 +433,26 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 									{event.title}
 								</h1>
 								{host || going > 0 ? (
-									<p className={styles.hosted}>
+									<div className={styles.hosted}>
 										{host ? (
 											<>
 												<span>Hosted by</span>
-												<span className={styles.hostMark} aria-hidden="true">
-													{event.organizationHandle
-														? monogram(host.name)
-														: initials(host.name)}
-												</span>
-												<span className={styles.hostName}>
-													{event.organizationHandle ? (
-														<Link href={`/${event.organizationHandle}`}>
-															{hostLine(event.hosts.map((h) => h.name))}
-														</Link>
-													) : (
-														hostLine(event.hosts.map((h) => h.name))
-													)}
-												</span>
+												<HostedBy
+													hosts={event.hosts.map((h) => ({
+														name: h.name,
+														role: h.role,
+														handle: h.handle,
+														logo: h.logoPath
+															? imageUrl(`${h.logoPath}-256.webp`)
+															: null,
+													}))}
+												/>
 											</>
 										) : null}
 										{going > 0 ? (
 											<span className={styles.going}>{going} going</span>
 										) : null}
-									</p>
+									</div>
 								) : null}
 							</div>
 

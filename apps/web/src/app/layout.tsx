@@ -1,8 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { headers } from "next/headers";
+import { Suspense } from "react";
+import { NavProgressDone } from "@/components/nav-progress-done";
 import { SkipLink } from "@/components/skip-link";
 import { NONCE_HEADER } from "@/lib/csp";
+import { NAV_PROGRESS_SCRIPT } from "@/lib/nav-progress-script.mjs";
 import { SITE_ORIGIN } from "@/lib/site";
 import { THEME_SCRIPT } from "@/lib/theme-script.mjs";
 import "./globals.css";
@@ -86,12 +89,19 @@ export default async function RootLayout({
 					nonce={nonce}
 					suppressHydrationWarning
 					// biome-ignore lint/security/noDangerouslySetInnerHtml: a fixed string with no user input, carrying the request nonce
-					dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }}
+					dangerouslySetInnerHTML={{
+						__html: THEME_SCRIPT + NAV_PROGRESS_SCRIPT,
+					}}
 				/>
 			</head>
 			<body>
 				<SkipLink />
 				{children}
+				{/* Reads the address, so it waits in its own boundary and never
+				    holds a static page back from prerendering. */}
+				<Suspense fallback={null}>
+					<NavProgressDone />
+				</Suspense>
 			</body>
 		</html>
 	);

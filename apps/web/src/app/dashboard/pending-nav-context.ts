@@ -24,6 +24,18 @@ export type DashboardSkeletons = {
 	finance: ReactNode;
 	scan: ReactNode;
 	section: ReactNode;
+	/** One pass, from the Attending list. */
+	pass: ReactNode;
+	/**
+	 * Pages below a section, by their address under the event with ids as
+	 * "*" (written {id} here): "post-event/thank-you", "tickets/{id}/design". A section page
+	 * with its own skeleton is here too ("goodies", "post-event").
+	 */
+	pages: Readonly<Record<string, ReactNode>>;
+	/** An organization's pages: its header, and each section's body. */
+	orgHead: ReactNode;
+	orgNew: ReactNode;
+	org: Readonly<Record<string, ReactNode>>;
 };
 
 export type PendingNav = {
@@ -46,24 +58,42 @@ export function usePendingNav(): PendingNav {
 
 /** A dashboard address, as the part of the dashboard it opens. */
 export type DashboardPlace =
-	| { area: "lists"; view: "organized" | "attending" }
-	| { area: "event"; slug: string; section: string };
+	| { area: "lists"; view: "organized" | "attending" | "pass" }
+	| {
+			area: "event";
+			slug: string;
+			section: string;
+			/** The address under the event, ids as "*": "post-event/sorry". */
+			page: string;
+	  }
+	/** handle null is New organization; section "" is its Overview. */
+	| { area: "org"; handle: string | null; section: string };
 
 /**
- * /dashboard and /dashboard/attending are the lists; /dashboard/{event} and
- * /dashboard/{event}/{section} are one event. "attending" is a reserved
- * event address, so the two never meet. Anything else (settings,
- * organizations, deeper paths) is not a page these skeletons know, and
- * null: those keep their own loading.tsx.
+ * /dashboard and /dashboard/attending are the lists, and a pass
+ * (/dashboard/attending/{ticket}) opens under the same toolbar;
+ * /dashboard/{event}/… is one event, its section and any page below it;
+ * /dashboard/organizations/… an organization. "attending" and
+ * "organizations" are reserved event addresses, so these never meet.
+ * Anything else is not a page these skeletons know, and null: it keeps its
+ * own loading.tsx.
  */
 export function placeOf(pathname: string): DashboardPlace | null {
 	const parts = pathname.split("/").filter(Boolean);
-	if (parts[0] !== "dashboard" || parts.length > 3) return null;
+	if (parts[0] !== "dashboard" || parts.length > 6) return null;
 	if (parts.length === 1) return { area: "lists", view: "organized" };
-	const [, first = "", second] = parts;
-	if (first === "attending")
-		return second === undefined ? { area: "lists", view: "attending" } : null;
-	if (first === "settings" || first === "organizations") return null;
+	const [, first = "", second, third] = parts;
+	if (first === "attending") {
+		if (second === undefined) return { area: "lists", view: "attending" };
+		return parts.length === 3 ? { area: "lists", view: "pass" } : null;
+	}
+	if (first === "organizations") {
+		if (second === "new" && parts.length === 3)
+			return { area: "org", handle: null, section: "new" };
+		if (second === undefined || parts.length > 4) return null;
+		return { area: "org", handle: second, section: third ?? "" };
+	}
+	if (first === "settings") return null;
 	let slug: string;
 	try {
 		slug = decodeURIComponent(first);
@@ -71,5 +101,22 @@ export function placeOf(pathname: string): DashboardPlace | null {
 		return null;
 	}
 	// /dashboard/{event} on its own opens the Overview.
-	return { area: "event", slug, section: second ?? "overview" };
+	const section = second ?? "overview";
+	return { area: "event", slug, section, page: pageOf(parts.slice(2)) };
+}
+
+/**
+ * The address under an event with its ids made "*", so every ticket's design
+ * page is one page: ["tickets", "8f…", "design"] gives tickets, "*", design.
+ */
+function pageOf(rest: string[]): string {
+	if (rest.length === 0) return "overview";
+	return rest
+		.map((part, i) =>
+			(rest[0] === "tickets" || rest[1] === "certificates") &&
+			i === (rest[0] === "tickets" ? 1 : 2)
+				? "*"
+				: part,
+		)
+		.join("/");
 }

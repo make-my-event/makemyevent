@@ -31,7 +31,9 @@ export function ViewTabs() {
 	const host = view === "organized" ? parseHost(params.get("host")) : null;
 	const { target } = usePendingNav();
 	const going = target ? placeOf(target.pathname) : null;
-	const shown = going?.area === "lists" ? going.view : view;
+	// A pass opens under these tabs, but is not one of them.
+	const shown =
+		going?.area === "lists" && going.view !== "pass" ? going.view : view;
 
 	return (
 		<nav className={styles.views} aria-label="Events to show">

@@ -14,6 +14,8 @@ export const ORG_CITY_MAX = 80;
 export const ORG_TAGLINE_MAX = 160;
 export const ORG_HANDLE_MIN = 3;
 export const ORG_HANDLE_MAX = 30;
+/** Organizations one person may own; the database holds the same (app.org_cap). */
+export const ORG_CAP = 5;
 
 /** What kind of host it is; shown as a badge on its page. */
 export const ORG_KINDS = [

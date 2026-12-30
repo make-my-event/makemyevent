@@ -1,6 +1,8 @@
 import { type MemberRole, managesTeam } from "@makemyevent/core";
 import type { Metadata } from "next";
+import { settingsPath } from "@/app/dashboard/organizations/[handle]/load-org";
 import { eventOver } from "@/lib/after-event";
+import { lastMailFailure } from "@/lib/event-email";
 import { asUser } from "@/lib/db";
 import { audienceCount } from "@/lib/post-event-audience";
 import { env } from "@/lib/env";
@@ -16,6 +18,7 @@ import {
 	type RecentRegistration,
 	RecentRegistrationsCard,
 } from "./recent-registrations";
+import { MailSenderCard } from "./mail-sender-card";
 import { ShareCard } from "./share-card";
 import { eventOrgTeam, type OrgTeamRow } from "./org-team";
 import { TeamCard, type TeamMember } from "./team-card";
@@ -47,7 +50,7 @@ export default async function EventOverviewPage({ params }: Props) {
 	// Only those who manage the event reach Post Event.
 	const nudgeable =
 		event.role !== "volunteer" && over !== null && over <= new Date();
-	const { recent, team, split, inside, orgTeam, orgAccess, toThank } =
+	const { recent, team, split, inside, orgTeam, orgAccess, toThank, sender } =
 		await asUser(event.viewer, async (tx) => {
 			const recent = await tx.registration.findMany({
 				where: { eventId: event.id, status: "confirmed" },
@@ -111,7 +114,29 @@ export default async function EventOverviewPage({ params }: Props) {
 				if (!mail?.sendAt && !mail?.firstSentAt)
 					toThank = await audienceCount(tx, event.id, "thank_you");
 			}
-			return { recent, team, split, inside, orgTeam, orgAccess, toThank };
+			// Where its guest emails come from, for the mail line under Share:
+			// an organization's event, and not for volunteers.
+			const sender =
+				team.organization && event.role !== "volunteer"
+					? ((
+							await tx.$queryRaw<
+								{ from_address: string | null; can_manage: boolean }[]
+							>`
+								SELECT from_address, can_manage
+								FROM app.event_mail_sender(${event.id}::uuid)
+							`
+						)[0] ?? null)
+					: null;
+			return {
+				recent,
+				team,
+				split,
+				inside,
+				orgTeam,
+				orgAccess,
+				toThank,
+				sender,
+			};
 		});
 	const own: TeamMember[] = [
 		{
@@ -142,6 +167,12 @@ export default async function EventOverviewPage({ params }: Props) {
 		team.organization,
 		orgAccess !== null,
 	);
+
+	// A failed send, shown 7 days, to those who can fix the settings.
+	const mailFailure =
+		sender?.from_address && sender.can_manage && team.organization
+			? await lastMailFailure(team.organization.id)
+			: null;
 
 	const now = new Date();
 	// Anything but a draft has a public page, cancelled and completed ones too.
@@ -186,6 +217,15 @@ export default async function EventOverviewPage({ params }: Props) {
 				title={event.title}
 				published={published}
 			/>
+			{sender && team.organization ? (
+				<MailSenderCard
+					orgName={team.organization.name}
+					emailHref={settingsPath(team.organization.handle, "email")}
+					fromAddress={sender.from_address}
+					canManage={sender.can_manage}
+					failedAt={mailFailure?.at ?? null}
+				/>
+			) : null}
 			<RecentRegistrationsCard
 				rows={rows}
 				total={glance.registered}

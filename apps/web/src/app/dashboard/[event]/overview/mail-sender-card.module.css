@@ -1,0 +1,66 @@
+/* The one line under Share on an organization's event: where guest emails
+   come from (mail-sender-card.tsx). The same frame as Share and the
+   thank-you reminder. */
+
+.card {
+	display: flex;
+	align-items: center;
+	gap: var(--space-xs);
+	margin: var(--space-xs) 0 0;
+	padding: var(--space-s);
+	border: 1px solid var(--card-edge);
+	border-radius: var(--radius-l);
+	background: var(--surface);
+	box-shadow: var(--shadow-card);
+	color: var(--ink);
+}
+
+.link {
+	text-decoration: none;
+	touch-action: manipulation;
+	transition: border-color var(--motion);
+}
+
+.link:hover {
+	border-color: var(--stamp);
+}
+
+.link:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+.icon {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: var(--control-compact);
+	height: var(--control-compact);
+	border-radius: var(--radius-compact);
+	background: var(--stamp-tint);
+	color: var(--stamp);
+}
+
+.icon svg {
+	width: 16px;
+	height: 16px;
+}
+
+.text {
+	flex: 1;
+	min-width: 0;
+	font-size: var(--text-small);
+	line-height: 1.4;
+	overflow-wrap: anywhere;
+}
+
+.text strong {
+	font-weight: 600;
+}
+
+.go {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	color: var(--muted);
+}

@@ -1,4 +1,5 @@
 import {
+	ORG_CAP,
 	createOrganizationInput,
 	numberedHandle,
 	type CreateOrganizationInput,
@@ -137,6 +138,11 @@ export async function POST(request: Request) {
 				422,
 				"Choose a parent organization from the list.",
 				"parentId",
+			);
+		if (error instanceof Error && error.message.includes("org: too many"))
+			return answer(
+				409,
+				`You already own ${ORG_CAP} organizations, the most one person can. Need more? Contact us.`,
 			);
 		if (error instanceof AccountNotLinked) {
 			console.error(

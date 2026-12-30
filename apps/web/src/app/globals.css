@@ -133,6 +133,9 @@
 	--duration-move: 240ms;
 	/* How long a hold-to-confirm press lasts (components/ui/hold-button.tsx). */
 	--duration-hold: 1200ms;
+	/* How long the top bar takes to creep most of the way while a page loads
+	   (html[data-navigating], below); it never reaches the end on its own. */
+	--duration-wait: 8000ms;
 	--ease-out: cubic-bezier(0.2, 0, 0, 1);
 	--motion: var(--duration) ease;
 	--motion-move: var(--duration-move) var(--ease-out);
@@ -225,6 +228,10 @@
 
 html {
 	-webkit-text-size-adjust: 100%;
+	/* No grey-blue box flashed over whatever a finger taps on phones: every
+	   control answers the press itself (its pressed state, --press-scale), and
+	   keyboard focus keeps its ring. */
+	-webkit-tap-highlight-color: transparent;
 	background: var(--paper);
 	/* Anchored sections must clear the sticky header. */
 	scroll-padding-top: calc(var(--header-height) + var(--space-s));
@@ -277,6 +284,38 @@ svg {
    itself needs no ring around it. */
 main[tabindex="-1"]:focus-visible {
 	outline: none;
+}
+
+/* A link press is answered at once: a thin stamp bar across the top while
+   the next page loads (lib/nav-progress-script.mjs sets the attribute). It
+   waits one --duration before showing, so a page that is already there
+   never flashes it, then creeps towards the end; when the page arrives it
+   fades out and resets. As thick as the focus ring. Without motion it simply
+   shows and hides. */
+html::after {
+	position: fixed;
+	top: 0;
+	right: 0;
+	left: 0;
+	z-index: 1000;
+	height: 2px;
+	background: var(--stamp);
+	opacity: 0;
+	content: "";
+	pointer-events: none;
+	transform: scaleX(0);
+	transform-origin: left;
+	transition:
+		opacity var(--motion),
+		transform 0s linear var(--duration);
+}
+
+html[data-navigating]::after {
+	opacity: 1;
+	transform: scaleX(0.9);
+	transition:
+		opacity var(--motion) var(--duration),
+		transform var(--duration-wait) var(--ease-out) var(--duration);
 }
 
 /* The theme switch crossfades the page (components/theme-toggle.tsx). */

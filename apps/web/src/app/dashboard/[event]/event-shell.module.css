@@ -275,6 +275,15 @@
 	outline-offset: -2px;
 }
 
+/* Named but not a way anywhere yet (not built, or its access still being
+   read): no hover, no pointer. Doubled, to win over the hover above. */
+.item[aria-disabled="true"].item[aria-disabled="true"],
+.chip[aria-disabled="true"].chip[aria-disabled="true"] {
+	background: none;
+	color: var(--muted);
+	cursor: default;
+}
+
 .icon {
 	flex: none;
 	width: 20px;

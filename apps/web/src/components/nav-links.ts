@@ -5,15 +5,18 @@
  * read it without one importing the other.
  */
 
+import { BUSINESS } from "@/lib/business";
+
 export type NavLink = { label: string; href: string };
 
 /**
  * The events directory, then the sections of the marketing page in the
- * order they appear on it.
+ * order they appear on it, then the help center (its own site).
  */
 export const PRIMARY_LINKS: readonly NavLink[] = [
 	{ label: "Events", href: "/events" },
 	{ label: "Features", href: "/#features" },
+	{ label: "Docs", href: BUSINESS.docs },
 ];
 
 /**

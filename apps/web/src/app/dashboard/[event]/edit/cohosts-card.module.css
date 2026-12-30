@@ -1,0 +1,67 @@
+/* Event Page → Co-hosts. The rows, header and dialog are the Team card's
+   (overview/team-card.module.css); only the logo mark and the search
+   results are its own. */
+
+/* A logo fills the round mark; without one, the Team card's initial. */
+.mark {
+	overflow: hidden;
+}
+
+.mark img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+/* ---- Search results in the invite dialog ------------------------------ */
+
+.results {
+	display: grid;
+	gap: var(--space-2xs);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.result {
+	display: flex;
+	align-items: center;
+	gap: var(--space-xs);
+	width: 100%;
+	min-height: var(--control);
+	padding: var(--space-2xs) var(--space-xs);
+	border: 1px solid transparent;
+	border-radius: var(--radius-m);
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+	touch-action: manipulation;
+	transition:
+		background-color var(--motion),
+		border-color var(--motion);
+}
+
+.result:hover {
+	background: var(--tint);
+}
+
+.result[aria-pressed="true"] {
+	border-color: var(--stamp);
+	background: var(--stamp-tint);
+}
+
+.result:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+/* Said after inviting, when the email didn't go. */
+.notice {
+	margin: 0;
+	padding: var(--space-xs) var(--space-s);
+	border-bottom: 1px dashed var(--perforation);
+	font-size: var(--text-small);
+	line-height: 1.4;
+}

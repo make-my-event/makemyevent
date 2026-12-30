@@ -16,6 +16,7 @@ import { env } from "@/lib/env";
 import { monogram } from "@/lib/initials";
 import { imageUrl } from "@/lib/storage";
 import form from "../new/org.module.css";
+import { CohostingsSection } from "./cohostings-section";
 import { orgSettings, ownersOrganizations, settingsPath } from "./load-org";
 import { ProfileForm } from "./profile-form";
 import styles from "./settings.module.css";
@@ -186,6 +187,12 @@ export default async function OverviewPage({ params, searchParams }: Props) {
 
 			<Suspense fallback={<TeamCardSkeleton />}>
 				<TeamSection handle={handle} />
+			</Suspense>
+
+			{/* Under the team, so it never pushes anything down as it arrives:
+			    it shows only when there is something to answer or list. */}
+			<Suspense fallback={null}>
+				<CohostingsSection handle={handle} />
 			</Suspense>
 		</div>
 	);

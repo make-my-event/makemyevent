@@ -55,6 +55,7 @@ model User {
   invitations             EventMember[]        @relation("inviter")
   orgMemberships          OrganizationMember[] @relation("orgMember")
   orgInvitations          OrganizationMember[] @relation("orgInviter")
+  cohostInvitations       EventCohost[]        @relation("cohostInviter")
   invitedGuests           Registration[]       @relation("invitedGuests")
   checkIns                CheckIn[]            @relation("checkIns")
   registrationReviews     RegistrationReview[] @relation("registrationReviews")
@@ -136,6 +137,7 @@ model Organization {
   billingDetails    BillingDetails?
   mailServer        OrgMailServer?
   mailTrust         OrgMailTrust?
+  cohostings        EventCohost[]
   inviteMailSends   InviteMailSend[]
   mailReports       MailReport[]
   invitePauses      InviteMailPause[]
@@ -275,6 +277,29 @@ model OrganizationMember {
   @@map("organization_members")
 }
 
+/// Another organization credited on an event (20270112090000_event_cohosts):
+/// invited by the event's owner or an admin, pending until the organization's
+/// owner or an admin accepts. Written only through app.invite_cohost,
+/// app.answer_cohost, app.remove_cohost and app.leave_cohost.
+model EventCohost {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventId        String    @map("event_id") @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  // pending or accepted.
+  status         String    @default("pending")
+  invitedById    String?   @map("invited_by_id") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  respondedAt    DateTime? @map("responded_at") @db.Timestamptz
+
+  event        Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invitedBy    User?        @relation("cohostInviter", fields: [invitedById], references: [id], onDelete: SetNull)
+
+  @@unique([eventId, organizationId], map: "event_cohosts_event_org_key")
+  @@index([organizationId, status])
+  @@map("event_cohosts")
+}
+
 // The organization's social and web links, in the order the owner set; as
 // EventLink.
 model OrganizationLink {
@@ -402,6 +427,7 @@ model Event {
   themeColor      String?            @map("theme_color")
   themeColor2     String?            @map("theme_color_2")
   themeAngle      Int?               @map("theme_angle") @db.SmallInt
+  cohosts         EventCohost[]
   links           EventLink[]
   days            EventDay[]
   ticketTypes     TicketType[]

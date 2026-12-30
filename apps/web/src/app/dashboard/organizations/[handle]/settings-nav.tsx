@@ -1,13 +1,21 @@
 "use client";
 
 import { type EventRole as OrgRole, managesTeam } from "@makemyevent/core";
-import Link from "next/link";
 import { useSelectedLayoutSegment } from "next/navigation";
-import styles from "./settings.module.css";
+import { SidePanel, type SidePanelItem } from "../../[event]/side-panel";
+import {
+	AnalyticsIcon,
+	DangerIcon,
+	EmailIcon,
+	FinanceIcon,
+	OverviewIcon,
+} from "../../[event]/sidebar-icons";
+import { placeOf, usePendingNav } from "../../pending-nav-context";
 
 type Section = {
 	segment: string | null;
 	label: string;
+	Icon: SidePanelItem["Icon"];
 	/** Built; the rest are named, marked Soon, and lead nowhere. */
 	ready: boolean;
 	/** Only the owner and admins see it. */
@@ -20,55 +28,85 @@ type Section = {
  * profile and the team) and Danger zone (to leave).
  */
 const SECTIONS: Section[] = [
-	{ segment: null, label: "Overview", ready: true, managers: false },
-	{ segment: "finance", label: "Finance", ready: true, managers: true },
-	{ segment: "email", label: "Email", ready: true, managers: true },
-	{ segment: "analytics", label: "Analytics", ready: false, managers: true },
-	{ segment: "danger", label: "Danger zone", ready: true, managers: false },
+	{
+		segment: null,
+		label: "Overview",
+		Icon: OverviewIcon,
+		ready: true,
+		managers: false,
+	},
+	{
+		segment: "finance",
+		label: "Finance",
+		Icon: FinanceIcon,
+		ready: true,
+		managers: true,
+	},
+	{
+		segment: "email",
+		label: "Email",
+		Icon: EmailIcon,
+		ready: true,
+		managers: true,
+	},
+	{
+		segment: "analytics",
+		label: "Analytics",
+		Icon: AnalyticsIcon,
+		ready: false,
+		managers: true,
+	},
+	{
+		segment: "danger",
+		label: "Danger zone",
+		Icon: DangerIcon,
+		ready: true,
+		managers: false,
+	},
 ];
 
 /**
- * `orgRole` is null while it is read: every section is drawn, none a link yet,
- * so the column holds its place.
+ * An organization's side panel: the event dashboard's own (SidePanel), with
+ * the organization's sections. `orgRole` is null while it is read: every
+ * section is drawn, none a link yet, so the panel holds its place. One not
+ * built yet is drawn, tagged Soon, and leads nowhere.
  */
 export function SettingsNav({
 	handle,
 	orgRole: role,
+	defaultExpanded,
 }: {
 	handle: string;
 	orgRole: OrgRole | null;
+	defaultExpanded: boolean;
 }) {
-	const current = useSelectedLayoutSegment();
+	const segment = useSelectedLayoutSegment();
+	// A section pressed is the chosen one at once, while its page loads.
+	const { target } = usePendingNav();
+	const going = target ? placeOf(target.pathname) : null;
+	const current =
+		going?.area === "org" && going.handle === handle
+			? going.section
+			: (segment ?? "");
+
 	const base = `/dashboard/organizations/${encodeURIComponent(handle)}`;
-	const shown = SECTIONS.filter(
+	const items: SidePanelItem[] = SECTIONS.filter(
 		(section) => role === null || !section.managers || managesTeam(role),
-	);
+	).map(({ segment: path, label, Icon, ready }) => ({
+		key: path ?? "",
+		href: path ? `${base}/${path}` : base,
+		label,
+		Icon,
+		soon: !ready,
+		inert: !ready || role === null,
+	}));
+
 	return (
-		<nav
-			className={styles.nav}
-			aria-label="Settings"
-			aria-busy={role === null || undefined}
-		>
-			<ul className={styles.navList}>
-				{shown.map(({ segment, label, ready }) => (
-					<li key={label}>
-						{ready && role !== null ? (
-							<Link
-								className={styles.navItem}
-								href={segment ? `${base}/${segment}` : base}
-								aria-current={segment === current ? "page" : undefined}
-							>
-								{label}
-							</Link>
-						) : (
-							<span className={styles.navItem} aria-disabled="true">
-								{label}
-								{ready ? null : <span className={styles.soonTag}>Soon</span>}
-							</span>
-						)}
-					</li>
-				))}
-			</ul>
-		</nav>
+		<SidePanel
+			label="Organization"
+			items={items}
+			current={current}
+			defaultExpanded={defaultExpanded}
+		/>
 	);
 }

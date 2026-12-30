@@ -12,6 +12,7 @@ import {
 	useTransition,
 } from "react";
 import { EventSidebar } from "./[event]/event-sidebar";
+import { SettingsNav } from "./organizations/[handle]/settings-nav";
 import shell from "./[event]/event-shell.module.css";
 import { SIDEBAR_COOKIE } from "./[event]/sidebar-cookie";
 import {
@@ -115,7 +116,9 @@ export function PendingNavProvider({
  * - dashboard: a move between the lists and an event, or between two events.
  *   The whole area under the site band changes, sidebar and all.
  * - lists: Organized and Attending, or a new search. The toolbar stays.
- * - section: another section of the same event. Header and sidebar stay.
+ * - section: another section of the same event, or a page below one.
+ *   Header and sidebar stay.
+ * - org: another section of the same organization. Its header and menu stay.
  *
  * The page being left stays mounted, only hidden, so a move that does not
  * happen (the browser's back button mid-way) finds it as it was.
@@ -124,7 +127,7 @@ export function PendingSlot({
 	level,
 	children,
 }: {
-	level: "dashboard" | "lists" | "section";
+	level: Level;
 	children: ReactNode;
 }) {
 	const { target, skeletons } = usePendingNav();
@@ -165,18 +168,24 @@ export function PendingSlot({
 	);
 }
 
+type Level = "dashboard" | "lists" | "section" | "org";
+
 function standIn(
-	level: "dashboard" | "lists" | "section",
+	level: Level,
 	here: DashboardPlace,
 	there: DashboardPlace,
 	searchChanged: boolean,
 	skeletons: DashboardSkeletons,
 ): ReactNode {
-	const list = (view: "organized" | "attending") =>
-		view === "organized" ? skeletons.organized : skeletons.attending;
+	const list = (view: "organized" | "attending" | "pass") =>
+		view === "organized"
+			? skeletons.organized
+			: view === "attending"
+				? skeletons.attending
+				: skeletons.pass;
 
 	if (level === "dashboard") {
-		if (there.area === "lists" && here.area === "event")
+		if (there.area === "lists" && here.area !== "lists")
 			return (
 				<>
 					{skeletons.toolbar}
@@ -185,10 +194,22 @@ function standIn(
 			);
 		if (
 			there.area === "event" &&
-			(here.area === "lists" || here.slug !== there.slug)
+			(here.area !== "event" || here.slug !== there.slug)
 		)
 			return <EventShellSkeleton place={there} skeletons={skeletons} />;
+		if (
+			there.area === "org" &&
+			(here.area !== "org" || here.handle !== there.handle)
+		)
+			return <OrgShellSkeleton place={there} skeletons={skeletons} />;
 		return null;
+	}
+
+	if (level === "org") {
+		if (here.area !== "org" || there.area !== "org") return null;
+		if (here.handle !== there.handle || here.section === there.section)
+			return null;
+		return skeletons.org[there.section] ?? null;
 	}
 
 	if (level === "lists") {
@@ -198,8 +219,18 @@ function standIn(
 	}
 
 	if (here.area !== "event" || there.area !== "event") return null;
-	if (here.slug !== there.slug || here.section === there.section) return null;
-	return sectionSkeleton(there.section, skeletons);
+	if (here.slug !== there.slug || here.page === there.page) return null;
+	return pageSkeleton(there, skeletons);
+}
+
+/** A page's own skeleton if it has one, else its section's. */
+function pageSkeleton(
+	place: Extract<DashboardPlace, { area: "event" }>,
+	skeletons: DashboardSkeletons,
+): ReactNode {
+	return (
+		skeletons.pages[place.page] ?? sectionSkeleton(place.section, skeletons)
+	);
 }
 
 function sectionSkeleton(section: string, skeletons: DashboardSkeletons) {
@@ -234,9 +265,37 @@ function EventShellSkeleton({
 		<div className={shell.shell}>
 			<div className={shell.eventHeader}>{skeletons.eventHeader}</div>
 			<EventSidebar eventSlug={place.slug} defaultExpanded={expanded} />
-			<div className={shell.content}>
-				{sectionSkeleton(place.section, skeletons)}
-			</div>
+			<div className={shell.content}>{pageSkeleton(place, skeletons)}</div>
 		</div>
+	);
+}
+
+/**
+ * An organization's pages before any of it has loaded, as its layout draws
+ * them while they stream: the header's skeleton, the side panel with every
+ * section named and none a link yet, and the section's skeleton.
+ */
+function OrgShellSkeleton({
+	place,
+	skeletons,
+}: {
+	place: Extract<DashboardPlace, { area: "org" }>;
+	skeletons: DashboardSkeletons;
+}) {
+	if (place.handle === null) return skeletons.orgNew;
+	// Only ever drawn in the browser, after a press: the cookie is there.
+	const expanded = !document.cookie
+		.split("; ")
+		.includes(`${SIDEBAR_COOKIE}=collapsed`);
+	return (
+		<main className={shell.shell}>
+			<div className={shell.eventHeader}>{skeletons.orgHead}</div>
+			<SettingsNav
+				handle={place.handle}
+				orgRole={null}
+				defaultExpanded={expanded}
+			/>
+			<div className={shell.content}>{skeletons.org[place.section]}</div>
+		</main>
 	);
 }

@@ -559,7 +559,9 @@
 /* ---- Save bar ---------------------------------------------------------- */
 
 /* Under both columns, held at the foot of the screen (components/ui). */
-.saveBarPlace {
+/* The save bar, and cards that save on their own (Co-hosts): the full width. */
+.saveBarPlace,
+.wide {
 	grid-column: 1 / -1;
 }
 

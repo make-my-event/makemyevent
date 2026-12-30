@@ -153,9 +153,18 @@ function whereFor(
 			)
 		)`);
 	}
-	// One organization's page lists only its own events.
+	// One organization's page lists its own events, and those it accepted
+	// to co-host (event_cohosts, found by its (organization_id, status)
+	// index).
 	if (organizationId)
-		parts.push(Prisma.sql`e.organization_id = ${organizationId}::uuid`);
+		parts.push(Prisma.sql`(
+			e.organization_id = ${organizationId}::uuid
+			OR e.id IN (
+				SELECT c.event_id FROM event_cohosts c
+				WHERE c.organization_id = ${organizationId}::uuid
+					AND c.status = 'accepted'
+			)
+		)`);
 	return Prisma.join(parts, " AND ");
 }
 
