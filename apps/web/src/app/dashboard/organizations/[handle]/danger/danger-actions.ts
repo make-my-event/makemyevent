@@ -39,6 +39,10 @@ const TRANSFER_REFUSALS: [RegExp, string][] = [
 		/transfer: not an admin/,
 		"Choose an admin who has joined: they must have signed in once.",
 	],
+	[
+		/org: too many/,
+		"That admin already owns 5 organizations, the most one person can. Choose another admin.",
+	],
 ];
 
 /**

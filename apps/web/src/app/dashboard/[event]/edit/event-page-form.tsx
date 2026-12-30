@@ -128,6 +128,7 @@ export function EventPageForm({
 	saved: savedProp,
 	someInviteOnly,
 	ticketCount,
+	after,
 }: {
 	eventId: string;
 	origin: string;
@@ -138,6 +139,11 @@ export function EventPageForm({
 	saved: Values;
 	someInviteOnly: boolean;
 	ticketCount: number;
+	/**
+	 * Cards that save on their own, outside Save changes (Co-hosts), in the
+	 * same column of cards.
+	 */
+	after?: React.ReactNode;
 }) {
 	const router = useRouter();
 	const { saved, setSaved, draft, setDraft, dirty } = useDraft(savedProp, same);
@@ -306,6 +312,8 @@ export function EventPageForm({
 						: null
 				}
 			/>
+
+			{after ? <div className={styles.wide}>{after}</div> : null}
 
 			{dirty || justSaved || (error && error.field === null) ? (
 				<SaveBar

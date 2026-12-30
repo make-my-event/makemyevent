@@ -70,7 +70,18 @@ export type PublicTicket = {
 	showIfValues: string[];
 };
 
-export type PublicHost = { name: string; role: "host" | "admin" };
+/**
+ * One name under Hosted by: the host, then co-host organizations that
+ * accepted, then the event's admins. An organization has its page (handle)
+ * and maybe a logo; a person has neither.
+ */
+export type PublicHost = {
+	name: string;
+	role: "host" | "cohost" | "admin";
+	handle: string | null;
+	/** A storage path, as logoPath: the page makes the address. */
+	logoPath: string | null;
+};
 
 export type PublicEvent = {
 	id: string;
@@ -217,8 +228,16 @@ async function read(
 			showIf: true,
 		},
 	});
-	const hosts = await tx.$queryRaw<{ name: string; role: string }[]>`
-		SELECT name, role FROM app.public_hosts(${event.id}::uuid)
+	const hosts = await tx.$queryRaw<
+		{
+			name: string;
+			role: string;
+			handle: string | null;
+			logo_path: string | null;
+		}[]
+	>`
+		SELECT name, role, handle, logo_path
+		FROM app.public_hosts(${event.id}::uuid)
 	`;
 	const coupons = await tx.$queryRaw<{ on: boolean }[]>`
 		SELECT app.event_has_coupons(${event.id}::uuid) AS on
@@ -286,8 +305,15 @@ async function read(
 			showIfValues: t.showIfValues,
 		})),
 		hosts: hosts.flatMap((h) =>
-			h.role === "host" || h.role === "admin"
-				? [{ name: h.name, role: h.role }]
+			h.role === "host" || h.role === "cohost" || h.role === "admin"
+				? [
+						{
+							name: h.name,
+							role: h.role,
+							handle: h.handle,
+							logoPath: h.logo_path,
+						},
+					]
 				: [],
 		),
 		organizationHandle: event.organization?.handle ?? null,

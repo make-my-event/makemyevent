@@ -10,6 +10,7 @@ import { env } from "@/lib/env";
 import { imageUrl } from "@/lib/storage";
 import styles from "../event-shell.module.css";
 import { loadManagedEvent } from "../load-event";
+import { type Cohost, CohostsCard } from "./cohosts-card";
 import { EventPageForm } from "./event-page-form";
 import { themeDraft } from "./theme-draft";
 import { VisibilityDialog } from "./visibility-dialog";
@@ -58,6 +59,16 @@ export default async function EventEditPage({ params, searchParams }: Props) {
 					orderBy: { position: "asc" },
 					select: { kind: true, url: true },
 				},
+				cohosts: {
+					orderBy: { createdAt: "asc" },
+					select: {
+						id: true,
+						status: true,
+						organization: {
+							select: { handle: true, name: true, logoPath: true },
+						},
+					},
+				},
 			},
 		}),
 	);
@@ -72,6 +83,16 @@ export default async function EventEditPage({ params, searchParams }: Props) {
 	const closes = wall(more.registrationClosesAt);
 	const local = (moment: { date: string; time: string }) =>
 		moment.date ? `${moment.date}T${moment.time}` : "";
+
+	const cohosts: Cohost[] = more.cohosts.map((row) => ({
+		id: row.id,
+		handle: row.organization.handle,
+		name: row.organization.name,
+		logo: row.organization.logoPath
+			? imageUrl(`${row.organization.logoPath}-256.webp`)
+			: null,
+		accepted: row.status === "accepted",
+	}));
 
 	const tickets = event.ticketTypes;
 	const inviteOnlyCount = tickets.filter((type) => type.inviteOnly).length;
@@ -133,6 +154,14 @@ export default async function EventEditPage({ params, searchParams }: Props) {
 				}}
 				someInviteOnly={inviteOnlyCount > 0 && inviteOnlyCount < tickets.length}
 				ticketCount={tickets.length}
+				after={
+					<CohostsCard
+						eventId={event.id}
+						slug={event.slug}
+						cohosts={cohosts}
+						canManage={event.role === "owner" || event.role === "admin"}
+					/>
+				}
 			/>
 			{/* Straight after Create Event, once: who should find it. A draft
 			    only: once published, Public listing on this page says it. */}

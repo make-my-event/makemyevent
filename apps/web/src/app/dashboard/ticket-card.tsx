@@ -77,7 +77,7 @@ export function TicketCard({
 						<span className={styles.venue}>{place}</span>
 					</p>
 
-					<p className={styles.meta}>
+					<p className={`${styles.meta} ${styles.dateLine}`}>
 						<CalendarIcon className={styles.metaIcon} />
 						{startsAt ? (
 							<time className={styles.when} dateTime={startsAt}>

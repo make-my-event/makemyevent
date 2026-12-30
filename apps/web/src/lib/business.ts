@@ -25,6 +25,8 @@ export const BUSINESS = {
 	responseHours: 48,
 	/** The public code (AGPL-3.0), linked from every page's footer. */
 	sourceCode: "https://github.com/make-my-event/makemyevent",
+	// The help center: guides for organizers and guests (apps/docs).
+	docs: "https://docs.makemyevent.org",
 } as const;
 
 /**

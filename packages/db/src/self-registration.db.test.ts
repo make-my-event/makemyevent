@@ -550,7 +550,7 @@ test("publishing needs a date, place and currency, and no file question", {
 	);
 });
 
-test("visitors see hosts' names and roles, nothing else", {
+test("visitors see hosts' names, roles and organization pages, nothing else", {
 	skip,
 }, async () => {
 	const e = await event();
@@ -564,9 +564,12 @@ test("visitors see hosts' names and roles, nothing else", {
 		);
 		assert.deepEqual(
 			fields.map((f) => f.name),
-			["name", "role"],
+			["name", "role", "handle", "logo_path"],
 		);
-		assert.deepEqual(rows, [{ name: "Asha Host", role: "host" }]);
+		// A personal event: the person's name, no organization page or logo.
+		assert.deepEqual(rows, [
+			{ name: "Asha Host", role: "host", handle: null, logo_path: null },
+		]);
 
 		const draft = await event({ publish: false });
 		const hidden = await c.query("SELECT * FROM app.public_hosts($1)", [

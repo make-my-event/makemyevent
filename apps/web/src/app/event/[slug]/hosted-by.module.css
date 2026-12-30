@@ -1,0 +1,180 @@
+/* Hosted by, under the event title (hosted-by.tsx). The line sits inside
+   event-page.module.css .hosted, which sets its colour and size. */
+
+/* A logo, or the organization's monogram, or a person's initials. */
+.mark {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	overflow: hidden;
+	width: calc(var(--space-m) - var(--space-2xs) / 2);
+	height: calc(var(--space-m) - var(--space-2xs) / 2);
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-full);
+	background: var(--stamp-tint);
+	color: var(--ink);
+	font-family: var(--font-mono);
+	font-size: var(--text-micro);
+	font-weight: 700;
+}
+
+.mark img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.one {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-xs);
+	min-width: 0;
+}
+
+.names {
+	color: var(--ink);
+	font-weight: 700;
+}
+
+/* An organization's name opens its page. */
+.names a {
+	color: inherit;
+	text-underline-offset: 2px;
+}
+
+.names a:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+	border-radius: var(--radius-badge);
+}
+
+/* ---- More than one: the line is a button that opens the list ---------- */
+
+.button {
+	composes: touch from "../../../components/ui/ui.module.css";
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-xs);
+	min-width: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+	touch-action: manipulation;
+}
+
+.button:hover .names {
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.button:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+	border-radius: var(--radius-badge);
+}
+
+/* The marks overlap, each ringed in the page colour so the edge reads. */
+.stack {
+	display: inline-flex;
+	flex: none;
+}
+
+.stack .mark {
+	box-shadow: 0 0 0 2px var(--paper);
+}
+
+.stack .mark + .mark {
+	margin-inline-start: calc(-1 * var(--space-2xs) - 2px);
+}
+
+/* A popover is fixed and centred by the browser; hosted-by.tsx sets top and
+   left under the line, so the centring is undone here. */
+.panel {
+	position: fixed;
+	inset: auto;
+	margin: 0;
+	width: min(320px, calc(100vw - 16px));
+	max-height: min(400px, 70vh);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: var(--space-2xs);
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-m);
+	background: var(--paper);
+	color: var(--ink);
+	box-shadow: var(--shadow-overlay);
+}
+
+.panelTitle {
+	margin: 0;
+	padding: var(--space-xs) var(--space-s) var(--space-2xs);
+	color: var(--muted);
+	font-size: var(--text-caption);
+}
+
+.list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.row {
+	display: flex;
+	align-items: center;
+	gap: var(--space-s);
+	min-height: var(--control);
+	padding: var(--space-xs) var(--space-s);
+	border-radius: var(--radius-compact);
+	color: inherit;
+	text-decoration: none;
+}
+
+.row .mark {
+	width: var(--control-compact);
+	height: var(--control-compact);
+	font-size: var(--text-caption);
+}
+
+a.row {
+	transition: background-color var(--motion);
+}
+
+a.row:hover {
+	background: var(--tint);
+}
+
+a.row:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: -2px;
+}
+
+.who {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.name {
+	overflow: hidden;
+	font-size: var(--text-small);
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.role {
+	color: var(--muted);
+	font-size: var(--text-caption);
+}
+
+.go {
+	flex: none;
+	color: var(--muted);
+}

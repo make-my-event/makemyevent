@@ -461,3 +461,10 @@
 	height: 64px;
 	border-radius: var(--radius-m);
 }
+
+/* ---- At the cap: no form, a way to ask for more ------------------- */
+
+.capActions {
+	composes: actions;
+	align-self: stretch;
+}

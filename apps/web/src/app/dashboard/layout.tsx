@@ -10,6 +10,25 @@ import SectionLoading from "./[event]/[section]/loading";
 import OverviewLoading from "./[event]/overview/loading";
 import OrganizedLoading from "./(lists)/(organized)/loading";
 import AttendingLoading from "./(lists)/attending/(list)/loading";
+import PassLoading from "./(lists)/attending/[ticket]/loading";
+import AttemptsLoading from "./[event]/finance/attempts/loading";
+import GoodiesLoading from "./[event]/goodies/loading";
+import BlocklistLoading from "./[event]/guests/blocklist/loading";
+import GroupsLoading from "./[event]/guests/groups/loading";
+import CertificateDesignLoading from "./[event]/post-event/certificates/[certificate]/design/loading";
+import CertificatesLoading from "./[event]/post-event/certificates/loading";
+import FeedbackLoading from "./[event]/post-event/feedback/loading";
+import PostEventLoading from "./[event]/post-event/loading";
+import PhotosLoading from "./[event]/post-event/photos/loading";
+import SorryLoading from "./[event]/post-event/sorry/loading";
+import ThankYouLoading from "./[event]/post-event/thank-you/loading";
+import TicketDesignLoading from "./[event]/tickets/[ticket]/design/loading";
+import OrgDangerLoading from "./organizations/[handle]/danger/loading";
+import OrgEmailLoading from "./organizations/[handle]/email/loading";
+import OrgFinanceLoading from "./organizations/[handle]/finance/loading";
+import { HeadSkeleton as OrgHeadSkeleton } from "./organizations/[handle]/head-skeleton";
+import OrgLoading from "./organizations/[handle]/loading";
+import OrgNewLoading from "./organizations/new/loading";
 import { PendingNavProvider, PendingSlot } from "./pending-nav";
 import { ToolbarSkeleton } from "./toolbar-skeleton";
 import backdrop from "./backdrop.module.css";
@@ -46,6 +65,29 @@ export default function DashboardLayout({
 				finance: <FinanceLoading />,
 				scan: <ScanLoading />,
 				section: <SectionLoading />,
+				pass: <PassLoading />,
+				pages: {
+					goodies: <GoodiesLoading />,
+					"finance/attempts": <AttemptsLoading />,
+					"guests/groups": <GroupsLoading />,
+					"guests/blocklist": <BlocklistLoading />,
+					"tickets/*/design": <TicketDesignLoading />,
+					"post-event": <PostEventLoading />,
+					"post-event/thank-you": <ThankYouLoading />,
+					"post-event/sorry": <SorryLoading />,
+					"post-event/photos": <PhotosLoading />,
+					"post-event/feedback": <FeedbackLoading />,
+					"post-event/certificates": <CertificatesLoading />,
+					"post-event/certificates/*/design": <CertificateDesignLoading />,
+				},
+				orgHead: <OrgHeadSkeleton />,
+				orgNew: <OrgNewLoading />,
+				org: {
+					"": <OrgLoading />,
+					finance: <OrgFinanceLoading />,
+					email: <OrgEmailLoading />,
+					danger: <OrgDangerLoading />,
+				},
 			}}
 		>
 			<div className={backdrop.backdrop} aria-hidden="true" />

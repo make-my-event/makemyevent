@@ -6,7 +6,10 @@
 	composes: secondary from "./ui.module.css";
 }
 
+/* Positioned, so a touch screen's larger tap area (ui .touch) hangs off the
+   button itself, not off whatever card holds it. */
 .trigger {
+	position: relative;
 	display: inline-flex;
 	align-items: center;
 	gap: var(--space-2xs);
