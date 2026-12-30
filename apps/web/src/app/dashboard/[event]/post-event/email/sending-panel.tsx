@@ -154,9 +154,7 @@ export function SendingPanel({
 	) : null;
 
 	const saveFirst = dirty ? (
-		<p className={styles.note}>
-			Save your changes first: the saved words are the ones sent.
-		</p>
+		<p className={styles.note}>Save your changes first.</p>
 	) : null;
 
 	// Sent: the report, and late check-ins (the thank-you's).
@@ -192,8 +190,8 @@ export function SendingPanel({
 					<>
 						<p className={styles.note}>
 							{sendAt
-								? `Guests checked in late get it too, until ${dayText(lateUntil, timeZone)}.`
-								: `Late sends are off. Guests checked in late won’t get it.`}
+								? `Late check-ins get it until ${dayText(lateUntil, timeZone)}.`
+								: "Late check-ins won’t get it."}
 						</p>
 						<div className={styles.actions}>
 							{sendAt ? (
@@ -240,15 +238,13 @@ export function SendingPanel({
 							? `Sending to ${guests(info.audience)}`
 							: `Sends ${whenText(sendAt, timeZone)} to ${guests(info.audience)}`}
 					</p>
-					<p className={styles.note}>
-						{late
-							? `Guests checked in late get it too, for ${LATE_DAYS} days.`
-							: "Guests checked in before then won’t get it."}
-					</p>
+					{late ? (
+						<p className={styles.note}>
+							Late check-ins get it for {LATE_DAYS} days.
+						</p>
+					) : null}
 				</div>
-				{saveFirst ?? (
-					<p className={styles.note}>Changes you save now are what goes.</p>
-				)}
+				{saveFirst}
 				<div className={styles.actions}>
 					{sendAt.getTime() > Date.now() ? (
 						<button
@@ -293,12 +289,8 @@ export function SendingPanel({
 			</h3>
 			<p className={styles.note}>
 				{info.audience === 0
-					? late
-						? "Off. No one is left to send it to: no guest was checked in, or those who were unsubscribed."
-						: "Off. No one is left to send it to: every confirmed guest was checked in, or unsubscribed."
-					: late
-						? `Off. It goes to ${guests(info.audience)} once you choose when, and to guests checked in late for ${LATE_DAYS} days after.`
-						: `Off. It goes once, to the ${guests(info.audience)} not checked in when it’s sent.`}
+					? "No one left to send it to."
+					: `Off. Goes to ${guests(info.audience)}.`}
 			</p>
 			<fieldset className={styles.choices}>
 				<legend className={styles.fieldLabel}>Send</legend>
@@ -331,8 +323,7 @@ export function SendingPanel({
 					<span className={styles.choiceText}>
 						<span className={styles.choiceTitle}>At a time</span>
 						<span className={styles.note}>
-							On the event’s clock (
-							{zoneShort(new Date(), timeZone) || timeZone}).
+							{zoneShort(new Date(), timeZone) || timeZone}
 						</span>
 					</span>
 				</label>
@@ -349,11 +340,6 @@ export function SendingPanel({
 				) : null}
 			</fieldset>
 			{saveFirst}
-			{!info.saved && !dirty ? (
-				<p className={styles.note}>
-					The ready-made words are saved when you send.
-				</p>
-			) : null}
 			{blocked && !dirty ? <p className={styles.note}>{blocked}</p> : null}
 			{confirming ? (
 				<div className={styles.confirm}>

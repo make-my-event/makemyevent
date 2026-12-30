@@ -118,10 +118,7 @@ export function InvitesPanel({
 				Invites
 			</p>
 			{invites.length === 0 ? (
-				<p className={styles.hint}>
-					No invites yet. Make a share link or an access code, or invite people
-					by email.
-				</p>
+				<p className={styles.hint}>No invites yet.</p>
 			) : (
 				<ul className={styles.inviteList} aria-labelledby={`${id}h`}>
 					{invites.map((invite) => {

@@ -9,8 +9,9 @@ export type SaveMessage =
 	| { tone: "saved" };
 
 /**
- * The bar held at the foot of a section that saves as a whole: what state
- * the edits are in, and, while there are edits, Discard and Save changes.
+ * The bar held at the foot of a section that saves as a whole: a small
+ * centred pill saying what state the edits are in, and, while there are
+ * edits, Discard and Save changes.
  * The status line is a polite live region, so a screen reader hears
  * "Saved" or the error without moving focus.
  */
@@ -37,38 +38,47 @@ export function SaveBar({
 			className={className ? `${styles.saveBar} ${className}` : styles.saveBar}
 			aria-label="Save changes"
 		>
-			<p className={styles.saveStatus} aria-live="polite">
-				{message.tone === "saved" ? (
-					<span className={styles.saved}>
-						<TickIcon /> Saved
-					</span>
-				) : message.tone === "error" ? (
-					<span className={styles.saveError}>{message.text}</span>
-				) : (
-					message.text
-				)}
-			</p>
-			{dirty ? (
-				<div className={styles.saveActions}>
-					<button
-						type="button"
-						className={styles.secondary}
-						disabled={pending}
-						onClick={onDiscard}
-					>
-						Discard
-					</button>
-					<button
-						type="button"
-						className={styles.primary}
-						disabled={pending || !canSave}
-						aria-busy={pending || undefined}
-						onClick={onSave}
-					>
-						{pending ? "Saving…" : "Save changes"}
-					</button>
-				</div>
-			) : null}
+			{/* A pill only as wide as what it says; hidden while it says nothing,
+			    its live region kept so the next message is still heard. */}
+			<div
+				className={styles.savePill}
+				data-empty={
+					!dirty && message.tone === "plain" && !message.text ? "" : undefined
+				}
+			>
+				<p className={styles.saveStatus} aria-live="polite">
+					{message.tone === "saved" ? (
+						<span className={styles.saved}>
+							<TickIcon /> Saved
+						</span>
+					) : message.tone === "error" ? (
+						<span className={styles.saveError}>{message.text}</span>
+					) : (
+						message.text
+					)}
+				</p>
+				{dirty ? (
+					<div className={styles.saveActions}>
+						<button
+							type="button"
+							className={styles.saveDiscard}
+							disabled={pending}
+							onClick={onDiscard}
+						>
+							Discard
+						</button>
+						<button
+							type="button"
+							className={styles.primary}
+							disabled={pending || !canSave}
+							aria-busy={pending || undefined}
+							onClick={onSave}
+						>
+							{pending ? "Saving…" : "Save changes"}
+						</button>
+					</div>
+				) : null}
+			</div>
 		</section>
 	);
 }

@@ -992,7 +992,7 @@ export function CertificateEditor({
 								</button>
 							)}
 							<p className={styles.note} id={`${uid}pichelp`}>
-								Signatures, logos or seals, up to {CERT_PICTURES_MAX}.
+								Up to {CERT_PICTURES_MAX} pictures.
 							</p>
 						</section>
 

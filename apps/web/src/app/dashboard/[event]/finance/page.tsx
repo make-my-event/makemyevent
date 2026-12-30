@@ -299,24 +299,19 @@ export default async function FinancePage({ params, searchParams }: Props) {
 					<SalesSplit parts={salesSplit(totals)} sales={totals.sales} />
 					{totals.processing > 0n && processing.since ? (
 						<p className={styles.timing}>
-							{formatRupees(totals.processing)} from{" "}
-							{count.format(processing.payments)}{" "}
-							{processing.payments === 1 ? "payment is" : "payments are"} still
-							with Cashfree, the oldest paid on{" "}
-							{exactTime(processing.since, event.timeZone)}. Cashfree pays each
-							payment out to us, usually within a few working days, and it then
-							moves to Available.
+							{formatRupees(totals.processing)} processing, usually a few
+							working days.
 						</p>
 					) : null}
 					{waiting ? (
 						<div className={styles.withdraw}>
 							<p className={styles.withdrawText}>
-								{formatRupees(waiting.amountMinor)} asked for on{" "}
-								{exactTime(waiting.createdAt, event.timeZone)}, to{" "}
-								{destinationText(waiting)}.{" "}
+								{formatRupees(waiting.amountMinor)} on its way to{" "}
+								{destinationText(waiting)}, asked for{" "}
+								{exactTime(waiting.createdAt, event.timeZone)}.
 								{waiting.heldUntil && waiting.heldUntil.getTime() > Date.now()
-									? `A new destination: held until ${exactTime(waiting.heldUntil, event.timeZone)}, then we send it.`
-									: "We email you once it’s sent."}
+									? ` A new destination: held until ${exactTime(waiting.heldUntil, event.timeZone)}, then we send it.`
+									: ""}
 								{batch && org ? (
 									<>
 										{" "}
@@ -343,9 +338,9 @@ export default async function FinancePage({ params, searchParams }: Props) {
 						</div>
 					) : canWithdraw && destination && billing ? (
 						<WithdrawPanel
-							text={`${formatRupees(totals.available)} is ready to withdraw.${
+							text={`${formatRupees(totals.available)} ready.${
 								totals.processing > 0n
-									? ` ${formatRupees(totals.processing)} more is processing.`
+									? ` ${formatRupees(totals.processing)} processing.`
 									: ""
 							}`}
 							amount={formatRupees(totals.available)}
@@ -376,12 +371,10 @@ export default async function FinancePage({ params, searchParams }: Props) {
 					)}
 					{totals.toRefund.orders > 0 ? (
 						<p className={styles.refundNote}>
-							{count.format(totals.toRefund.orders)}{" "}
-							{totals.toRefund.orders === 1 ? "order was" : "orders were"} paid
-							after the last place had gone.{" "}
-							{formatRupees(totals.toRefund.amount)} goes back to{" "}
-							{totals.toRefund.orders === 1 ? "that guest" : "those guests"}{" "}
-							automatically and is not part of your earnings.
+							{formatRupees(totals.toRefund.amount)} from{" "}
+							{count.format(totals.toRefund.orders)} late{" "}
+							{totals.toRefund.orders === 1 ? "order" : "orders"} is refunded
+							automatically, not part of your earnings.
 						</p>
 					) : null}
 				</section>
@@ -447,10 +440,6 @@ export default async function FinancePage({ params, searchParams }: Props) {
 							Sales by day
 						</h3>
 					</header>
-					<p className={styles.cardLead}>
-						Ticket sales on each day, before refunds
-						{chartDays.length >= 60 ? ", for the last 60 days of sales" : ""}.
-					</p>
 					<SalesChart days={chartDays} />
 				</section>
 			) : null}
@@ -592,12 +581,9 @@ export default async function FinancePage({ params, searchParams }: Props) {
 				<section className={styles.card} aria-labelledby="finance-recorded">
 					<header className={styles.header}>
 						<h3 className={styles.title} id="finance-recorded">
-							Recorded by your team
+							Paid to you directly
 						</h3>
 					</header>
-					<p className={styles.cardLead}>
-						Paid to you directly, so not in your earnings or withdrawals.
-					</p>
 					<RecordedTable rows={recorded} />
 				</section>
 			) : null}
