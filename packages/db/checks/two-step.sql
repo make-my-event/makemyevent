@@ -61,7 +61,8 @@ DECLARE
 BEGIN
   FOR person IN
     SELECT * FROM (VALUES
-      ('owner',     1, 'aal2', '1 2 1 1 2 1 1 1 1 1 no'),
+      -- Deleting the draft takes its two guests (20270119090000).
+      ('owner',     1, 'aal2', '1 2 1 1 2 1 1 1 1 1 1'),
       ('owner',     1, 'aal1', '0 0 0 0 0 no no 0 no 1 0'),
       ('owner',     1, '',     '0 0 0 0 0 no no 0 no 1 0'),
       ('owner',     1, 'AAL2', '0 0 0 0 0 no no 0 no 1 0'),
@@ -84,7 +85,7 @@ BEGIN
       BEGIN
         got := pg_temp.attempt(actions[i]);
       EXCEPTION WHEN foreign_key_violation THEN
-        -- Allowed by the policies, kept back by the guests it has.
+        -- Allowed by the policies, kept back by a record that holds it.
         got := 'no';
       END;
       RESET ROLE;

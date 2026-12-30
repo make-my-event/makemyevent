@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { TrashIcon } from "@/components/icons";
 import dialog from "./create-event.module.css";
@@ -24,10 +25,18 @@ const plural = (n: number, one: string, many: string) =>
 export function RemoveEventButton({
 	eventId,
 	title,
+	labelled = false,
 }: {
 	eventId: string;
 	title: string;
+	/**
+	 * A labelled "Delete event" button, from inside the event (Overview),
+	 * which goes back to the events list once it is gone. Without it, the
+	 * card's bin on the list.
+	 */
+	labelled?: boolean;
 }) {
+	const router = useRouter();
 	const id = useId();
 	const [open, setOpen] = useState(false);
 	const [summary, setSummary] = useState<RemovalSummary | null>(null);
@@ -43,9 +52,13 @@ export function RemoveEventButton({
 		<>
 			<button
 				type="button"
-				className={`${styles.action} ${styles.actionDestructive}`}
+				className={
+					labelled
+						? `${dialog.secondary} ${dialog.discard} ${styles.labelledDelete}`
+						: `${styles.action} ${styles.actionDestructive}`
+				}
 				aria-haspopup="dialog"
-				title="Delete"
+				title={labelled ? undefined : "Delete"}
 				onClick={() => {
 					setError(null);
 					setTyped("");
@@ -54,8 +67,17 @@ export function RemoveEventButton({
 					startLoading(async () => setSummary(await removalSummary(eventId)));
 				}}
 			>
-				<span className={styles.srOnly}>Delete {title}</span>
-				<TrashIcon />
+				{labelled ? (
+					<>
+						<TrashIcon />
+						Delete event
+					</>
+				) : (
+					<>
+						<span className={styles.srOnly}>Delete {title}</span>
+						<TrashIcon />
+					</>
+				)}
 			</button>
 			<Popup
 				open={open}
@@ -151,8 +173,11 @@ export function RemoveEventButton({
 							startTransition(async () => {
 								setError(null);
 								const result = await removeEvent(eventId);
-								if (result.ok) setOpen(false);
-								else setError(result.message);
+								if (result.ok) {
+									setOpen(false);
+									// Its own pages are gone: back to the list.
+									if (labelled) router.replace("/dashboard");
+								} else setError(result.message);
 							})
 						}
 					>
