@@ -1,0 +1,30 @@
+/* Overview → Co-hosting. Rows and header are the Team card's
+   (dashboard/[event]/overview/team-card.module.css); only the event link
+   is its own. */
+
+.title {
+	color: inherit;
+	text-decoration: underline;
+	text-decoration-color: var(--perforation);
+	text-underline-offset: 3px;
+}
+
+.title:hover {
+	text-decoration-color: currentColor;
+}
+
+.title:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+	border-radius: var(--radius-badge);
+}
+
+/* What answering means, above the rows while a request waits. */
+.lead {
+	margin: 0;
+	padding: var(--space-xs) var(--space-s);
+	border-bottom: 1px dashed var(--perforation);
+	color: var(--muted);
+	font-size: var(--text-small);
+	line-height: 1.4;
+}

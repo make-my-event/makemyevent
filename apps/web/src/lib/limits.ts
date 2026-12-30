@@ -337,6 +337,28 @@ export const LIMITS = {
 		withoutRedis: "local",
 		says: "You’ve uploaded a lot of images just now.",
 	},
+	/** Co-hosts: organizations found by name as the host types. */
+	"cohost.search": {
+		rules: [
+			{ by: "user", count: 60, per: MINUTE },
+			{ by: "ip", count: 600, per: MINUTE },
+		],
+		withoutRedis: "local",
+		says: "You’re searching too fast.",
+	},
+	/**
+	 * Co-hosts: each invitation emails the organization's owner and admins,
+	 * so it is counted like the team's emails, and none goes while the counts
+	 * can't be reached.
+	 */
+	"cohost.invite": {
+		rules: [
+			{ by: "user", count: 30, per: HOUR },
+			{ by: "site", count: 1000, per: HOUR },
+		],
+		withoutRedis: "refuse",
+		says: "You’ve invited a lot of organizations just now.",
+	},
 	/** An invitation is a row and a name shown to the invited person. */
 	"team.add": {
 		rules: [
