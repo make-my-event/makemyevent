@@ -21,10 +21,12 @@ const ALLOWED = new Set(["jpeg", "png", "webp"]);
 
 export class ImageRejected extends Error {}
 
-async function decode(input: Buffer) {
+async function decode(input: Buffer, maxBytes = UPLOAD_MAX_BYTES) {
 	if (input.byteLength === 0) throw new ImageRejected("That file is empty.");
-	if (input.byteLength > UPLOAD_MAX_BYTES)
-		throw new ImageRejected("Use an image under 4 MB.");
+	if (input.byteLength > maxBytes)
+		throw new ImageRejected(
+			`Use an image under ${Math.round(maxBytes / 1048576)} MB.`,
+		);
 	const image = sharp(input, {
 		limitInputPixels: MAX_INPUT_PIXELS,
 		failOn: "error",
@@ -105,6 +107,28 @@ export async function processInline(input: Buffer): Promise<Buffer> {
 		return await image
 			.resize(1600, 1600, { fit: "inside", withoutEnlargement: true })
 			.webp({ quality: 82 })
+			.toBuffer();
+	} catch {
+		throw new ImageRejected("That image could not be processed. Try another.");
+	}
+}
+
+/**
+ * A guest's image for a form's file question, up to `maxBytes` (the
+ * question's limit; it came straight to storage, not through this server's
+ * request size). Kept in its own shape, at most 2400 px on its longer side,
+ * re-encoded so nothing but the picture survives: no location, no hidden
+ * second file.
+ */
+export async function processFormImage(
+	input: Buffer,
+	maxBytes: number,
+): Promise<Buffer> {
+	const image = await decode(input, maxBytes);
+	try {
+		return await image
+			.resize(2400, 2400, { fit: "inside", withoutEnlargement: true })
+			.webp({ quality: 85 })
 			.toBuffer();
 	} catch {
 		throw new ImageRejected("That image could not be processed. Try another.");

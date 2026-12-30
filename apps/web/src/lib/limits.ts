@@ -161,6 +161,43 @@ export const LIMITS = {
 	 * A guest saving their rating from the thank-you email's link. One guest
 	 * saves once or twice; this keeps forged links off the database.
 	 */
+	/**
+	 * A guest asking for a place to upload a file to a form's file question.
+	 * One form has a few file questions and a guest may replace a file a few
+	 * times; a crowd at the door shares a network, so the network's is wide.
+	 * A file counts for nothing until its registration is made, and loose
+	 * ones are deleted after a day.
+	 */
+	"form.upload": {
+		rules: [
+			{ by: "ip", count: 60, per: 10 * MINUTE },
+			{ by: "ip", count: 300, per: DAY },
+			{ by: "site", count: 20_000, per: HOUR },
+		],
+		withoutRedis: "local",
+		says: "Too many uploads from here just now.",
+	},
+	/**
+	 * Opening a guest's file: the team from the guest panel, a guest from
+	 * their ticket page. Each makes a short-lived download link.
+	 */
+	"form.file_open": {
+		rules: [
+			{ by: "ip", count: 300, per: 10 * MINUTE },
+			{ by: "site", count: 20_000, per: HOUR },
+		],
+		withoutRedis: "local",
+		says: "Too many files opened from here just now.",
+	},
+	/** Checking an uploaded file: once per upload, read back from storage. */
+	"form.upload_check": {
+		rules: [
+			{ by: "ip", count: 120, per: 10 * MINUTE },
+			{ by: "site", count: 20_000, per: HOUR },
+		],
+		withoutRedis: "local",
+		says: "Too many uploads from here just now.",
+	},
 	"feedback.save": {
 		rules: [{ by: "ip", count: 60, per: 10 * MINUTE }],
 		withoutRedis: "local",

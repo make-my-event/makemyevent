@@ -79,21 +79,13 @@ export async function setStatus(
 					format: true,
 					venueName: true,
 					onlineUrl: true,
-					_count: {
-						select: {
-							formFields: { where: { kind: "file", archivedAt: null } },
-						},
-					},
 				},
 			});
 			if (!event)
 				return { result: { ok: false, message: NOT_ALLOWED } as const };
 			if (event.status === to) return { result: { ok: true } as const };
 			if (to === "published") {
-				const needs = publishNeeds({
-					...event,
-					fileQuestions: event._count.formFields,
-				});
+				const needs = publishNeeds(event);
 				if (needs.length > 0)
 					return {
 						result: {
@@ -131,12 +123,6 @@ export async function setStatus(
 		const text = error instanceof Error ? error.message : "";
 		for (const [pattern, message] of REFUSALS)
 			if (pattern.test(text)) return { ok: false, message };
-		if (/form has a file question/.test(text))
-			return {
-				ok: false,
-				message: "A few things are needed before it can go live.",
-				needs: ["Remove the file upload question: uploads aren’t ready yet"],
-			};
 		if (/events_public_is_complete|events_public_has_link/.test(text))
 			return {
 				ok: false,

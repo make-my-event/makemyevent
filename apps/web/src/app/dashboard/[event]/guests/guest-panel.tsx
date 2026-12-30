@@ -10,6 +10,7 @@ import { IconSwap } from "@/components/icon-swap";
 import {
 	CloseIcon,
 	CopyIcon,
+	DownloadIcon,
 	EditIcon,
 	MailIcon,
 	QrIcon,
@@ -35,6 +36,12 @@ import styles from "./guests.module.css";
 import { knownDoor } from "../scan-qr/door-memory";
 import { IconButton } from "@/components/ui/icon-button";
 import { useCopy } from "@/components/ui/use-copy";
+
+/** A file's size as people say it: 640 KB, 1.2 MB. */
+function fileSize(bytes: number): string {
+	if (bytes < 1048576) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+	return `${(bytes / 1048576).toFixed(1)} MB`;
+}
 
 /** A quoted reason, with a full stop after it unless it ends in one. */
 function quoted(reason: string): string {
@@ -672,7 +679,25 @@ export function GuestPanel({
 												) : null}
 											</dt>
 											<dd>
-												{answer.text ? (
+												{answer.file ? (
+													<a
+														className={styles.fileAnswer}
+														href={`/api/form-files/${answer.file.id}`}
+														target="_blank"
+														rel="noopener"
+													>
+														<DownloadIcon />
+														<span className={styles.fileName}>
+															{answer.text}
+														</span>
+														<span className={styles.fileSize}>
+															{fileSize(answer.file.bytes)}
+														</span>
+														<span className={styles.srOnly}>
+															, download (opens in a new tab)
+														</span>
+													</a>
+												) : answer.text ? (
 													<button
 														type="button"
 														className={styles.copyAnswer}

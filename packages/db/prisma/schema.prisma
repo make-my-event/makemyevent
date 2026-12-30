@@ -442,6 +442,7 @@ model Event {
   groups          EventGroup[]
   goodies         EventGoodie[]
   formFields      FormField[]
+  formUploads     FormUpload[]
   blocked         BlockedContact[]
   addresses       EventAddress[]
   orders          Order[]
@@ -505,6 +506,7 @@ model FormField {
 
   event               Event                @relation(fields: [eventId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   registrationAnswers RegistrationAnswer[]
+  uploads             FormUpload[]
   // Tickets listed by the answer to this question.
   ticketTypes         TicketType[]
 
@@ -819,6 +821,7 @@ model Registration {
   invitedBy       User?                @relation("invitedGuests", fields: [invitedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
   invite          TicketInvite?        @relation(fields: [inviteId], references: [id], onDelete: SetNull, onUpdate: NoAction)
   answers         RegistrationAnswer[]
+  uploads         FormUpload[]
   checkIns        CheckIn[]
   goodies         GoodieHandout[]
   certificates    CertificateIssue[]
@@ -883,6 +886,46 @@ model RegistrationReview {
 
 // One guest's answer to one question on the form. Name and email are on
 // the registration itself, not here.
+// A file a guest uploaded to a file question (20270115090000_form_uploads).
+// The file is in the private "form-files" bucket at `path`. 'pending' until
+// the server has read it back and checked its bytes, then 'ready'; attached
+// to a registration once, when they register. Written only by
+// app.start_form_upload and app.finish_form_upload (and registering); the
+// event's managers read it.
+model FormUpload {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventId        String    @map("event_id") @db.Uuid
+  fieldId        String    @map("field_id") @db.Uuid
+  registrationId String?   @map("registration_id") @db.Uuid
+  path           String    @unique
+  // As the guest's file was named, at most 200 characters.
+  name           String
+  // 'pdf' or 'image', from the file's bytes.
+  type           String
+  bytes          Int
+  status         String    @default("pending")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  attachedAt     DateTime? @map("attached_at") @db.Timestamptz
+
+  event        Event         @relation(fields: [eventId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  field        FormField     @relation(fields: [fieldId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  registration Registration? @relation(fields: [registrationId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@index([eventId])
+  @@index([fieldId])
+  @@index([registrationId])
+  @@map("form_uploads")
+}
+
+/// Storage paths of uploads whose rows are gone, until the nightly job
+/// removes the files (20270118090000_form_upload_cleanup).
+model FormUploadTrash {
+  path      String   @id
+  removedAt DateTime @default(now()) @map("removed_at") @db.Timestamptz
+
+  @@map("form_upload_trash")
+}
+
 model RegistrationAnswer {
   registrationId String   @map("registration_id") @db.Uuid
   eventId        String   @map("event_id") @db.Uuid

@@ -34,6 +34,8 @@ function refused(text: string): string | null {
 		return "This event isn’t taking applications now.";
 	if (/registration: ticket not for answer/.test(text))
 		return "Your ticket isn’t open for these answers. Check the answer that decides tickets.";
+	if (/upload: not ready/.test(text))
+		return "A file didn’t finish uploading. Remove it, add it again, then send.";
 	if (/registration: bad input|answers?:/.test(text))
 		return "Check your answers and try again.";
 	return null;
@@ -64,8 +66,7 @@ export async function applyAgain(
 		};
 	const read = readForm(view.questions);
 	const fields: FormField[] = read.ok ? read.fields : [];
-	if (fields.length === 0 || fields.some((f) => f.kind === "file"))
-		return { ok: false, message: TRY_AGAIN };
+	if (fields.length === 0) return { ok: false, message: TRY_AGAIN };
 
 	// The email is who applied: whatever was sent for it, it stays.
 	const emailField = fields.find((f) => f.core === "email");
@@ -94,14 +95,15 @@ export async function applyAgain(
 		other_text: row.otherText,
 	}));
 	try {
-		await asVisitor(
-			(tx) =>
-				tx.$executeRaw`
+		await asVisitor(async (tx) => {
+			// A file kept from before is already theirs; a new one must be ready.
+			await tx.$executeRaw`SELECT app.require_form_uploads(${claims.eventId}::uuid, ${JSON.stringify(rows)}::jsonb, ${claims.registrationId}::uuid)`;
+			await tx.$executeRaw`
 				SELECT app.resubmit_registration(
 					${claims.registrationId}::uuid, ${claims.eventId}::uuid,
 					${submission.name}, ${JSON.stringify(rows)}::jsonb
-				)`,
-		);
+				)`;
+		});
 	} catch (error) {
 		const words = refused(error instanceof Error ? error.message : "");
 		if (words) return { ok: false, message: words };

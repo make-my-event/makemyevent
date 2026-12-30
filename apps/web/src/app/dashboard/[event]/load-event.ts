@@ -43,7 +43,6 @@ async function queryEvent(slug: string, user: CurrentUser) {
 				currency: true,
 				_count: {
 					select: {
-						formFields: { where: { kind: "file", archivedAt: null } },
 						// Guests not yet told it is cancelled: before cancelling, everyone
 						// holding or waiting for a place. Through the cancel-notice index.
 						registrations: {
