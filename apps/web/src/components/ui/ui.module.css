@@ -646,24 +646,62 @@
 	inset-block-end: var(--space-s);
 	z-index: 5;
 	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: var(--space-xs) var(--space-s);
-	padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-s);
-	border: 1px solid var(--border-strong);
-	border-radius: var(--radius-l);
-	background: var(--surface);
-	box-shadow: var(--shadow-overlay);
+	justify-content: center;
+	/* The row is only a place to hold the pill: clicks go through it. */
+	pointer-events: none;
 }
 
-/* Wider than a phone: the status on the left, Discard and Save changes in
-   the middle of the bar, the same on every page that saves as a whole. */
-@media (min-width: 768px) {
-	.saveBar {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-	}
+.savePill {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-xs) var(--space-s);
+	max-width: 100%;
+	padding: var(--space-2xs) var(--space-2xs) var(--space-2xs) var(--space-m);
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-full);
+	background: var(--surface);
+	box-shadow: var(--shadow-overlay);
+	pointer-events: auto;
+}
+
+.savePill[data-empty] {
+	padding: 0;
+	border-color: transparent;
+	background: none;
+	box-shadow: none;
+}
+
+.savePill .primary {
+	border-radius: var(--radius-full);
+}
+
+/* Discard is the lesser action: words, no box. */
+.saveDiscard {
+	min-height: var(--control);
+	padding: 0 var(--space-s);
+	border: 0;
+	border-radius: var(--radius-full);
+	background: none;
+	color: var(--ink);
+	font: inherit;
+	font-size: var(--text-small);
+	font-weight: 500;
+	cursor: pointer;
+}
+
+.saveDiscard:hover:not(:disabled) {
+	background: var(--tint);
+}
+
+.saveDiscard:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+.saveDiscard:disabled {
+	color: var(--muted);
+	cursor: default;
 }
 
 .saveStatus {
@@ -688,8 +726,19 @@
 	gap: var(--space-xs);
 }
 
-/* Phones: the two buttons share the row below the status, half each. */
+/* Phones: the pill spans the width, and the two buttons share the row
+   below the status, half each. */
 @media (max-width: 767px) {
+	.savePill:not([data-empty]) {
+		flex: 1 1 100%;
+		border-radius: var(--radius-l);
+		padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-s);
+	}
+
+	.savePill .primary {
+		border-radius: var(--radius-m);
+	}
+
 	.saveActions {
 		flex: 1 1 100%;
 	}

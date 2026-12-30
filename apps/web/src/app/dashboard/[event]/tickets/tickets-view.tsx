@@ -1080,9 +1080,7 @@ function TicketEditor({
 									inviteMail={inviteMail}
 								/>
 							) : (
-								<p className={styles.hint}>
-									Save to make share links, access codes and email invitations.
-								</p>
+								<p className={styles.hint}>Save to invite.</p>
 							)
 						) : null}
 					</SwitchRow>

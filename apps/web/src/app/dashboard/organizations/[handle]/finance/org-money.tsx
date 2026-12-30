@@ -86,7 +86,7 @@ export function OrgWithdraw({
 			</button>
 			{sent ? (
 				<p className={styles.sentNote} role="status">
-					Asked for. We email you once it’s sent.
+					Asked for.
 				</p>
 			) : null}
 			<Popup
@@ -134,10 +134,7 @@ function BankStep({
 	const [state, formAction, pending] = useActionState(save, null);
 	return (
 		<>
-			<p className={form.lead}>
-				Add the bank account or UPI ID this organization’s withdrawals go to.
-				Next, billing details, then you confirm.
-			</p>
+			<p className={form.lead}>Step 1 of 3</p>
 			<PayoutForm
 				formAction={formAction}
 				pending={pending}
@@ -160,10 +157,7 @@ function BillingStep({
 	const [state, formAction, pending] = useActionState(save, null);
 	return (
 		<>
-			<p className={form.lead}>
-				Who MakeMyEvent’s fee invoices are made out to. The PAN is needed to
-				withdraw. Then you confirm.
-			</p>
+			<p className={form.lead}>Step 2 of 3</p>
 			<BillingForm
 				formAction={formAction}
 				pending={pending}
@@ -260,13 +254,11 @@ function Confirm({
  * sets its own. Each changes in a popup, in place.
  */
 export function OrgPayoutPanel({
-	orgName,
 	bank,
 	billing,
 	saveBank,
 	saveBilling,
 }: {
-	orgName: string;
 	bank: SavedPayoutView | null;
 	billing: SavedBillingView | null;
 	saveBank: Action<PayoutSaveResult>;
@@ -291,16 +283,16 @@ export function OrgPayoutPanel({
 					Payout details
 				</h3>
 			</div>
-			<p className={form.lead}>
-				{bank
-					? `Withdrawals from ${orgName}'s events go here, unless an event’s Finance page sets its own.`
-					: "No bank details yet. Add where withdrawals should go."}
-			</p>
+			{bank ? null : (
+				<p className={form.lead}>
+					No bank details yet. Add where withdrawals should go.
+				</p>
+			)}
 			{bank ? <SavedDetails saved={bank} /> : null}
 			<p className={styles.billingLine}>
 				{billing
 					? `Invoices to ${billing.legalName}, PAN ${billing.panHint}.`
-					: "No billing details yet. Add them before withdrawing: the PAN is needed."}
+					: "Add billing details (PAN) before withdrawing."}
 			</p>
 			<div className={form.headActions}>
 				<button
@@ -380,8 +372,7 @@ function BankChange({
 	return (
 		<>
 			<p className={form.lead}>
-				The account number and UPI ID are never shown again once saved, so enter
-				them in full. The owner is emailed whenever these change.
+				Shown only once. The owner is emailed on changes.
 			</p>
 			<PayoutForm
 				formAction={formAction}
@@ -414,10 +405,7 @@ function BillingChange({
 	if (editing || !saved)
 		return (
 			<>
-				<p className={form.lead}>
-					Who MakeMyEvent’s fee invoices are made out to, and the PAN
-					withdrawals are recorded against.
-				</p>
+				<p className={form.lead}>For our fee invoices.</p>
 				<BillingForm
 					formAction={formAction}
 					pending={pending}

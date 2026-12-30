@@ -651,7 +651,7 @@ export function FormBuilder({
 											}
 										: formProblem
 											? { tone: "error", text: formProblem.message }
-											: { tone: "plain", text: "You have unsaved changes" }
+											: { tone: "plain", text: "Unsaved changes" }
 					}
 					dirty={dirty}
 					pending={pending}

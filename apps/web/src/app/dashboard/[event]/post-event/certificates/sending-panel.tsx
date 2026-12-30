@@ -161,10 +161,7 @@ export function SendingPanel({
 		return (
 			<div className={styles.sendStatus} role="status">
 				<p className={styles.sendStatusTitle}>Sending now</p>
-				<p className={styles.note}>
-					Each guest who gets it is being issued theirs and emailed. This page
-					updates as it goes.
-				</p>
+				<p className={styles.note}>Sending… this page updates as it goes.</p>
 			</div>
 		);
 	return (
@@ -272,12 +269,6 @@ function Setup({
 					<p className={styles.sendStatusTitle}>
 						Scheduled for {whenText(sending.due as string, timeZone)}
 					</p>
-					<p className={styles.note}>
-						Whoever matches who gets it then is issued theirs and emailed.
-						{sending.followUp
-							? " Guests who qualify later get theirs too, for 30 days."
-							: ""}
-					</p>
 				</div>
 			) : null}
 
@@ -295,10 +286,10 @@ function Setup({
 						<span className={styles.whenTitle}>After the event ends</span>
 						<span className={styles.note}>
 							{afterEndPassed
-								? "Two hours after it ends, so late check-ins count. That has passed, so it goes right away."
+								? "Goes right away."
 								: afterEnd
-									? `Two hours after it ends, so late check-ins count: ${whenText(afterEnd, timeZone)}.`
-									: "Two hours after it ends, once the event has a date."}
+									? whenText(afterEnd, timeZone)
+									: "Once the event has a date."}
 						</span>
 					</span>
 				</label>
@@ -313,9 +304,9 @@ function Setup({
 					<span className={styles.whenText}>
 						<span className={styles.whenTitle}>At a time</span>
 						<span className={styles.note}>
-							After the event ends
-							{over ? ` (${whenText(over, timeZone)})` : ""}, on the event’s
-							clock ({zoneShort(new Date(), timeZone) || timeZone}).
+							{over
+								? `After ${whenText(over, timeZone)}`
+								: `After it ends, ${zoneShort(new Date(), timeZone) || timeZone}`}
 						</span>
 					</span>
 				</label>
@@ -344,11 +335,11 @@ function Setup({
 					/>
 					<span className={styles.whenText}>
 						<span className={styles.whenTitle}>Now</span>
-						<span className={styles.note}>
-							{ended
-								? "Right away, to everyone who gets it."
-								: "Opens once the event has ended."}
-						</span>
+						{ended ? null : (
+							<span className={styles.note}>
+								Opens once the event has ended.
+							</span>
+						)}
 					</span>
 				</label>
 			</fieldset>
@@ -760,9 +751,6 @@ function Report({
 					) : null}
 				</dl>
 			) : null}
-			<p className={styles.note}>
-				Viewed: guests who opened their certificate page.
-			</p>
 
 			{message ? (
 				<p
@@ -780,10 +768,7 @@ function Report({
 					<span className={styles.bone} />
 				</div>
 			) : list.total === 0 ? (
-				<p className={styles.note}>
-					No guest matched who gets it when it was sent.
-					{keep ? " Guests who qualify later will get theirs." : ""}
-				</p>
+				<p className={styles.note}>No guests matched yet.</p>
 			) : (
 				<>
 					{list.total > 8 ? (

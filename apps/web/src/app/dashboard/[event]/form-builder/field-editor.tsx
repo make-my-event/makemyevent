@@ -167,10 +167,7 @@ export function FieldEditor({
 							this field stays.
 						</p>
 					) : hasAnswers ? (
-						<p className={styles.hint}>
-							Guests have answered this, so it can only change to a similar
-							type.
-						</p>
+						<p className={styles.hint}>Answered, so only similar types.</p>
 					) : null}
 				</div>
 

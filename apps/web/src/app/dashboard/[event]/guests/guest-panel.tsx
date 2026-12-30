@@ -357,9 +357,7 @@ export function GuestPanel({
 				</header>
 
 				{state === "missing" ? (
-					<p className={styles.panelNote}>
-						This guest is no longer on the list. They may have been removed.
-					</p>
+					<p className={styles.panelNote}>No longer on the list.</p>
 				) : state === "failed" ? (
 					<p className={styles.panelNote}>
 						Couldn’t load this guest. Check your connection, then{" "}
@@ -614,10 +612,7 @@ export function GuestPanel({
 						</div>
 						{shown.status === "pending" ? (
 							<p className={styles.panelNote}>
-								Waiting for your approval. They hold no place until you accept
-								{shown.paidTicket
-									? ", and then pay for it through the link they’re sent."
-									: "; then their pass is emailed."}
+								Waiting for your approval. No place held yet.
 							</p>
 						) : null}
 						{shown.rejection ? (
@@ -634,16 +629,14 @@ export function GuestPanel({
 						{shown.status === "waitlisted" && shown.approved ? (
 							<p className={styles.panelNote}>
 								{shown.offer && !shown.offer.lapsed
-									? `Accepted. Their place is held until ${exactTime(new Date(shown.offer.until), timeZone)} while they pay${shown.offer.sent ? "; the link to pay was emailed." : "."}`
-									: `Accepted, but they didn’t pay by ${shown.offer ? exactTime(new Date(shown.offer.until), timeZone) : "the deadline"}. Hold their place again to send a new link.`}
+									? `Accepted. Place held until ${exactTime(new Date(shown.offer.until), timeZone)} for payment.`
+									: `Didn’t pay by ${shown.offer ? exactTime(new Date(shown.offer.until), timeZone) : "the deadline"}. Hold the place again to resend.`}
 							</p>
-						) : shown.status === "waitlisted" ? (
+						) : shown.status === "waitlisted" && shown.offer ? (
 							<p className={styles.panelNote}>
-								{shown.offer && !shown.offer.lapsed
-									? `Offered a place, held for them until ${exactTime(new Date(shown.offer.until), timeZone)}${shown.offer.sent ? "; the offer was emailed." : ". Emailing the offer…"}`
-									: shown.offer
-										? `Offered a place, not claimed by ${exactTime(new Date(shown.offer.until), timeZone)}. They’re still waiting; offer it again if you like.`
-										: "On the waiting list: they can be checked in once they have a place."}
+								{!shown.offer.lapsed
+									? `Offered a place, held until ${exactTime(new Date(shown.offer.until), timeZone)}${shown.offer.sent ? "." : ". Emailing the offer…"}`
+									: `Offer not claimed by ${exactTime(new Date(shown.offer.until), timeZone)}. Still waiting.`}
 							</p>
 						) : null}
 
@@ -662,9 +655,7 @@ export function GuestPanel({
 								Answers
 							</h4>
 							{shown.answers.length === 0 ? (
-								<p className={styles.panelNote}>
-									The form asks nothing beyond name and email.
-								</p>
+								<p className={styles.panelNote}>No other questions.</p>
 							) : (
 								<dl className={styles.answerList}>
 									{shown.answers.map((answer) => (

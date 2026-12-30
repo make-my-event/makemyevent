@@ -272,9 +272,6 @@ export function WhoGetsIt({
 				>
 					{full ? `${CERT_RULES_MAX} rules at most` : "Add a rule"}
 				</PickMenu>
-				<p className={styles.note}>
-					Cancelled and waitlisted guests never get one.
-				</p>
 			</div>
 
 			<section
