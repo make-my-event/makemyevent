@@ -18,6 +18,7 @@ import {
 	type RecentRegistration,
 	RecentRegistrationsCard,
 } from "./recent-registrations";
+import { DeleteCard } from "./delete-card";
 import { MailSenderCard } from "./mail-sender-card";
 import { ShareCard } from "./share-card";
 import { eventOrgTeam, type OrgTeamRow } from "./org-team";
@@ -240,6 +241,24 @@ export default async function EventOverviewPage({ params }: Props) {
 				canManage={managesTeam(event.role)}
 				twoStepHref={event.twoStepHref}
 			/>
+			{/* The owner only, as on the events list; the database agrees. */}
+			{event.role === "owner" ? (
+				<DeleteCard
+					eventId={event.id}
+					slug={event.slug}
+					title={event.title}
+					guests={glance.registered}
+					state={
+						event.status === "draft"
+							? "draft"
+							: event.status === "completed" ||
+									event.status === "cancelled" ||
+									(over !== null && over <= now)
+								? "over"
+								: "live"
+					}
+				/>
+			) : null}
 		</main>
 	);
 }

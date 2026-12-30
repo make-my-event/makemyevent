@@ -39,3 +39,32 @@ export function postWithProgress(
 		request.send(body);
 	});
 }
+
+/**
+ * PUTs one file to an address (a one-time storage upload address) and
+ * reports how much has gone, 0 to 1. Resolves with whether it was stored;
+ * rejects only when the request never completes. No cookies go with it:
+ * the address carries its own one-time token.
+ */
+export function putWithProgress(
+	url: string,
+	file: File,
+	onProgress: (share: number) => void,
+	signal?: AbortSignal,
+): Promise<boolean> {
+	return new Promise((resolve, reject) => {
+		const request = new XMLHttpRequest();
+		request.open("PUT", url);
+		request.setRequestHeader("Content-Type", file.type);
+		request.setRequestHeader("x-upsert", "false");
+		request.upload.onprogress = (event) => {
+			if (event.lengthComputable) onProgress(event.loaded / event.total);
+		};
+		request.onload = () =>
+			resolve(request.status >= 200 && request.status < 300);
+		request.onerror = () => reject(new Error("upload failed"));
+		request.onabort = () => reject(new Error("upload aborted"));
+		signal?.addEventListener("abort", () => request.abort());
+		request.send(file);
+	});
+}

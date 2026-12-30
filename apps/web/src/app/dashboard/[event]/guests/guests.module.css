@@ -1230,6 +1230,45 @@ a.cardItem:hover .cardGo {
 	opacity: 1;
 }
 
+/* A file answer: its name and size, which download it. */
+.fileAnswer {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-xs);
+	max-width: 100%;
+	color: var(--ink);
+	font-size: var(--text-small);
+	font-weight: 500;
+	text-decoration: none;
+}
+
+.fileAnswer svg {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	color: var(--muted);
+}
+
+.fileAnswer:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+.fileName {
+	min-width: 0;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.fileSize {
+	flex: none;
+	color: var(--muted);
+	font-weight: 400;
+}
+
 .boneName {
 	width: 10rem;
 	height: calc(var(--text-h3) * 1.25);

@@ -91,7 +91,14 @@ export type GuestDetail = {
 		by: string | null;
 		day: string | null;
 	}[];
-	answers: { id: string; label: string; text: string; removed: boolean }[];
+	answers: {
+		id: string;
+		label: string;
+		text: string;
+		removed: boolean;
+		/** A file answer the viewer may open: its upload and size. */
+		file?: { id: string; bytes: number };
+	}[];
 };
 
 const MAX_BATCH = 200;
@@ -213,6 +220,15 @@ export async function getGuest(
 			select: { totalMinor: true, quantity: true, couponCode: true },
 		});
 		const answers = new Map(guest.answers.map((a) => [a.fieldId, a]));
+		// Their files: only those who manage the event see these rows.
+		const files = new Map(
+			(
+				await tx.formUpload.findMany({
+					where: { registrationId: guest.id, status: "ready" },
+					select: { id: true, name: true, bytes: true },
+				})
+			).map((f) => [f.id, f]),
+		);
 		const together = guest.bookingId
 			? await tx.registration.count({
 					// A place passed on counts once: as its new holder's.
@@ -324,8 +340,13 @@ export async function getGuest(
 							{ kind: field.kind, settings: field.settings as FieldSettings },
 							answer.value as Answer,
 							answer.otherText,
+							(upload) => files.get(upload)?.name,
 						)
 					: "";
+				const file =
+					field.kind === "file" && typeof answer?.value === "string"
+						? files.get(answer.value)
+						: undefined;
 				// Removed questions only when this guest answered them.
 				if (field.archivedAt && !text) return [];
 				if (field.kind === "heading") return [];
@@ -335,6 +356,7 @@ export async function getGuest(
 						label: field.label,
 						text,
 						removed: field.archivedAt !== null,
+						...(file ? { file: { id: file.id, bytes: file.bytes } } : {}),
 					},
 				];
 			}),

@@ -12,6 +12,7 @@ import { useId, useMemo, useState } from "react";
 import { TickIcon } from "@/components/icons";
 import { NameCount, useNameLimit } from "@/components/ui/name-limit";
 import { PhoneInput } from "@/components/ui/phone-input";
+import { FileQuestion } from "./file-question";
 import { AlertIcon } from "./kind-icon";
 import styles from "./form-builder.module.css";
 import { localToday } from "@/lib/days";
@@ -158,6 +159,7 @@ export function PreviewField({
 	otherText,
 	problem: formProblem,
 	fixed = false,
+	uploadEvent,
 	onAnswer,
 	onOther,
 }: {
@@ -167,6 +169,11 @@ export function PreviewField({
 	problem: string | null;
 	/** It had a problem, now put right: shown as a quiet tick. */
 	fixed?: boolean;
+	/**
+	 * The event a file question really uploads to (the public form, Edit
+	 * submission). Without it, as in this preview, a file is only picked.
+	 */
+	uploadEvent?: string;
 	onAnswer: (value: Answer) => void;
 	onOther: (text: string) => void;
 }) {
@@ -354,6 +361,16 @@ export function PreviewField({
 					aria-describedby={describedBy}
 					onChange={(event) => onAnswer(event.target.value)}
 				/>
+			) : field.kind === "file" && uploadEvent ? (
+				<FileQuestion
+					id={id}
+					field={field}
+					eventId={uploadEvent}
+					answer={text || null}
+					describedBy={describedBy}
+					invalid={problem !== null}
+					onAnswer={onAnswer}
+				/>
 			) : field.kind === "file" ? (
 				<input
 					id={id}
@@ -367,7 +384,10 @@ export function PreviewField({
 						)
 						.join(",")}
 					aria-describedby={describedBy}
-					onChange={(event) => onAnswer(event.target.files?.[0]?.name ?? null)}
+					// Nothing is uploaded in the preview: a stand-in id answers it.
+					onChange={(event) =>
+						onAnswer(event.target.files?.[0] ? crypto.randomUUID() : null)
+					}
 				/>
 			) : field.kind === "phone" ? (
 				<PhoneInput

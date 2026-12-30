@@ -340,3 +340,25 @@
 	flex-direction: column;
 	gap: var(--space-m);
 }
+
+/* The files they sent, each a download. */
+.files {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2xs);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.file {
+	color: inherit;
+	overflow-wrap: anywhere;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.file:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}

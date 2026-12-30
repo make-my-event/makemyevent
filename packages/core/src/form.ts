@@ -1357,7 +1357,12 @@ export function answerProblem(
 		case "consent":
 			return answer === true ? null : "Tick the box to go on.";
 		case "file":
-			return null;
+			// The upload's id, set once the server has checked the file.
+			return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+				value,
+			)
+				? null
+				: "Add the file again.";
 		case "heading":
 			return null;
 	}

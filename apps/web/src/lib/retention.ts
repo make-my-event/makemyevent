@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { asRetention } from "./db";
 import { sendEmail } from "./email";
 import { env } from "./env";
+import { removeFormFiles } from "./form-files";
 import { deleteSignIn } from "./supabase/admin";
 import {
 	accountStep,
@@ -17,7 +18,8 @@ import { escapeHtml } from "./text";
  * app/api/retention/run when QStash calls it. India's DPDP Rules, 2025:
  * accounts unused for three years are erased, after a warning email at
  * least 48 hours before; events' guest data three years after they end;
- * paid orders' names and contacts eight years after payment.
+ * paid orders' names and contacts eight years after payment. And files
+ * guests sent that nothing holds any more (20270118090000_form_upload_cleanup).
  *
  * "Unused" is Supabase's last sign-in. Sessions last 30 days at most
  * (session-limits.ts), so anyone still using the site signs in at least
@@ -35,6 +37,9 @@ export type RetentionReport = {
 	blocked: number;
 	events: number;
 	orders: number;
+	/** Loose uploads let go, and files removed from storage. */
+	uploads: number;
+	files: number;
 	unfinished: boolean;
 };
 
@@ -101,6 +106,8 @@ export async function runRetention(): Promise<RetentionReport> {
 		blocked: 0,
 		events: 0,
 		orders: 0,
+		uploads: 0,
+		files: 0,
 		unfinished: false,
 	};
 
@@ -176,6 +183,32 @@ export async function runRetention(): Promise<RetentionReport> {
 		});
 		report.orders += done;
 		if (done < BATCH * 10) break;
+	}
+	while (!late()) {
+		const done = await asRetention(async (tx) => {
+			const [row] = await tx.$queryRaw<{ n: number }[]>`
+				SELECT app.retention_loose_uploads(${BATCH * 10}::integer) AS n`;
+			return Number(row?.n ?? 0);
+		});
+		report.uploads += done;
+		if (done < BATCH * 10) break;
+	}
+	// The files themselves, once their rows are gone. A path leaves the
+	// list only after storage removed it, so a failure retries tomorrow.
+	while (!late()) {
+		const paths = await asRetention(async (tx) =>
+			(
+				await tx.$queryRaw<{ path: string }[]>`
+					SELECT t AS path FROM app.retention_trash(${BATCH * 10}::integer) t`
+			).map((row) => row.path),
+		);
+		if (paths.length === 0) break;
+		await removeFormFiles(paths);
+		await asRetention(
+			(tx) => tx.$executeRaw`SELECT app.retention_trash_done(${paths}::text[])`,
+		);
+		report.files += paths.length;
+		if (paths.length < BATCH * 10) break;
 	}
 	if (late()) report.unfinished = true;
 	return report;

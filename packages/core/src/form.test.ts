@@ -426,6 +426,19 @@ test("answers are checked by kind, hidden ones ignored", () => {
 		/Answer this/,
 	);
 	assert.equal(check(newField("short_text"), ""), null);
+	// A file answer is the upload's id, nothing else.
+	assert.equal(
+		check(newField("file"), "0c50d263-19bf-4a4b-af13-4b1760bb804e"),
+		null,
+	);
+	assert.match(
+		check(newField("file"), "my-cv.pdf") ?? "",
+		/Add the file again/,
+	);
+	assert.match(
+		check({ ...newField("file"), required: true }, null) ?? "",
+		/Add a file/,
+	);
 	assert.match(check(newField("email"), "nope") ?? "", /email address/);
 	assert.match(
 		check(

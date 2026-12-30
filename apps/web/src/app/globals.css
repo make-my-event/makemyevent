@@ -17,6 +17,7 @@
 	--surface: #fefdfc;
 	--tint: #eeece5;
 	--stamp-tint: #e6eee9;
+	--draft: #e67700;
 
 	/* Dashboard backdrop and card outline (design-spec.md). */
 	--backdrop-glow: color-mix(in srgb, var(--stamp) 14%, transparent);
@@ -163,6 +164,7 @@
 	--surface: #1a1917;
 	--tint: #26251f;
 	--stamp-tint: #17281e;
+	--draft: #fcc419;
 	--series-2: #4dabf7;
 	--series-3: #f783ac;
 	--series-4: #b197fc;

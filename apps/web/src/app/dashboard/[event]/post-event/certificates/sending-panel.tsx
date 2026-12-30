@@ -217,8 +217,10 @@ function Setup({
 	const [mode, setMode] = useState<SendingChoice["mode"]>(
 		sending.mode === "at" ? "at" : "after_end",
 	);
-	const [date, setDate] = useState(start.date);
-	const [time, setTime] = useState(start.time);
+	// One field for both, "2027-01-03T10:00", read on the event's clock, as
+	// in every other day-and-time choice.
+	const [when, setWhen] = useState(`${start.date}T${start.time}`);
+	const [date, time] = when.split("T");
 	const [followUp, setFollowUp] = useState(sending.followUp);
 	const [confirming, setConfirming] = useState(false);
 	const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(
@@ -318,26 +320,15 @@ function Setup({
 					</span>
 				</label>
 				{mode === "at" ? (
-					<div className={styles.whenAt}>
-						<label className={styles.whenField}>
-							<span className={styles.fieldLabel}>Day</span>
-							<input
-								className={styles.sendInput}
-								type="date"
-								value={date}
-								onChange={(e) => setDate(e.target.value)}
-							/>
-						</label>
-						<label className={styles.whenField}>
-							<span className={styles.fieldLabel}>Time</span>
-							<input
-								className={styles.sendInput}
-								type="time"
-								value={time}
-								onChange={(e) => setTime(e.target.value)}
-							/>
-						</label>
-					</div>
+					<label className={`${styles.whenField} ${styles.whenAt}`}>
+						<span className={styles.fieldLabel}>Day and time</span>
+						<input
+							className={styles.sendInput}
+							type="datetime-local"
+							value={when}
+							onChange={(e) => setWhen(e.target.value)}
+						/>
+					</label>
 				) : null}
 				<label
 					className={styles.whenChoice}

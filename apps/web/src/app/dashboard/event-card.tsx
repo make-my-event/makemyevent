@@ -167,7 +167,11 @@ export function EventCard({ event }: { event: OrganizedEvent }) {
 							    outright; an event that is over is removed, keeping its
 							    orders; one still ahead is cancelled first. */}
 							{event.role !== "owner" ? null : !event.published ? (
-								<DeleteEventButton eventId={event.id} title={event.title} />
+								<DeleteEventButton
+									eventId={event.id}
+									title={event.title}
+									guests={event.registrations}
+								/>
 							) : isOver(event) ? (
 								<RemoveEventButton eventId={event.id} title={event.title} />
 							) : null}

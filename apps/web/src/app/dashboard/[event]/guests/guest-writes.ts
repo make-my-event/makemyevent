@@ -255,6 +255,12 @@ function failure(
 			: { ok: false, message: fullNow(full) };
 	if (notAllowedPastLimits(error)) return { ok: false, message: NOT_ALLOWED };
 	const text = error instanceof Error ? error.message : "";
+	if (/upload: not ready/.test(text))
+		return {
+			ok: false,
+			message:
+				"A file didn’t finish uploading. Remove it, add it again, then save.",
+		};
 	if (/blocked contact/.test(text))
 		return {
 			ok: false,
@@ -337,6 +343,11 @@ async function storeAnswers(
 		otherText: string | null;
 	}[],
 ) {
+	// A file answer must name a checked upload of this question, new or
+	// already this guest's (the old one is let go when the answer changes).
+	await tx.$executeRaw`SELECT app.require_form_uploads(${eventId}::uuid, ${JSON.stringify(
+		rows.map((row) => ({ field_id: row.fieldId, value: row.value })),
+	)}::jsonb, ${registrationId}::uuid)`;
 	// The whole submission replaces the last one: a question now hidden, or
 	// now blank, loses its old answer.
 	await tx.registrationAnswer.deleteMany({ where: { registrationId } });
@@ -452,7 +463,14 @@ export async function inviteGuest(
 export async function guestFormValues(
 	eventId: string,
 	registrationId: string,
-): Promise<(GuestFormValues & { name: string }) | null> {
+): Promise<
+	| (GuestFormValues & {
+			name: string;
+			/** Their files, so file answers show names. */
+			files: { id: string; name: string; bytes: number }[];
+	  })
+	| null
+> {
 	const user = await actingUser();
 	if (
 		!recordId.safeParse(eventId).success ||
@@ -473,6 +491,10 @@ export async function guestFormValues(
 		});
 		if (!guest) return null;
 		const fields = await formOf(tx, eventId);
+		const files = await tx.formUpload.findMany({
+			where: { registrationId, status: "ready" },
+			select: { id: true, name: true, bytes: true },
+		});
 		const answers: Record<string, Answer> = {};
 		const other: Record<string, string> = {};
 		for (const row of guest.answers) {
@@ -488,6 +510,7 @@ export async function guestFormValues(
 			ticketTypeId: guest.ticketTypeId,
 			answers,
 			other,
+			files,
 			payment: guest.paidHow
 				? {
 						how: guest.paidHow,

@@ -657,6 +657,15 @@
 	box-shadow: var(--shadow-overlay);
 }
 
+/* Wider than a phone: the status on the left, Discard and Save changes in
+   the middle of the bar, the same on every page that saves as a whole. */
+@media (min-width: 768px) {
+	.saveBar {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+	}
+}
+
 .saveStatus {
 	margin: 0;
 	font-size: var(--text-small);

@@ -784,3 +784,16 @@
 	outline: 2px solid var(--stamp);
 	outline-offset: 2px;
 }
+
+/* The labelled Delete event button on an event's Overview. */
+.labelledDelete {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-xs);
+	align-self: flex-start;
+}
+
+.labelledDelete svg {
+	width: 16px;
+	height: 16px;
+}

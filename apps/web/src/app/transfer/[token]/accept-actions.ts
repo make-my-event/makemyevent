@@ -56,6 +56,8 @@ const TRY_AGAIN = "Something went wrong. Try again.";
 
 function refused(text: string): string | null {
 	if (/transfer: gone/.test(text)) return "This link isn’t valid.";
+	if (/upload: not ready/.test(text))
+		return "A file didn’t finish uploading. Remove it, add it again, then accept.";
 	if (/transfer: accepted/.test(text))
 		return "This ticket was already accepted. Its pass was emailed to you.";
 	if (/transfer: withdrawn/.test(text))
@@ -103,11 +105,6 @@ export async function acceptTransfer(
 	const { view } = found;
 	const read = readForm(found.formFields);
 	const fields: FormField[] = read.ok ? read.fields : [];
-	if (fields.some((f) => f.kind === "file"))
-		return {
-			error:
-				"This event’s form asks for a file, which can’t be added here yet. Contact the organizer.",
-		};
 
 	// The email is the one the sender typed, whatever came in.
 	const emailField = fields.find((f) => f.core === "email");
@@ -131,12 +128,13 @@ export async function acceptTransfer(
 	let done: Accepted | undefined;
 	try {
 		done = (
-			await asVisitor(
-				(tx) =>
-					tx.$queryRaw<Accepted[]>`
+			await asVisitor(async (tx) => {
+				// The new guest's own files: a fresh registration takes them.
+				await tx.$executeRaw`SELECT app.require_form_uploads(${view.event_id}::uuid, ${JSON.stringify(rows)}::jsonb)`;
+				return tx.$queryRaw<Accepted[]>`
 					SELECT * FROM app.accept_transfer(decode(${hash}, 'hex'),
-						${submission.name}, ${JSON.stringify(rows)}::jsonb)`,
-			)
+						${submission.name}, ${JSON.stringify(rows)}::jsonb)`;
+			})
 		)[0];
 	} catch (error) {
 		const words = refused(error instanceof Error ? error.message : "");

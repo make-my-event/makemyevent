@@ -126,6 +126,26 @@ export function ScheduleCard({
 		set(change);
 	};
 
+	/**
+	 * An empty date-and-time field has no value until both its day and its
+	 * time are set: picking only a day in the calendar changes nothing, so
+	 * Save changes never appears. Pressed while empty, Starts begins at
+	 * tomorrow 10:00 (and Ends two hours on, as setStart does), so the
+	 * calendar opens on a whole moment and any day picked is a change.
+	 * On pointer down, before the calendar opens with the old value.
+	 */
+	const fillEmptyStart = () => {
+		if (value.startDate && value.startTime) return;
+		const tomorrow = new Date();
+		tomorrow.setDate(tomorrow.getDate() + 1);
+		const day = [
+			tomorrow.getFullYear(),
+			String(tomorrow.getMonth() + 1).padStart(2, "0"),
+			String(tomorrow.getDate()).padStart(2, "0"),
+		].join("-");
+		setStart(`${day}T10:00`);
+	};
+
 	const zone = value.timeZone;
 	const startsAt =
 		zone && value.startDate && value.startTime
@@ -183,6 +203,7 @@ export function ScheduleCard({
 						type="datetime-local"
 						className={styles.input}
 						value={joined(value.startDate, value.startTime)}
+						onPointerDown={fillEmptyStart}
 						onChange={(event) => setStart(event.target.value)}
 						aria-invalid={errorFor("start") ? true : undefined}
 						aria-describedby={errorFor("start") ? `${ids.start}e` : ids.summary}
@@ -200,6 +221,9 @@ export function ScheduleCard({
 						className={styles.input}
 						min={joined(value.startDate, value.startTime) || undefined}
 						value={joined(value.endDate, value.endTime)}
+						onPointerDown={() => {
+							if (!value.endDate || !value.endTime) fillEmptyStart();
+						}}
 						onChange={(event) => {
 							const [endDate = "", endTime = ""] = split(event.target.value);
 							set({ endDate, endTime });

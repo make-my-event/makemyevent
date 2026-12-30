@@ -106,12 +106,6 @@
 	line-height: 1.3;
 }
 
-.at {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: var(--space-xs);
-}
-
 .field {
 	display: flex;
 	flex-direction: column;
@@ -123,10 +117,19 @@
 	composes: input from "../../../../../components/ui/ui.module.css";
 }
 
+/* Side by side in the narrow panel: compact, each as wide as its words. */
 .actions {
 	display: flex;
 	flex-wrap: wrap;
 	gap: var(--space-xs);
+}
+
+.actions > button {
+	flex: 1 1 auto;
+	min-height: var(--control-compact);
+	padding-inline: var(--space-s);
+	font-size: var(--text-small);
+	white-space: nowrap;
 }
 
 .primary {

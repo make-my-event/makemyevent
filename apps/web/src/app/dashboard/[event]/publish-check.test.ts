@@ -9,7 +9,6 @@ const ready: PublishFacts = {
 	format: "offline",
 	venueName: "White Room",
 	onlineUrl: null,
-	fileQuestions: 0,
 };
 
 const keys = (facts: PublishFacts) => publishNeeds(facts).map((n) => n.key);
@@ -22,7 +21,6 @@ test("each missing part is named once", () => {
 	assert.deepEqual(keys({ ...ready, endsAt: null }), ["dates"]);
 	assert.deepEqual(keys({ ...ready, timeZone: null }), ["zone"]);
 	assert.deepEqual(keys({ ...ready, venueName: "  " }), ["venue"]);
-	assert.deepEqual(keys({ ...ready, fileQuestions: 2 }), ["file"]);
 });
 
 test("online events need a link, hybrid ones a venue and a link", () => {
@@ -37,9 +35,4 @@ test("online events need a link, hybrid ones a venue and a link", () => {
 		keys({ ...ready, format: "hybrid", onlineUrl: "https://meet.example" }),
 		[],
 	);
-});
-
-test("file questions point to the form builder", () => {
-	const [need] = publishNeeds({ ...ready, fileQuestions: 1 });
-	assert.equal(need?.section, "form-builder");
 });

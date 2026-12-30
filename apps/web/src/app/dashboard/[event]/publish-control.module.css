@@ -34,40 +34,6 @@
 }
 
 /* "● Live": the dot and the word, so colour is never the only signal. */
-.live {
-	display: inline-flex;
-	align-items: center;
-	gap: var(--space-2xs);
-	padding-inline-end: var(--space-2xs);
-	color: var(--stamp);
-	font-size: var(--text-small);
-	font-weight: 500;
-}
-
-.liveDot {
-	width: var(--space-xs);
-	height: var(--space-xs);
-	border-radius: var(--radius-full);
-	background: var(--stamp);
-}
-
-/* Completed and Cancelled: the word, with a dot that isn't green. */
-.live[data-status="completed"] {
-	color: var(--muted);
-}
-
-.live[data-status="completed"] .liveDot {
-	background: var(--border-strong);
-}
-
-.live[data-status="cancelled"] {
-	color: var(--alert);
-}
-
-.live[data-status="cancelled"] .liveDot {
-	background: var(--alert);
-}
-
 .input {
 	composes: input from "../../../components/ui/ui.module.css";
 }
@@ -150,6 +116,11 @@
 	margin-top: 6px;
 	border: 1px solid var(--border-strong);
 	border-radius: var(--radius-full);
+}
+
+.menuItem[data-status="draft"] .menuDot {
+	border-color: var(--draft);
+	background: var(--draft);
 }
 
 .menuItem[data-status="published"] .menuDot {
@@ -303,20 +274,63 @@
 }
 
 /* The status's dot, shown only where the button is words (phones). */
+/* The status button wears its status: a coloured dot, a frame and a light
+   wash of the same colour. Draft yellow, Published green, Cancelled red,
+   Completed grey. The words stay readable: draft's yellow is never text. */
 .buttonDot {
-	display: none;
+	display: inline-block;
+	flex: none;
+	width: var(--space-xs);
+	height: var(--space-xs);
+	border-radius: var(--radius-full);
+	background: var(--border-strong);
+}
+
+.buttonDot[data-status="draft"] {
+	background: var(--draft);
+}
+
+.buttonDot[data-status="published"] {
+	background: var(--stamp);
+}
+
+.buttonDot[data-status="cancelled"] {
+	background: var(--alert);
+}
+
+@media (min-width: 768px) {
+	.menuWrap > button.secondary {
+		gap: var(--space-xs);
+	}
+
+	.menuWrap > button.secondary:has([data-status="draft"]) {
+		border-color: var(--draft);
+		background: color-mix(in srgb, var(--draft) 12%, var(--surface));
+	}
+
+	.menuWrap > button.secondary:has([data-status="published"]) {
+		border-color: var(--stamp);
+		background: var(--stamp-tint);
+		color: var(--stamp);
+	}
+
+	.menuWrap > button.secondary:has([data-status="cancelled"]) {
+		border-color: var(--alert);
+		background: color-mix(in srgb, var(--alert) 10%, var(--surface));
+		color: var(--alert);
+	}
+
+	.menuWrap > button.secondary:has([data-status="completed"]) {
+		background: var(--tint);
+		color: var(--muted);
+	}
 }
 
 /* On a phone the header is narrow: the link and the "Live" word go, and
    the status button becomes words under the event's name, "● Published ▾",
-   as MakeMyPass shows it. It still opens the same menu. A draft keeps its green
-   Publish button, at the compact size: it is the one thing to do next. */
+   as MakeMyPass shows it. It still opens the same menu. */
 @media (max-width: 767px) {
 	.control > a {
-		display: none;
-	}
-
-	.live {
 		display: none;
 	}
 
@@ -330,20 +344,16 @@
 		border: 0;
 		background: none;
 		box-shadow: none;
-		color: var(--stamp);
+		color: var(--ink);
 		font-weight: 500;
 	}
 
-	.menuWrap > button.secondary .buttonDot {
-		display: inline-block;
-		width: var(--space-xs);
-		height: var(--space-xs);
-		border-radius: var(--radius-full);
-		background: var(--stamp);
+	.menuWrap > button.secondary:has([data-status="published"]) {
+		color: var(--stamp);
 	}
 
-	.buttonDot[data-status="completed"] {
-		background: var(--border-strong);
+	.menuWrap > button.secondary:has([data-status="cancelled"]) {
+		color: var(--alert);
 	}
 
 	.menuWrap > button.secondary:has([data-status="completed"]) {

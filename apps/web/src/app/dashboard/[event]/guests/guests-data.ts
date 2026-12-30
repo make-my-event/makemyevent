@@ -148,6 +148,18 @@ export async function guestPage(
 	});
 	const total = await tx.registration.count({ where: filter });
 
+	// File answers show their file's name; only managers see these rows.
+	const fileNames = new Map(
+		(
+			await tx.formUpload.findMany({
+				where: {
+					registrationId: { in: rows.map((row) => row.id) },
+					status: "ready",
+				},
+				select: { id: true, name: true },
+			})
+		).map((f) => [f.id, f.name]),
+	);
 	// What answerText needs of each question: its kind and its options.
 	// Written through checkForm, so their shape is the form's own.
 	const byId = new Map(
@@ -255,6 +267,7 @@ export async function guestPage(
 						field,
 						answer.value as Answer,
 						answer.otherText,
+						(upload) => fileNames.get(upload),
 					);
 					return text ? [[answer.fieldId, text]] : [];
 				}),

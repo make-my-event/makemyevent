@@ -638,6 +638,7 @@ export function RegistrationCard({
 				otherText={other[f.id] ?? ""}
 				problem={shownProblems.get(f.id) ?? null}
 				fixed={flagged.has(f.id) && !shownProblems.has(f.id)}
+				uploadEvent={eventId}
 				onAnswer={(value) =>
 					setAnswers((current) => ({ ...current, [f.id]: value }))
 				}

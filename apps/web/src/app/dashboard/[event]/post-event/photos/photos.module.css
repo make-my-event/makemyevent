@@ -58,33 +58,8 @@
 	line-height: 1.4;
 }
 
-.actions {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--space-xs);
-}
-
-.primary {
-	composes: primary from "../../../../../components/ui/ui.module.css";
-}
-
-.secondary {
-	composes: secondary from "../../../../../components/ui/ui.module.css";
-}
-
-.saved,
-.error {
+.saveBar {
 	margin: 0;
-	font-size: var(--text-small);
-	line-height: 1.4;
-}
-
-.saved {
-	color: var(--stamp);
-}
-
-.error {
-	color: var(--alert);
 }
 
 .srOnly {

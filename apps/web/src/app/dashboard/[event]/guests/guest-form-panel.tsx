@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { CloseIcon, UploadIcon } from "@/components/icons";
 import { ownClose, useModalDialog } from "@/components/ui/use-modal-dialog";
 import { useCloseGuard } from "./close-guard";
+import { rememberFiles } from "../form-builder/file-question";
 import { PreviewField } from "../form-builder/form-preview";
 import {
 	editGuest,
@@ -147,6 +148,7 @@ export function GuestFormPanel({
 					setResult({ ok: false, message: "This guest could not be found." });
 					return;
 				}
+				rememberFiles(values.files);
 				setAnswers(values.answers);
 				setOther(values.other);
 				setTicketId(values.ticketTypeId);
@@ -392,6 +394,7 @@ export function GuestFormPanel({
 									<PreviewField
 										key={field.id}
 										field={field}
+										uploadEvent={eventId}
 										answer={answers[field.id] ?? null}
 										otherText={other[field.id] ?? ""}
 										problem={problems[field.id] ?? null}

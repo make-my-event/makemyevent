@@ -1,0 +1,151 @@
+/* A file question on the form (file-question.tsx). */
+
+.wrap {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2xs);
+}
+
+/* The real input stays in the page, for the keyboard and screen readers,
+   but out of sight: the box around it is what people see and press. */
+.input {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.drop {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: var(--space-s);
+	min-height: var(--control);
+	padding: var(--space-s) var(--space-m);
+	border: 1px dashed var(--border-strong);
+	border-radius: var(--radius-m);
+	background: var(--surface);
+	cursor: pointer;
+	transition:
+		border-color var(--motion-press),
+		background-color var(--motion-press);
+}
+
+.drop:hover,
+.drop[data-dragging] {
+	border-color: var(--border-active);
+	background: var(--tint);
+}
+
+.drop[data-invalid] {
+	border-color: var(--alert);
+}
+
+.drop:focus-within,
+.replace:focus-within {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+.icon {
+	flex: none;
+	width: 20px;
+	height: 20px;
+	color: var(--muted);
+}
+
+.dropText {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	column-gap: var(--space-2xs);
+	min-width: 0;
+	font-size: var(--text-small);
+}
+
+.choose {
+	font-weight: 600;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.or {
+	color: var(--muted);
+}
+
+.hint {
+	flex-basis: 100%;
+	color: var(--muted);
+	font-size: var(--text-caption);
+}
+
+.row {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: var(--space-s);
+	min-height: var(--control);
+	padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-m);
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-m);
+	background: var(--surface);
+}
+
+.rowText {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	gap: var(--space-2xs);
+	min-width: 0;
+}
+
+.name {
+	overflow: hidden;
+	font-size: var(--text-small);
+	font-weight: 500;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.status {
+	color: var(--muted);
+	font-size: var(--text-caption);
+	font-variant-numeric: tabular-nums;
+}
+
+.done {
+	flex: none;
+	width: 18px;
+	height: 18px;
+	color: var(--stamp);
+}
+
+.replace {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--control-compact);
+	padding-inline: var(--space-s);
+	border-radius: var(--radius-compact);
+	font-size: var(--text-small);
+	font-weight: 500;
+	cursor: pointer;
+}
+
+.replace:hover {
+	background: var(--tint);
+}
+
+.error {
+	margin: 0;
+	color: var(--alert);
+	font-size: var(--text-small);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.drop {
+		transition: none;
+	}
+}
