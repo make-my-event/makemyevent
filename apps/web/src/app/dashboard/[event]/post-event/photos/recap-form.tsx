@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState, useTransition } from "react";
+import { SaveBar } from "@/components/ui/save-bar";
 import { saveRecapLinks } from "./actions";
 import styles from "./photos.module.css";
 
@@ -72,29 +73,33 @@ export function RecapForm({
 		);
 	};
 
+	function save() {
+		start(async () => {
+			const result = await saveRecapLinks(eventId, links);
+			if (result.ok) {
+				setSaved(links);
+				setSaid({
+					tone: "ok",
+					text: over
+						? "Saved. Guests see them on the event page."
+						: "Saved. They show on the event page once it has ended.",
+				});
+			} else
+				setSaid({
+					tone: "error",
+					text: result.message,
+					...(result.field ? { field: result.field } : {}),
+				});
+		});
+	}
+
 	return (
 		<form
 			className={styles.card}
 			noValidate
 			onSubmit={(e) => {
 				e.preventDefault();
-				start(async () => {
-					const result = await saveRecapLinks(eventId, links);
-					if (result.ok) {
-						setSaved(links);
-						setSaid({
-							tone: "ok",
-							text: over
-								? "Saved. Guests see them on the event page."
-								: "Saved. They show on the event page once it has ended.",
-						});
-					} else
-						setSaid({
-							tone: "error",
-							text: result.message,
-							...(result.field ? { field: result.field } : {}),
-						});
-				});
+				if (dirty) save();
 			}}
 		>
 			<p className={styles.intro}>
@@ -119,36 +124,23 @@ export function RecapForm({
 				"Google Photos, Drive, Flickr, or any https link. Check it opens for anyone with the link.",
 				"https://photos.app.goo.gl/…",
 			)}
-			<div className={styles.actions}>
-				<button
-					type="submit"
-					className={styles.primary}
-					disabled={pending || !dirty}
-				>
-					{pending ? "Saving…" : "Save"}
-				</button>
-				{dirty ? (
-					<button
-						type="button"
-						className={styles.secondary}
-						disabled={pending}
-						onClick={() => {
-							setLinks(saved);
-							setSaid(null);
-						}}
-					>
-						Discard
-					</button>
-				) : null}
-			</div>
-			{said ? (
-				<p
-					id={`${id}-said`}
-					className={said.tone === "error" ? styles.error : styles.saved}
-					role={said.tone === "error" ? "alert" : "status"}
-				>
-					{said.text}
-				</p>
+			{/* The same bar as every other section that saves as a whole. */}
+			{dirty || said ? (
+				<SaveBar
+					className={styles.saveBar}
+					message={
+						said?.tone === "error"
+							? { tone: "error", text: said.text }
+							: { tone: "plain", text: said?.text ?? "" }
+					}
+					dirty={dirty}
+					pending={pending}
+					onDiscard={() => {
+						setLinks(saved);
+						setSaid(null);
+					}}
+					onSave={save}
+				/>
 			) : null}
 		</form>
 	);

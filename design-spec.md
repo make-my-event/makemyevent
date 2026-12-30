@@ -15,6 +15,7 @@
 | `surface` | `#FEFDFC` | `#1A1917` | Cards, toolbar groups, inputs |
 | `tint` | `#EEECE5` | `#26251F` | Badges, counts, secondary buttons, segmented-control track |
 | `stamp-tint` | `#E6EEE9` | `#17281E` | The active workspace chip |
+| `draft` | `#E67700` | `#FCC419` | An event that is a draft: the status dot and a frame round its status. Never text: light is 3.0:1 on `surface`, enough for a mark, not for words. [Open Color](https://yeun.github.io/open-color/) 1.9.1 (MIT) yellow 9 / yellow 5 |
 
 ### Data colours
 

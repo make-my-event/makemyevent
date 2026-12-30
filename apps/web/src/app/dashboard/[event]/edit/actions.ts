@@ -1,6 +1,7 @@
 "use server";
 
 import {
+	createEventInput,
 	checkLinks,
 	checkSchedule,
 	checkVenue,
@@ -314,4 +315,37 @@ export async function setListing(
 	revalidatePath("/dashboard");
 	publicPageChanged(eventId);
 	return { ok: true };
+}
+
+/**
+ * Renames the event: the title only, from the header. The page address
+ * stays as it is, so links already shared keep working; it is changed on
+ * its own on the Event Page.
+ */
+export async function renameEvent(
+	eventId: string,
+	title: string,
+): Promise<{ ok: true; title: string } | { ok: false; message: string }> {
+	const user = await actingUser();
+	if (!recordId.safeParse(eventId).success)
+		return { ok: false, message: "That event was not found." };
+	const parsed = createEventInput.shape.title.safeParse(title);
+	if (!parsed.success)
+		return {
+			ok: false,
+			message: parsed.error.issues[0]?.message ?? "Check the name.",
+		};
+
+	const slow = await limited("event.write", { user: user.id });
+	if (slow) return { ok: false, message: slow.message };
+	const { count } = await asUser(user, (tx) =>
+		tx.event.updateMany({
+			where: { id: eventId },
+			data: { title: parsed.data },
+		}),
+	);
+	if (count === 0) return { ok: false, message: NOT_ALLOWED };
+	revalidatePath("/dashboard", "layout");
+	publicPageChanged(eventId);
+	return { ok: true, title: parsed.data };
 }

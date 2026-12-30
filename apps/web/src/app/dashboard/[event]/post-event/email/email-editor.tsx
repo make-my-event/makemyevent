@@ -30,6 +30,7 @@ import StarterKit from "@tiptap/starter-kit";
 import { useRouter } from "next/navigation";
 import { useCallback, useId, useRef, useState, useTransition } from "react";
 import { LinkIcon, PhoneIcon, PlusIcon, UndoIcon } from "@/components/icons";
+import { PickMenu } from "@/components/ui/pick-menu";
 import { SaveBar, type SaveMessage } from "@/components/ui/save-bar";
 import dialog from "../../../create-event.module.css";
 import { Popup } from "../../../popup";
@@ -217,7 +218,6 @@ export default function EmailEditor({
 }) {
 	const [askRating, setAskRatingOn] = useState(askRatingProp);
 	const router = useRouter();
-	const subjectId = useId();
 	const [saved, setSaved] = useState(savedProp);
 	const [draft, setDraft] = useState(savedProp);
 	const [message, setMessage] = useState<SaveMessage>({
@@ -407,6 +407,27 @@ export default function EmailEditor({
 						>
 							<LinkIcon />
 						</button>
+						<span className={styles.toolGap} aria-hidden="true" />
+						{/* Goes where the cursor was last, in any field. Each guest
+						    sees their own value; the sample is one guest's. */}
+						<PickMenu
+							className={styles.fillInButton}
+							chevron={false}
+							groups={[
+								{
+									label: "Each guest sees their own",
+									options: MAIL_FIELDS.map((field) => ({
+										value: field,
+										label: MAIL_FIELD_LABELS[field],
+										hint: sample[field],
+									})),
+								},
+							]}
+							onPick={(field) => insertFillIn(field as MailField)}
+						>
+							<PlusIcon />
+							Fill-in
+						</PickMenu>
 					</div>
 					<fieldset className={styles.widths}>
 						<legend className={styles.srOnly}>Show the email as on</legend>
@@ -494,7 +515,7 @@ export default function EmailEditor({
 				</div>
 			</section>
 
-			<aside className={styles.side} aria-label="Sending and fill-ins">
+			<aside className={styles.side} aria-label="Sending">
 				<section className={styles.panel}>
 					<SendingPanel
 						eventId={eventId}
@@ -512,30 +533,6 @@ export default function EmailEditor({
 						sent={sending.firstSentAt !== null}
 					/>
 				) : null}
-				<section className={styles.panel} aria-labelledby={`${subjectId}-fill`}>
-					<h3 className={styles.panelTitle} id={`${subjectId}-fill`}>
-						Fill-ins
-					</h3>
-					<p className={styles.note}>Each guest sees their own.</p>
-					<ul className={styles.fillIns}>
-						{MAIL_FIELDS.map((field) => (
-							<li key={field}>
-								<button
-									type="button"
-									className={styles.fillIn}
-									// Keeps the cursor where it was in the email.
-									onMouseDown={(e) => e.preventDefault()}
-									onClick={() => insertFillIn(field)}
-								>
-									<span className={styles.chip}>
-										{MAIL_FIELD_LABELS[field]}
-									</span>
-									<span className={styles.sample}>{sample[field]}</span>
-								</button>
-							</li>
-						))}
-					</ul>
-				</section>
 				<section className={styles.panel}>
 					<p className={styles.note}>
 						About this event only. No promotions or ads.

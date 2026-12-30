@@ -110,6 +110,16 @@
 	white-space: nowrap;
 }
 
+.hint {
+	min-width: 0;
+	max-width: 12rem;
+	margin-inline-start: auto;
+	overflow: hidden;
+	color: var(--muted);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
 /* The tick, and aria-current, say which one is current. */
 .tick {
 	flex: none;

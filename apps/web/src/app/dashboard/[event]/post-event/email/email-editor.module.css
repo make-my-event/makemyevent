@@ -13,9 +13,11 @@
 	align-items: start;
 }
 
+/* The whole width, shared: the email card a little over half, the sending
+   column the rest, so its cards have room instead of a narrow strip. */
 @media (min-width: 1024px) {
 	.layout {
-		grid-template-columns: minmax(0, 1fr) 18rem;
+		grid-template-columns: minmax(0, 3fr) minmax(18rem, 2fr);
 	}
 }
 
@@ -79,7 +81,6 @@
 
 .tool:focus-visible,
 .width:focus-visible,
-.fillIn:focus-visible,
 .reset:focus-visible,
 .mailButton:focus-visible,
 .addButton:focus-visible {
@@ -91,6 +92,36 @@
 .tool[aria-pressed="true"] {
 	border-color: var(--border-strong);
 	background: var(--stamp-tint);
+}
+
+/* A thin rule between the text tools and Fill-in. */
+.toolGap {
+	width: 1px;
+	height: var(--space-m);
+	margin-inline: var(--space-2xs);
+	background: var(--perforation);
+}
+
+/* Fill-in: a compact tool with words, so it reads as more than an icon. */
+.fillInButton {
+	composes: tool;
+	gap: var(--space-2xs);
+	padding-inline: var(--space-xs);
+	font-size: var(--text-small);
+	font-weight: 500;
+}
+
+/* PickMenu wraps what it shows in one span: icon and word on one line. */
+.fillInButton > span {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2xs);
+	white-space: nowrap;
+}
+
+.fillInButton svg {
+	width: 14px;
+	height: 14px;
 }
 
 .tool:disabled {
@@ -404,10 +435,29 @@
 	gap: var(--space-s);
 }
 
+/* Held in view beside the email. Never taller than the room above the save
+   bar: a longer column scrolls by itself, so its last card is never left
+   under the bar. The small padding keeps the cards' shadows from clipping. */
 @media (min-width: 1024px) {
 	.side {
 		position: sticky;
 		top: calc(var(--header-height) + var(--space-m));
+		/* The header and its gap above; the save bar, its inset and a gap below. */
+		max-height: calc(
+			100dvh -
+			var(--header-height) -
+			var(--space-m) -
+			var(--control) -
+			var(--space-xs) *
+			2 -
+			var(--space-s) -
+			var(--space-m)
+		);
+		margin: calc(var(--space-2xs) * -1);
+		padding: var(--space-2xs);
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		scrollbar-width: thin;
 	}
 }
 
@@ -433,49 +483,6 @@
 	color: var(--muted);
 	font-size: var(--text-small);
 	line-height: 1.4;
-}
-
-.fillIns {
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-2xs);
-	margin: 0;
-	padding: 0;
-	list-style: none;
-}
-
-.fillIn {
-	composes: touch from "../../../../../components/ui/ui.module.css";
-	position: relative;
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: var(--space-xs);
-	width: 100%;
-	min-height: var(--control-compact);
-	padding: 0 var(--space-xs);
-	border: 1px solid transparent;
-	border-radius: var(--radius-compact);
-	background: none;
-	color: var(--ink);
-	font: inherit;
-	text-align: start;
-	cursor: pointer;
-	touch-action: manipulation;
-}
-
-.fillIn:hover {
-	border-color: var(--perforation);
-	background: var(--tint);
-}
-
-.sample {
-	min-width: 0;
-	overflow: hidden;
-	color: var(--muted);
-	font-size: var(--text-caption);
-	text-overflow: ellipsis;
-	white-space: nowrap;
 }
 
 .reset {
