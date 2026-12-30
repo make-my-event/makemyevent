@@ -11,6 +11,7 @@ const COLUMNS = [
 			{ label: "Features", href: "/#features" },
 			{ label: "Pricing", href: "/pricing" },
 			{ label: "Upcoming events", href: "/events" },
+			{ label: "Help center", href: BUSINESS.docs, external: true },
 		],
 	},
 	{
