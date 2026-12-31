@@ -463,6 +463,15 @@ export const LIMITS = {
 		withoutRedis: "local",
 		says: "You’ve previewed a lot of imports just now.",
 	},
+	/** Form Builder → Import questions: fetches a Google Sheet. */
+	"form.import_sheet": {
+		rules: [
+			{ by: "user", count: 30, per: 10 * MINUTE },
+			{ by: "ip", count: 300, per: 10 * MINUTE },
+		],
+		withoutRedis: "local",
+		says: "You’ve read a lot of sheets just now.",
+	},
 	"guest.import": {
 		rules: [
 			{ by: "user", count: 20, per: HOUR },

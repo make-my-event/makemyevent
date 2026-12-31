@@ -27,9 +27,10 @@ export const IMPORT_TEXT_LIMIT = 500_000;
 /**
  * CSV as RFC 4180 writes it: commas, quoted fields, doubled quotes inside
  * them, line breaks inside quotes, CRLF or LF, and the byte-order mark Excel
- * puts first. Blank lines are skipped.
+ * puts first. Blank lines are skipped. With a tab as the separator it reads
+ * cells copied from Google Sheets or Excel, which quote the same way.
  */
-export function parseCsv(text: string): string[][] {
+export function parseCsv(text: string, separator = ","): string[][] {
 	const rows: string[][] = [];
 	let row: string[] = [];
 	let field = "";
@@ -51,7 +52,7 @@ export function parseCsv(text: string): string[][] {
 				} else quoted = false;
 			} else field += c;
 		} else if (c === '"' && field === "") quoted = true;
-		else if (c === ",") {
+		else if (c === separator) {
 			row.push(field);
 			field = "";
 		} else if (c === "\n" || c === "\r") {
