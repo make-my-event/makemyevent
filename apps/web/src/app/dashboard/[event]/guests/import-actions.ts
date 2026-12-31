@@ -13,12 +13,12 @@ import {
 	readSubmission,
 	recordId,
 	type StoredAnswer,
-	sheetCsvUrl,
 	utcToZoned,
 } from "@makemyevent/core";
 import { BULK_LIMITS, Prisma, type Tx } from "@makemyevent/db";
 import { revalidatePath } from "next/cache";
 import { asUser } from "@/lib/db";
+import { fetchSheet } from "@/lib/google-sheet";
 import { limited } from "@/lib/rate-limit";
 import { bringingPeopleIn } from "@/lib/require-user";
 import {
@@ -65,85 +65,6 @@ export type ImportResult =
 
 const NOT_ALLOWED =
 	"You can’t add guests to this event. Ask its owner or an admin for the Organizer role.";
-
-/** A body read no further than the limit, however long it claims to be. */
-async function capped(
-	response: Response,
-	limit: number,
-): Promise<string | null> {
-	const reader = response.body?.getReader();
-	if (!reader) return "";
-	const decoder = new TextDecoder();
-	let text = "";
-	for (;;) {
-		const { done, value } = await reader.read();
-		if (done) break;
-		text += decoder.decode(value, { stream: true });
-		if (text.length > limit) {
-			await reader.cancel();
-			return null;
-		}
-	}
-	return text + decoder.decode();
-}
-
-/**
- * A Google Sheet as CSV. Only docs.google.com's own export, following only
- * its redirect to googleusercontent.com, with a time limit and a size cap:
- * the server fetches nothing else, whatever link is pasted.
- */
-async function fetchSheet(
-	link: string,
-): Promise<{ ok: true; text: string } | { ok: false; message: string }> {
-	const url = sheetCsvUrl(link);
-	if (!url)
-		return {
-			ok: false,
-			message:
-				"Paste a Google Sheets link, like https://docs.google.com/spreadsheets/d/…",
-		};
-	const notShared = {
-		ok: false as const,
-		message:
-			"That sheet isn’t shared. In Google Sheets, Share → General access → Anyone with the link (Viewer), then try again.",
-	};
-	try {
-		let response = await fetch(url, {
-			redirect: "manual",
-			signal: AbortSignal.timeout(10_000),
-		});
-		if (response.status >= 300 && response.status < 400) {
-			const next = response.headers.get("location");
-			if (!next) return notShared;
-			const target = new URL(next, url);
-			if (
-				target.protocol !== "https:" ||
-				!target.hostname.endsWith(".googleusercontent.com")
-			)
-				return notShared;
-			response = await fetch(target, {
-				redirect: "error",
-				signal: AbortSignal.timeout(10_000),
-			});
-		}
-		if (!response.ok) return notShared;
-		if (!(response.headers.get("content-type") ?? "").includes("text/csv"))
-			return notShared;
-		const text = await capped(response, IMPORT_TEXT_LIMIT);
-		if (text === null)
-			return {
-				ok: false,
-				message: "That sheet is too large: up to about 500 KB.",
-			};
-		return { ok: true, text };
-	} catch {
-		return {
-			ok: false,
-			message:
-				"Google Sheets didn’t answer. Try again, or download it as CSV and upload that.",
-		};
-	}
-}
 
 type Checked = {
 	fields: FormField[];
@@ -303,7 +224,8 @@ async function check(
 async function sourceText(
 	source: ImportSource,
 ): Promise<{ ok: true; text: string } | { ok: false; message: string }> {
-	if (source?.kind === "sheet") return fetchSheet(String(source.url ?? ""));
+	if (source?.kind === "sheet")
+		return fetchSheet(String(source.url ?? ""), IMPORT_TEXT_LIMIT);
 	if (source?.kind !== "csv" || typeof source.text !== "string")
 		return { ok: false, message: "Choose a CSV file or paste a sheet link." };
 	if (Buffer.byteLength(source.text) > IMPORT_TEXT_LIMIT)
