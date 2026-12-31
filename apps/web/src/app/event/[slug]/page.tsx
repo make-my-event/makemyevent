@@ -43,6 +43,7 @@ import { openCoupon } from "./open-coupon";
 import { openInvite } from "./open-invite";
 import { formatMoney } from "@/lib/money";
 import { HostedBy } from "./hosted-by";
+import { Sponsors } from "./sponsors";
 
 /**
  * An event's public page: /event/{slug}. Nothing of the site around it, only
@@ -400,6 +401,7 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 				<div
 					className={styles.layout}
 					data-about={event.about ? "" : undefined}
+					data-sponsors={event.sponsorTiers.length > 0 ? "" : undefined}
 				>
 					<article
 						className={styles.ticket}
@@ -661,6 +663,13 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 								{event.venueAddress ?? event.venueName}
 							</p>
 						</section>
+					) : null}
+
+					{event.sponsorTiers.length > 0 ? (
+						<Sponsors
+							className={`${styles.card} ${styles.sponsors}`}
+							tiers={event.sponsorTiers}
+						/>
 					) : null}
 				</div>
 

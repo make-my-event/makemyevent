@@ -74,7 +74,10 @@
 	letter-spacing: -0.01em;
 }
 
-.body h2:first-child {
+/* Guide parts each sit in their own <section>, so only the very first
+   heading of the body drops its space, not the first of every part. */
+.body > h2:first-child,
+.body > section:first-child > h2:first-child {
 	margin-top: 0;
 }
 

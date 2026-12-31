@@ -41,7 +41,8 @@
 			"@prisma/config>effect": "3.22.1",
 			"get-uri>basic-ftp": "6.2.6",
 			"foreground-child>cross-spawn": "7.1.2",
-			"prisma>mysql2": "3.27.0"
+			"prisma>mysql2": "3.27.0",
+			"puppeteer-core>ws": "8.23.4"
 		}
 	}
 }

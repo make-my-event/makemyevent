@@ -36,7 +36,12 @@ export function ComparisonTable({
 	rows: readonly { label: string; cells: readonly string[] }[];
 }) {
 	return (
-		<div className={guide.tableWrap}>
+		<div className={`${guide.tableWrap} ${guide.tableCard}`}>
+			{/* The title sits outside the part that scrolls, so a phone never
+			    cuts it off with the table. */}
+			<h2 id="comparison-caption" className={guide.tableTitle}>
+				{caption}
+			</h2>
 			<section
 				className={guide.scroller}
 				aria-labelledby="comparison-caption"
@@ -45,8 +50,8 @@ export function ComparisonTable({
 			>
 				<table
 					className={`${guide.table} ${products.length > 2 ? guide.wide : ""}`}
+					aria-labelledby="comparison-caption"
 				>
-					<caption id="comparison-caption">{caption}</caption>
 					<thead>
 						<tr>
 							<th scope="col">

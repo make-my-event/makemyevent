@@ -357,22 +357,34 @@ function EventTable({
 										{day.format(r.startsAt)}
 									</span>
 								</th>
-								<td className={`${styles.end} ${styles.num}`}>
+								<td
+									data-label="Sales"
+									className={`${styles.end} ${styles.num}`}
+								>
 									{formatRupees(r.sales)}
 								</td>
-								<td className={`${styles.end} ${styles.num}`}>
+								<td data-label="Fees" className={`${styles.end} ${styles.num}`}>
 									{formatRupees(r.sales - r.share)}
 								</td>
-								<td className={`${styles.end} ${styles.num}`}>
+								<td
+									data-label="Your share"
+									className={`${styles.end} ${styles.num}`}
+								>
 									{formatRupees(r.share)}
 								</td>
-								<td className={`${styles.end} ${styles.num}`}>
+								<td
+									data-label="Paid out"
+									className={`${styles.end} ${styles.num}`}
+								>
 									{formatRupees(r.paidOut)}
 								</td>
-								<td className={`${styles.end} ${styles.num}`}>
+								<td
+									data-label="Balance"
+									className={`${styles.end} ${styles.num}`}
+								>
 									{formatRupees(balance > 0n ? balance : 0n)}
 								</td>
-								<td>
+								<td data-label="Status">
 									<span
 										className={
 											state === "ready"
@@ -444,18 +456,21 @@ function WithdrawalTable({
 						return (
 							<tr key={g.key} className={styles.row}>
 								<td className={styles.when}>{moment.format(g.createdAt)}</td>
-								<td className={`${styles.end} ${styles.num}`}>
+								<td
+									data-label="Amount"
+									className={`${styles.end} ${styles.num}`}
+								>
 									{formatRupees(g.amount)}
 								</td>
-								<td className={styles.from}>
+								<td data-label="From" className={styles.from}>
 									<span title={g.events.join(", ")}>
 										{g.events.length === 1
 											? g.events[0]
 											: `${g.events.length} events`}
 									</span>
 								</td>
-								<td>{g.destinations.join("; ")}</td>
-								<td>
+								<td data-label="To">{g.destinations.join("; ")}</td>
+								<td data-label="Status">
 									<span
 										className={
 											g.status === "rejected"
@@ -475,7 +490,7 @@ function WithdrawalTable({
 										</span>
 									) : null}
 								</td>
-								<td>
+								<td data-label="Reference">
 									{g.status === "requested" ? (
 										<CancelWithdrawal
 											action={cancelOrgWithdrawal.bind(

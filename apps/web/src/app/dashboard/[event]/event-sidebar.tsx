@@ -82,7 +82,7 @@ const SECTIONS = [
 ] as const;
 
 /** Named in the sidebar but not built yet: each opens a placeholder page. */
-const SOON: ReadonlySet<string> = new Set(["cfp", "schedule", "partners"]);
+const SOON: ReadonlySet<string> = new Set(["cfp", "schedule"]);
 
 /**
  * The event dashboard's sidebar (SidePanel): every section the reader's role

@@ -62,6 +62,15 @@ A certificate is the organizer's own picture with each guest's details printed o
 - **The verify code** is always dark modules on a light tile: `ink` on `surface`, as the entry code.
 - **Faces** printed on a certificate: Playfair Display (the guest's name, by default), Great Vibes, IBM Plex Serif, IBM Plex Sans (small print, by default) and Bricolage Grotesque. All under the SIL Open Font License. The interface itself keeps the faces in Typography.
 
+### Logo tiles
+
+A partner or sponsor's logo, on the public event page and its Partners & Sponsors tab. Logos are drawn for a light background, so the tile stays light in dark mode, where a dark logo would vanish on `surface`. The logo is artwork, like the logo files: nothing in the interface samples it.
+
+| Token | Light | Dark | Used for |
+|---|---|---|---|
+| `logo-tile` | `#FEFDFC` | `#E6E4DE` | The tile behind a logo. Dark is a soft white (the dark `ink`), so a row of tiles doesn't glare |
+| `on-logo-tile` | `#1B1A18` | `#1B1A18` | A sponsor's name in place of a missing logo: 17.1:1 light, 13.7:1 dark |
+
 ### Event page colour
 
 An organizer may give their public event page (`/event/[slug]`) its own colour: one colour, or a linear or radial gradient of two (`packages/core/src/event-theme.ts`). It is their event's identity, like a poster, so it is the one place an interface colour comes from outside this file. The values below are how it is turned into colour; the organizer's pick is never written into CSS as it is.

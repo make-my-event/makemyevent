@@ -98,6 +98,23 @@ export async function processLogo(input: Buffer): Promise<Buffer> {
 }
 
 /**
+ * A partner or sponsor logo: kept in its own shape, wordmarks included, and
+ * its transparency kept, within 480 × 240 (never enlarged). The public page
+ * shows it no larger than 240 × 120.
+ */
+export async function processSponsorLogo(input: Buffer): Promise<Buffer> {
+	const image = await decode(input);
+	try {
+		return await image
+			.resize(480, 240, { fit: "inside", withoutEnlargement: true })
+			.webp({ quality: 88, alphaQuality: 100 })
+			.toBuffer();
+	} catch {
+		throw new ImageRejected("That image could not be processed. Try another.");
+	}
+}
+
+/**
  * An image inside the About text: kept in its own shape, no larger than
  * 1600 px on its longer side (never enlarged).
  */
