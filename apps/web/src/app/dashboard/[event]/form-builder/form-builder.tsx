@@ -34,6 +34,7 @@ import { Popup } from "../../popup";
 import { useUnsavedChanges } from "../unsaved-changes";
 import { saveForm } from "./actions";
 import { AddFieldDialog } from "./add-field-dialog";
+import { ImportDialog } from "./import-dialog";
 import { describeShowIf } from "./describe";
 import { FieldEditor } from "./field-editor";
 import { FormPreview } from "./form-preview";
@@ -99,6 +100,7 @@ export function FormBuilder({
 	);
 	const [openId, setOpenId] = useState<string | null>(null);
 	const [adding, setAdding] = useState(false);
+	const [importing, setImporting] = useState(false);
 	const [previewOpen, setPreviewOpen] = useState(false);
 	const [confirm, setConfirm] = useState<FormField | null>(null);
 	const [status, setStatus] = useState<
@@ -107,11 +109,15 @@ export function FormBuilder({
 		| null
 	>(null);
 	const [announcement, setAnnouncement] = useState("");
-	// The last delete, while nothing else has changed since: Undo puts the
-	// form back exactly as it was, the question in its old place.
+	// The last delete or import, while nothing else has changed since: Undo
+	// puts the form back exactly as it was, a question in its old place.
 	const [undo, setUndo] = useState<{
-		id: string;
-		label: string;
+		/** The question to focus after, or null for an import. */
+		id: string | null;
+		/** What the save bar says, before its Undo button. */
+		said: string;
+		/** What is announced once undone. */
+		back: string;
 		before: FormField[];
 		after: FormField[];
 	} | null>(null);
@@ -140,6 +146,7 @@ export function FormBuilder({
 	const labelRefs = useRef(new Map<string, HTMLInputElement>());
 	const handleRefs = useRef(new Map<string, HTMLButtonElement>());
 	const rowRefs = useRef(new Map<string, HTMLLIElement>());
+	const addRef = useRef<HTMLButtonElement>(null);
 	const focusLabel = useRef<string | null>(null);
 	useEffect(() => {
 		const target = focusLabel.current;
@@ -177,9 +184,11 @@ export function FormBuilder({
 	function remove(field: FormField) {
 		const after = removeField(draft, field.id);
 		setDraft(after);
+		const label = field.label.trim() || "Untitled question";
 		setUndo({
 			id: field.id,
-			label: field.label.trim() || "Untitled question",
+			said: `Deleted ${label}.`,
+			back: `${label} is back.`,
 			before: draft,
 			after,
 		});
@@ -192,10 +201,39 @@ export function FormBuilder({
 		if (!undo || !canUndo) return;
 		setDraft(undo.before);
 		setUndo(null);
-		setAnnouncement(`${undo.label} is back.`);
-		// The Undo button leaves with the message; focus goes to the question.
+		setAnnouncement(undo.back);
+		// The Undo button leaves with the message; focus goes to the question,
+		// or after an import to Add a field.
 		const back = undo.id;
-		requestAnimationFrame(() => handleRefs.current.get(back)?.focus());
+		requestAnimationFrame(() =>
+			(back ? handleRefs.current.get(back) : addRef.current)?.focus(),
+		);
+	}
+
+	/** Imported questions, at the end of the form, undone together. */
+	function addImported(fields: FormField[]) {
+		if (fields.length === 0) return;
+		const after = [...draft, ...fields];
+		const n = fields.length;
+		setDraft(after);
+		setUndo({
+			id: null,
+			said: `Added ${n} ${n === 1 ? "question" : "questions"}.`,
+			back: "Import undone.",
+			before: draft,
+			after,
+		});
+		setOpenId(null);
+		setStatus(null);
+		setAnnouncement(
+			`Added ${n} ${n === 1 ? "question" : "questions"} at the end. Undo is in the save bar.`,
+		);
+		const first = fields[0]?.id;
+		requestAnimationFrame(() => {
+			if (!first) return;
+			rowRefs.current.get(first)?.scrollIntoView({ block: "nearest" });
+			handleRefs.current.get(first)?.focus({ preventScroll: true });
+		});
 	}
 
 	function askRemove(field: FormField) {
@@ -573,15 +611,26 @@ export function FormBuilder({
 						</ol>
 
 						<div className={styles.sheetFoot}>
-							<button
-								type="button"
-								className={styles.addButton}
-								disabled={full}
-								onClick={() => setAdding(true)}
-							>
-								<PlusIcon />
-								Add a field
-							</button>
+							<div className={styles.sheetFootActions}>
+								<button
+									type="button"
+									ref={addRef}
+									className={styles.addButton}
+									disabled={full}
+									onClick={() => setAdding(true)}
+								>
+									<PlusIcon />
+									Add a field
+								</button>
+								<button
+									type="button"
+									className={styles.textButton}
+									disabled={full}
+									onClick={() => setImporting(true)}
+								>
+									Import questions
+								</button>
+							</div>
 							{full ? (
 								<p className={styles.hint}>
 									A form has at most {FORM_LIMITS.fields} fields. Remove one to
@@ -638,7 +687,7 @@ export function FormBuilder({
 												tone: "plain",
 												text: (
 													<>
-														Deleted {undo.label}.{" "}
+														{undo.said}{" "}
 														<button
 															type="button"
 															className={styles.inlineButton}
@@ -682,6 +731,16 @@ export function FormBuilder({
 						: draft.length;
 					insert(field, at > 0 ? at : draft.length);
 				}}
+			/>
+
+			<ImportDialog
+				eventId={eventId}
+				open={importing}
+				draft={draft}
+				registered={registered}
+				eventTitle={eventTitle}
+				onClose={() => setImporting(false)}
+				onAdd={addImported}
 			/>
 
 			<Popup

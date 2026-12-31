@@ -1,4 +1,9 @@
 {
 	"title": "Registration form",
-	"pages": ["build-your-form", "question-types", "show-questions-when"]
+	"pages": [
+		"build-your-form",
+		"import-questions",
+		"question-types",
+		"show-questions-when"
+	]
 }

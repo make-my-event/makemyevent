@@ -5,6 +5,7 @@ import {
 	checkForm,
 	type FormProblem,
 	isFieldKind,
+	QUESTION_IMPORT,
 	questionValues,
 	recordId,
 } from "@makemyevent/core";
@@ -12,6 +13,7 @@ import { Prisma } from "@makemyevent/db";
 import { revalidatePath } from "next/cache";
 import { publicPageChanged } from "@/lib/public-event";
 import { asUser } from "@/lib/db";
+import { fetchSheet } from "@/lib/google-sheet";
 import { limited } from "@/lib/rate-limit";
 import { actingUser } from "@/lib/require-user";
 
@@ -292,4 +294,35 @@ export async function saveForm(
 			return CONFLICT;
 		throw error;
 	}
+}
+
+export type SheetTextResult =
+	| { ok: true; text: string }
+	| { ok: false; message: string };
+
+/**
+ * Form Builder → Import questions, from a Google Sheet: the sheet's text,
+ * read in the browser like a pasted list. Only for someone who can see the
+ * event, and only Google's own export (fetchSheet), so the server fetches
+ * nothing else whatever link is sent.
+ */
+export async function readQuestionSheet(
+	eventId: string,
+	link: unknown,
+): Promise<SheetTextResult> {
+	const user = await actingUser();
+	if (!recordId.safeParse(eventId).success || typeof link !== "string")
+		return { ok: false, message: "Paste a Google Sheets link." };
+	const slow = await limited("form.import_sheet", { user: user.id });
+	if (slow) return { ok: false, message: slow.message };
+	const event = await asUser(user, (tx) =>
+		tx.event.findUnique({ where: { id: eventId }, select: { id: true } }),
+	);
+	if (!event)
+		return {
+			ok: false,
+			message:
+				"You can’t change this form. Ask the event’s owner or an admin for the Organizer role.",
+		};
+	return fetchSheet(link.slice(0, 2000), QUESTION_IMPORT.text);
 }

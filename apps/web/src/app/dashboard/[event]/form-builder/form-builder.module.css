@@ -1386,3 +1386,174 @@
 		white-space: nowrap;
 	}
 }
+
+/* ---- Import questions --------------------------------------------------- */
+
+.importDialog {
+	width: min(100% - 2 * var(--dashboard-gutter), 640px);
+}
+
+.importHeadStart {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2xs);
+	min-width: 0;
+}
+
+.flip {
+	rotate: 180deg;
+}
+
+.importModes {
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.importText {
+	min-height: calc(var(--control) * 4);
+	font-family: var(--font-mono);
+	font-size: var(--text-small);
+}
+
+.importDrop {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--space-2xs);
+	padding: var(--space-m) var(--space-s);
+	border: 1px dashed var(--perforation);
+	border-radius: var(--radius-m);
+	text-align: center;
+	cursor: pointer;
+	transition:
+		border-color var(--motion),
+		background-color var(--motion);
+}
+
+.importDrop svg {
+	width: 20px;
+	height: 20px;
+	color: var(--muted);
+}
+
+.importDrop:hover {
+	border-color: var(--stamp);
+	background: var(--stamp-tint);
+}
+
+.importDrop:has(input:focus-visible) {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+.importDropTitle {
+	font-size: var(--text-small);
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+
+.importTools {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2xs) var(--space-s);
+}
+
+.importTools .textButton {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2xs);
+}
+
+.importSummary {
+	margin: 0;
+	font-size: var(--text-small);
+}
+
+.importList {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 0;
+	border: 1px solid var(--card-edge);
+	border-radius: var(--radius-m);
+	list-style: none;
+}
+
+.importRow {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2xs);
+	padding: var(--space-xs) var(--space-s);
+}
+
+.importRow + .importRow {
+	border-top: 1px solid var(--perforation);
+}
+
+.importTick {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--space-xs);
+	min-height: var(--control-compact);
+	padding-top: var(--space-2xs);
+	cursor: pointer;
+}
+
+.importTick input {
+	flex: none;
+	width: 18px;
+	height: 18px;
+	margin: 1px 0 0;
+	accent-color: var(--stamp);
+}
+
+.importLabel {
+	min-width: 0;
+	font-size: var(--text-small);
+	font-weight: 500;
+	overflow-wrap: anywhere;
+}
+
+.importRow[data-off] .importLabel {
+	color: var(--muted);
+}
+
+.importMeta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-2xs) var(--space-xs);
+	padding-inline-start: calc(18px + var(--space-xs));
+}
+
+.importMeta .select {
+	width: auto;
+	min-width: 0;
+	max-width: 100%;
+	min-height: var(--control-compact);
+}
+
+.importRow > .hint,
+.importRow > .fieldError {
+	padding-inline-start: calc(18px + var(--space-xs));
+}
+
+.importFoot {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-xs);
+}
+
+.importFoot > p {
+	margin: 0;
+}
+
+.sheetFootActions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	align-items: center;
+	gap: var(--space-xs);
+}
