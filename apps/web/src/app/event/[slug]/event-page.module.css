@@ -129,6 +129,30 @@
 	.location {
 		grid-area: location;
 	}
+
+	/* Partners and sponsors close the event column. */
+	.layout[data-sponsors] {
+		grid-template-rows: auto auto auto 1fr;
+		grid-template-areas:
+			"ticket register"
+			"location register"
+			"sponsors register"
+			". register";
+	}
+
+	.layout[data-about][data-sponsors] {
+		grid-template-rows: auto auto auto auto 1fr;
+		grid-template-areas:
+			"ticket register"
+			"about register"
+			"location register"
+			"sponsors register"
+			". register";
+	}
+
+	.sponsors {
+		grid-area: sponsors;
+	}
 }
 
 /* ---- Cards ------------------------------------------------------------ */

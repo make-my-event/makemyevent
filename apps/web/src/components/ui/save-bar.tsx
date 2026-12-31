@@ -45,6 +45,8 @@ export function SaveBar({
 				data-empty={
 					!dirty && message.tone === "plain" && !message.text ? "" : undefined
 				}
+				// Words alone ("Saved", an error): no buttons beside them.
+				data-alone={dirty ? undefined : ""}
 			>
 				<p className={styles.saveStatus} aria-live="polite">
 					{message.tone === "saved" ? (

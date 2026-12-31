@@ -503,8 +503,9 @@
 	border-bottom: 1px solid var(--perforation);
 }
 
+/* The card's own padding closes the list: no rule or extra gap under it. */
 .row:last-of-type {
-	margin-bottom: var(--space-s);
+	border-bottom: 0;
 }
 
 .rowText {

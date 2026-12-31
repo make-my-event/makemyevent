@@ -1,0 +1,111 @@
+/* Partners and sponsors on the public page (sponsors.tsx), in the page's
+   card (event-page.module.css .card). Every logo sits in a box of its
+   tier's size, so nothing moves as the logos load. */
+
+.srOnly {
+	composes: srOnly from "../../../components/ui/ui.module.css";
+}
+
+.label {
+	composes: label from "./event-page.module.css";
+}
+
+.tiers {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-m);
+}
+
+.tierName {
+	margin: 0 0 var(--space-xs);
+	font-size: var(--text-small);
+	font-weight: 700;
+	line-height: 1.4;
+}
+
+.logos {
+	/* A box per tier size: 2 × 1, in three steps. */
+	--tile-w: 168px;
+	--tile-h: 84px;
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-xs);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.logos[data-size="large"] {
+	--tile-w: 224px;
+	--tile-h: 112px;
+}
+
+.logos[data-size="small"] {
+	--tile-w: 120px;
+	--tile-h: 60px;
+}
+
+.tile {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: var(--tile-w);
+	height: var(--tile-h);
+	padding: var(--space-xs);
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-m);
+	/* Light in both themes (design-spec.md, Logo tiles). */
+	background: var(--logo-tile);
+	color: var(--on-logo-tile);
+	text-decoration: none;
+	transition:
+		border-color var(--motion),
+		background-color var(--motion);
+}
+
+a.tile:hover {
+	border-color: var(--border-active);
+}
+
+a.tile:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+.logo {
+	max-width: 100%;
+	max-height: 100%;
+	object-fit: contain;
+}
+
+/* No logo: the name, up to two lines. */
+.name {
+	display: -webkit-box;
+	overflow: hidden;
+	font-size: var(--text-small);
+	font-weight: 700;
+	line-height: 1.3;
+	text-align: center;
+	overflow-wrap: anywhere;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+}
+
+/* Phones: the largest size two to a row, whatever the width. */
+@media (max-width: 479px) {
+	.logos[data-size="large"] > li {
+		width: calc((100% - var(--space-xs)) / 2);
+	}
+
+	.logos[data-size="large"] .tile {
+		width: 100%;
+		height: auto;
+		aspect-ratio: 2 / 1;
+	}
+
+	.logos[data-size="medium"] {
+		--tile-w: 136px;
+		--tile-h: 68px;
+	}
+}

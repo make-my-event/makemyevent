@@ -6,8 +6,10 @@ import {
 	bookingOf,
 	type FormField,
 	isLinkKind,
+	isSponsorSize,
 	type LinkKind,
 	readForm,
+	type SponsorSize,
 } from "@makemyevent/core";
 import type { Person, Tx } from "@makemyevent/db";
 import { revalidateTag, unstable_cache } from "next/cache";
@@ -109,6 +111,8 @@ export type PublicEvent = {
 	posterAlt: string | null;
 	logoPath: string | null;
 	links: { kind: LinkKind; url: string }[];
+	/** Partners and sponsors, by tier; tiers without sponsors are left out. */
+	sponsorTiers: PublicSponsorTier[];
 	/** Post Event → Photos and recap; the page shows them once it ends. */
 	recapVideoUrl: string | null;
 	recapAlbumUrl: string | null;
@@ -124,6 +128,18 @@ export type PublicEvent = {
 	ticketsFirst: boolean;
 	/** A discount code is on and not ended: the page offers a code field. */
 	hasCoupons: boolean;
+};
+
+export type PublicSponsorTier = {
+	id: string;
+	name: string;
+	size: SponsorSize;
+	sponsors: {
+		id: string;
+		name: string;
+		url: string | null;
+		logoPath: string | null;
+	}[];
 };
 
 const FIVE_MINUTES = 300;
@@ -181,6 +197,19 @@ async function read(
 		where: { eventId: event.id },
 		select: { kind: true, url: true },
 		orderBy: { position: "asc" },
+	});
+	const sponsorTiers = await tx.eventSponsorTier.findMany({
+		where: { eventId: event.id, sponsors: { some: {} } },
+		orderBy: { position: "asc" },
+		select: {
+			id: true,
+			name: true,
+			size: true,
+			sponsors: {
+				orderBy: { position: "asc" },
+				select: { id: true, name: true, url: true, logoPath: true },
+			},
+		},
 	});
 	const ticketTypes = await tx.ticketType.findMany({
 		where: { eventId: event.id },
@@ -273,6 +302,17 @@ async function read(
 		links: links.flatMap((link) =>
 			isLinkKind(link.kind) ? [{ kind: link.kind, url: link.url }] : [],
 		),
+		sponsorTiers: sponsorTiers.map((tier) => ({
+			id: tier.id,
+			name: tier.name,
+			size: isSponsorSize(tier.size) ? tier.size : "medium",
+			sponsors: tier.sponsors.map((sponsor) => ({
+				id: sponsor.id,
+				name: sponsor.name,
+				url: sponsor.url,
+				logoPath: sponsor.logoPath,
+			})),
+		})),
 		tickets: ticketTypes.map((t) => ({
 			id: t.id,
 			name: t.name,

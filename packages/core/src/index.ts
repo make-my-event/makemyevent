@@ -36,3 +36,4 @@ export * from "./door-checks";
 export * from "./goodies";
 export * from "./event-theme";
 export * from "./calendar";
+export * from "./sponsors";

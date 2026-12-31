@@ -12,6 +12,7 @@ import {
 	processLogo,
 	processPassArt,
 	processPoster,
+	processSponsorLogo,
 	UPLOAD_MAX_BYTES,
 } from "@/lib/images";
 import { imageUrl, putImage, removeImages } from "@/lib/storage";
@@ -37,11 +38,18 @@ import { type CurrentUser, getCurrentUser } from "@/lib/supabase/identity";
 type Kind = "poster" | "logo";
 /**
  * Stored, not recorded on the event: an image dropped into the About text,
- * a ticket's own pass artwork, or a certificate's design or one of its
- * pictures (a signature, logo or seal). The About text or the design that
- * names it is saved later, and takes only names in this event's folder.
+ * a ticket's own pass artwork, a certificate's design or one of its
+ * pictures (a signature, logo or seal), or a partner or sponsor's logo. The
+ * About text, design or sponsor that names it is saved later, and takes only
+ * names in this event's folder.
  */
-type UploadKind = Kind | "inline" | "pass" | "cert" | "cert-picture";
+type UploadKind =
+	| Kind
+	| "inline"
+	| "pass"
+	| "cert"
+	| "cert-picture"
+	| "sponsor";
 type Params = { params: Promise<{ id: string }> };
 
 function answer(status: number, message: string) {
@@ -61,7 +69,8 @@ function uploadKindOf(value: unknown): UploadKind | null {
 	return value === "inline" ||
 		value === "pass" ||
 		value === "cert" ||
-		value === "cert-picture"
+		value === "cert-picture" ||
+		value === "sponsor"
 		? value
 		: kindOf(value);
 }
@@ -156,6 +165,19 @@ export async function POST(request: Request, { params }: Params) {
 		const path = `events/${eventId}/pass-${crypto.randomUUID()}.webp`;
 		try {
 			await putImage(path, await processPassArt(input));
+		} catch (error) {
+			if (error instanceof ImageRejected) return answer(422, error.message);
+			throw error;
+		}
+		return Response.json({ path, url: imageUrl(path) });
+	}
+
+	// A partner or sponsor's logo: the Partners & Sponsors tab shows it,
+	// and saves it with the sponsor (dashboard/[event]/partners/sponsor-actions.ts).
+	if (kind === "sponsor") {
+		const path = `events/${eventId}/sponsor-${crypto.randomUUID()}.webp`;
+		try {
+			await putImage(path, await processSponsorLogo(input));
 		} catch (error) {
 			if (error instanceof ImageRejected) return answer(422, error.message);
 			throw error;

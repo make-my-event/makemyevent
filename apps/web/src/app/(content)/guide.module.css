@@ -118,16 +118,30 @@
 }
 
 /* Narrow screens scroll the table sideways rather than squeezing it. */
-.scroller {
-	overflow-x: auto;
+.tableCard {
 	border: 1px solid var(--perforation);
 	border-radius: var(--radius-m);
 	background: var(--surface);
 }
 
+.tableTitle {
+	margin: 0;
+	padding: var(--space-s) var(--space-m);
+	border-bottom: 1px solid var(--perforation);
+	font-family: var(--font-display);
+	font-size: var(--text-h3);
+	font-weight: 700;
+	line-height: 1.25;
+}
+
+.scroller {
+	overflow-x: auto;
+	border-radius: 0 0 var(--radius-m) var(--radius-m);
+}
+
 .scroller:focus-visible {
 	outline: 2px solid var(--stamp);
-	outline-offset: 2px;
+	outline-offset: -2px;
 }
 
 .table {
@@ -141,16 +155,6 @@
 /* Every product at once: wide enough that no column squeezes below a phrase. */
 .wide {
 	min-width: 880px;
-}
-
-.table caption {
-	padding: var(--space-s) var(--space-m);
-	border-bottom: 1px solid var(--perforation);
-	font-family: var(--font-display);
-	font-size: var(--text-h3);
-	font-weight: 700;
-	line-height: 1.25;
-	text-align: left;
 }
 
 .table th,

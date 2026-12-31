@@ -676,6 +676,12 @@
 	border-radius: var(--radius-full);
 }
 
+/* Words alone: even on both sides, as small as what they say. */
+.savePill[data-alone]:not([data-empty]) {
+	min-height: var(--control-compact);
+	padding: var(--space-2xs) var(--space-s);
+}
+
 /* Discard is the lesser action: words, no box. */
 .saveDiscard {
 	min-height: var(--control);
@@ -729,7 +735,7 @@
 /* Phones: the pill spans the width, and the two buttons share the row
    below the status, half each. */
 @media (max-width: 767px) {
-	.savePill:not([data-empty]) {
+	.savePill:not([data-empty], [data-alone]) {
 		flex: 1 1 100%;
 		border-radius: var(--radius-l);
 		padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-s);

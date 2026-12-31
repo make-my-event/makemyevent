@@ -163,6 +163,15 @@
 	min-width: 720px;
 }
 
+/* Phones: rows become cards (see the event Finance page), so no width to
+   hold for columns. */
+@media (max-width: 639px) {
+	.events,
+	.payouts {
+		min-width: 0;
+	}
+}
+
 .eventCell {
 	max-width: 260px;
 	font-weight: 500;

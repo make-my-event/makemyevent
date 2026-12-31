@@ -277,13 +277,7 @@
 	/* Room on the right for the fanned passes behind the front one. The
 	   rotated corner of the back pass reaches past its translation, so
 	   this is wider than the offsets alone suggest. */
-	padding: var(--space-m) var(--space-l) var(--space-m) 0;
-}
-
-@media (min-width: 640px) {
-	.deckStack {
-		padding-right: var(--space-xl);
-	}
+	padding: var(--space-m) var(--space-xl) var(--space-m) 0;
 }
 
 .deck {
@@ -649,20 +643,21 @@
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: var(--space-m);
 	}
-}
 
-@media (min-width: 1024px) {
-	.bento {
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: var(--space-l);
-	}
-
+	/* A full row in two columns, two of three in three. */
 	.cardWide {
 		grid-column: span 2;
 	}
 
 	.cardFull {
 		grid-column: 1 / -1;
+	}
+}
+
+@media (min-width: 1024px) {
+	.bento {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--space-l);
 	}
 }
 
@@ -1028,12 +1023,11 @@
 	color: var(--muted);
 }
 
+/* A long name wraps rather than being cut beside its status. */
 .regName {
 	flex: 1;
 	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	overflow-wrap: anywhere;
 	font-size: var(--text-small);
 }
 
