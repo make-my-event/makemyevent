@@ -75,6 +75,18 @@ const NO_LIMIT: Record<string, string> = {
 		"setCancelled asks for each guest",
 	"app/api/events/[id]/media/route.ts POST": "asks in authorise()",
 	"app/api/events/[id]/media/route.ts DELETE": "asks in authorise()",
+	"app/dashboard/[event]/partners/sponsor-actions.ts saveSponsorTier":
+		"asks in start()",
+	"app/dashboard/[event]/partners/sponsor-actions.ts deleteSponsorTier":
+		"asks in start()",
+	"app/dashboard/[event]/partners/sponsor-actions.ts reorderSponsorTiers":
+		"asks in start()",
+	"app/dashboard/[event]/partners/sponsor-actions.ts saveSponsor":
+		"asks in start()",
+	"app/dashboard/[event]/partners/sponsor-actions.ts deleteSponsor":
+		"asks in start()",
+	"app/dashboard/[event]/partners/sponsor-actions.ts reorderSponsors":
+		"asks in start()",
 	"app/account/(page)/security/actions.ts makeNewCodes": "asks in tooMany()",
 	"app/account/(page)/security/actions.ts turnOff": "asks in tooMany()",
 	"app/account/(page)/security/actions.ts signOutOthers": "asks in tooMany()",
@@ -146,4 +158,10 @@ test("every server action and route asks a limit", () => {
 	);
 	assert.match(security, /async function tooMany[\s\S]*?limited\(/);
 	assert.equal(security.match(/await tooMany\(/g)?.length, 4);
+	const sponsors = readFileSync(
+		`${root}/app/dashboard/[event]/partners/sponsor-actions.ts`,
+		"utf8",
+	);
+	assert.match(sponsors, /async function start[\s\S]*?limited\("event\.write"/);
+	assert.equal(sponsors.match(/await start\(/g)?.length, 6);
 });
