@@ -17,11 +17,9 @@ description: "Every kind of question you can ask on a registration form, and the
 | **Date** | A day from a calendar |
 | **Website** | A link: portfolio, profile, project |
 | **Consent** | One box to tick: terms, code of conduct |
+| **File upload** | A PDF or an image: a resume, an ID, a project screenshot |
 | **Section heading** | Splits a long form into parts. Not a question. |
 
-<Callout type="warning">
-  **File upload** is listed, but uploads aren't ready yet. An event with a file upload question can't be published.
-</Callout>
 
 ## Checks you can add
 
@@ -34,5 +32,12 @@ Open a question to set limits on what guests can enter:
 - **Email**: **Only addresses at** certain domains, such as your college's. Subdomains count.
 - **Website**: **Only links on** certain sites, such as `github.com`.
 - **Consent**: write **What they agree to**. It must be ticked to register.
+- **File upload**: under **They can upload**, choose **PDF**, **Images (JPG, PNG, WebP)** or both, and set a **Size limit** from 1 to 10 MB.
 
 Each choice question can have up to 50 options.
+
+## File uploads
+
+Guests upload the file as they fill in the form. Images are converted to WebP, and a file that isn't what its name says is refused.
+
+Your team sees each file's name in the guest list and the guest's details, and can open it from there. The CSV download lists the file's name, not the file. Guests can open their own upload from their ticket page.

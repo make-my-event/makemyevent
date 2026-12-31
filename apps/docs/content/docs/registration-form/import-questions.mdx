@@ -1,0 +1,78 @@
+---
+title: "Import questions"
+description: "Add many questions at once from a spreadsheet, a CSV file, a Google Sheet, or a list written by ChatGPT or another AI tool."
+---
+
+If your questions are already written down, in a spreadsheet or in an AI tool's answer, import them instead of adding them one by one. Select **Import questions** at the bottom of the form in **Form Builder**.
+
+Imported questions are added to the end of your form. Nothing is saved until you select **Save changes**.
+
+## Three ways in
+
+- **Paste**: paste cells copied from Google Sheets or Excel, CSV text from an AI tool, or a plain list with one question per line.
+- **CSV file**: upload a `.csv` file, up to 100 KB. From Excel or Google Sheets, use **File → Download** or **Save as**, and choose CSV.
+- **Google Sheet**: paste the sheet's link. Share it first as **Anyone with the link can view**. The tab the link points at is the one read.
+
+## The columns
+
+Select **Download the template** for a sheet with these columns and an example of each common question:
+
+| Column | What to put in it |
+| --- | --- |
+| **Question** | The question, as guests read it. The only column you must have. |
+| **Type** | One of the [question types](/registration-form/question-types), such as **Short text**, **Dropdown** or **Checkboxes**. Names from Google Forms and Typeform also work, such as **Multiple choice** or **Paragraph**. |
+| **Required** | **yes** or **no**. |
+| **Options** | For **Dropdown**, **Radio** and **Checkboxes**: the choices, separated by a vertical bar, like `S \| M \| L`. Commas stay part of an option, so `Pune, Maharashtra` is one choice. |
+| **Help text** | A note under the question. Optional. |
+| **Placeholder** | Faint example text in the empty box. Optional. |
+
+The columns can be in any order. A plain list with no header row is read as one **Short text** question per line, with any numbering like `1.` or `Q2:` removed.
+
+## Write your questions with an AI tool
+
+<Steps>
+<Step>
+
+### Copy the prompt
+
+Select **Copy a prompt for ChatGPT**. The prompt names your event and asks for exactly the columns above.
+
+</Step>
+<Step>
+
+### Ask the AI tool
+
+Paste the prompt into ChatGPT, Gemini, Claude or any AI tool, and add what your event needs, such as "for a two-day hackathon for students".
+
+</Step>
+<Step>
+
+### Paste its answer
+
+Copy the whole answer and paste it into the **Paste** box. The code block around it is removed for you.
+
+</Step>
+</Steps>
+
+## Check before adding
+
+Select **Check questions** to see each question before it's added:
+
+- **Tick or untick** a question to add it or leave it out.
+- **Change its type** if it was read wrong.
+- **Questions already asked start unticked**: name and email, which every form has, a question with the same wording as one on your form, and a question repeated in the list. Tick one if you do want it.
+- **A type we don't have**, such as **Rating** or **Time**, asks you to choose the closest type. Nothing is added until you do.
+- **Problems are shown on the question**, such as an option listed twice or wording over 200 characters. You can still add it: the question is marked in your form, and the form won't save until it's fixed.
+- **A form holds up to 60 questions.** If the list doesn't fit, you're told how many to untick.
+
+Select **Add**, which shows how many questions you ticked. If you change your mind, select **Undo** in the save bar to take the whole import back out.
+
+## What isn't imported
+
+Set these in the form after importing:
+
+- [Show if](/registration-form/show-questions-when) rules
+- Limits on answers, such as the most characters or the largest number
+- Email domains and allowed websites
+- File types and size limits for file uploads
+- The link for a consent question
