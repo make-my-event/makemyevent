@@ -40,6 +40,11 @@
 	--on-pass-muted: #dbe4ff;
 	--pass-line: #748ffc;
 
+	/* Logo tiles (design-spec.md): light in both themes, since logos are
+	   drawn for a light ground. */
+	--logo-tile: #fefdfc;
+	--on-logo-tile: #1b1a18;
+
 	/* States. ink fills move toward paper, 15% at most.
      stamp and alert fills move toward ink, never lighter. */
 	--ink-hover: color-mix(in srgb, var(--paper) 8%, var(--ink));
@@ -171,6 +176,7 @@
 	--series-5: #3bc9db;
 	--pass: #3b5bdb;
 	--on-pass-muted: #edf2ff;
+	--logo-tile: #e6e4de;
 	--shadow-overlay: none;
 	--backdrop-glow: color-mix(in srgb, var(--stamp) 10%, transparent);
 	--backdrop-dot: color-mix(in srgb, var(--ink) 10%, transparent);
