@@ -63,6 +63,8 @@
 /* One column at a reading width: a form, not a spread. */
 .layout {
 	display: grid;
+	/* One column that can shrink below the form's widest field. */
+	grid-template-columns: minmax(0, 1fr);
 	gap: var(--space-m);
 	align-items: start;
 	max-width: 80ch;
