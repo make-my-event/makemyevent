@@ -429,6 +429,8 @@ model Event {
   themeAngle      Int?               @map("theme_angle") @db.SmallInt
   cohosts         EventCohost[]
   links           EventLink[]
+  sponsorTiers    EventSponsorTier[]
+  sponsors        EventSponsor[]
   days            EventDay[]
   ticketTypes     TicketType[]
   certificates    Certificate[]
@@ -473,6 +475,49 @@ model EventLink {
 
   @@unique([eventId, position])
   @@map("event_links")
+}
+
+// Partners and sponsors: the organizer's own tiers, in order, each with a
+// logo size on the public page. At most twenty per event.
+model EventSponsorTier {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventId   String   @map("event_id") @db.Uuid
+  // 1 to 40 characters, trimmed.
+  name      String
+  // large, medium or small.
+  size      String   @default("medium")
+  position  Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  event    Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  sponsors EventSponsor[]
+
+  @@unique([id, eventId])
+  @@index([eventId, position])
+  @@map("event_sponsor_tiers")
+}
+
+// A partner or sponsor in a tier: a name, and a logo and link if given.
+model EventSponsor {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventId   String   @map("event_id") @db.Uuid
+  tierId    String   @map("tier_id") @db.Uuid
+  // 1 to 80 characters, trimmed.
+  name      String
+  // events/{event}/sponsor-{uuid}.webp, from the event's upload route.
+  logoPath  String?  @map("logo_path")
+  // https only.
+  url       String?
+  // Order across the event; sponsors read in tier order, then this.
+  position  Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  event Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  tier  EventSponsorTier @relation(fields: [tierId, eventId], references: [id, eventId], onDelete: Cascade)
+
+  @@index([eventId, position])
+  @@index([tierId, eventId])
+  @@map("event_sponsors")
 }
 
 // The registration form: one row per question, in order. What a whole form
