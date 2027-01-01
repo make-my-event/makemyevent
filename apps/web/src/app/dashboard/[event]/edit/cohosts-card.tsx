@@ -1,5 +1,7 @@
 "use client";
 
+import { useConfirmAccess } from "@/components/confirm-access";
+
 import {
 	useDeferredValue,
 	useEffect,
@@ -148,6 +150,7 @@ function InviteButton({
 	const [picked, setPicked] = useState<CohostOrg | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [pending, startTransition] = useTransition();
+	const guard = useConfirmAccess();
 	const inputId = useId();
 	const resultsId = useId();
 
@@ -202,7 +205,10 @@ function InviteButton({
 						}
 						setError(null);
 						startTransition(async () => {
-							const result = await inviteCohost(eventId, slug, picked.handle);
+							const result = await guard(() =>
+								inviteCohost(eventId, slug, picked.handle),
+							);
+							if (!result) return;
 							if (!result.ok) {
 								setError(result.message);
 								return;
@@ -299,6 +305,7 @@ function RemoveButton({ slug, cohost }: { slug: string; cohost: Cohost }) {
 	const [open, setOpen] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [pending, startTransition] = useTransition();
+	const guard = useConfirmAccess();
 
 	return (
 		<>
@@ -346,11 +353,10 @@ function RemoveButton({ slug, cohost }: { slug: string; cohost: Cohost }) {
 						aria-busy={pending || undefined}
 						onClick={() =>
 							startTransition(async () => {
-								const result = await removeCohost(
-									slug,
-									cohost.id,
-									cohost.handle,
+								const result = await guard(() =>
+									removeCohost(slug, cohost.id, cohost.handle),
 								);
+								if (!result) return;
 								if (result.ok) setOpen(false);
 								else setError(result.message);
 							})

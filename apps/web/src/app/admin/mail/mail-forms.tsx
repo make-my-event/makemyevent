@@ -46,7 +46,12 @@ export function VerifyForm({
 	const id = useId();
 	const [result, formAction, pending] = useActionState(action, null);
 	return (
-		<form action={formAction} className={admin.decide} noValidate>
+		<form
+			data-confirm-access
+			action={formAction}
+			className={admin.decide}
+			noValidate
+		>
 			<div className={admin.inline}>
 				<div className={styles.field}>
 					<label className={styles.label} htmlFor={`${id}handle`}>
@@ -105,7 +110,7 @@ export function VerifyForm({
 export function UnverifyForm({ action, name }: { action: Act; name: string }) {
 	const [result, formAction, pending] = useActionState(action, null);
 	return (
-		<form action={formAction}>
+		<form data-confirm-access action={formAction}>
 			<button
 				type="submit"
 				className={admin.textButton}
@@ -123,7 +128,7 @@ export function UnverifyForm({ action, name }: { action: Act; name: string }) {
 export function ResumeForm({ action, name }: { action: Act; name: string }) {
 	const [result, formAction, pending] = useActionState(action, null);
 	return (
-		<form action={formAction}>
+		<form data-confirm-access action={formAction}>
 			<button
 				type="submit"
 				className={styles.secondary}

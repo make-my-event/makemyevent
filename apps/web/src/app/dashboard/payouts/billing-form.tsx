@@ -194,7 +194,13 @@ export function BillingForm({
 	);
 
 	return (
-		<form ref={ref} className={styles.form} action={formAction} noValidate>
+		<form
+			data-confirm-access
+			ref={ref}
+			className={styles.form}
+			action={formAction}
+			noValidate
+		>
 			{input(
 				"legalName",
 				"Legal name",

@@ -1,5 +1,7 @@
 "use client";
 
+import { useConfirmAccess } from "@/components/confirm-access";
+
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { TrashIcon } from "@/components/icons";
@@ -33,6 +35,7 @@ export function DeleteEventButton({
 	const [open, setOpen] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [pending, startTransition] = useTransition();
+	const guard = useConfirmAccess();
 
 	return (
 		<>
@@ -95,7 +98,8 @@ export function DeleteEventButton({
 						aria-busy={pending || undefined}
 						onClick={() =>
 							startTransition(async () => {
-								const result = await deleteEvent(eventId);
+								const result = await guard(() => deleteEvent(eventId));
+								if (!result) return;
 								if (result.ok) {
 									setOpen(false);
 									// Its own pages are gone: back to the list.

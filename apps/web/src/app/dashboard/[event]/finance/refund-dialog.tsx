@@ -139,7 +139,7 @@ export function RefundButton({
 						any more.
 					</p>
 				) : (
-					<form action={formAction} className={form.form}>
+					<form data-confirm-access action={formAction} className={form.form}>
 						<input type="hidden" name="key" value={key} />
 						<fieldset className={styles.refundPlaces}>
 							<legend className={form.label}>
@@ -274,7 +274,7 @@ export function RefundButton({
 export function RetryRefund({ action }: { action: Action }) {
 	const [state, formAction, pending] = useActionState(action, null);
 	return (
-		<form action={formAction} className={styles.retryForm}>
+		<form data-confirm-access action={formAction} className={styles.retryForm}>
 			<button
 				type="submit"
 				className={styles.rowAction}

@@ -1,3 +1,4 @@
+import { ConfirmAccessProvider } from "@/components/confirm-access";
 import { SiteHeader } from "@/components/site-header";
 import EventPageLoading from "./[event]/edit/loading";
 import FormBuilderLoading from "./[event]/form-builder/loading";
@@ -92,7 +93,9 @@ export default function DashboardLayout({
 		>
 			<div className={backdrop.backdrop} aria-hidden="true" />
 			<SiteHeader wide />
-			<PendingSlot level="dashboard">{children}</PendingSlot>
+			<ConfirmAccessProvider>
+				<PendingSlot level="dashboard">{children}</PendingSlot>
+			</ConfirmAccessProvider>
 		</PendingNavProvider>
 	);
 }

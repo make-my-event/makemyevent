@@ -174,7 +174,11 @@ export function LeaveOrganization({ orgId, handle, name }: Props) {
 				onClose={() => setOpen(false)}
 				title={`Leave ${name}?`}
 			>
-				<form className={styles.dangerForm} action={formAction}>
+				<form
+					data-confirm-access
+					className={styles.dangerForm}
+					action={formAction}
+				>
 					<p className={dialog.lead}>
 						You lose access to its settings and its events straight away.
 					</p>
@@ -234,7 +238,7 @@ function ConfirmForm({
 	const matches = typed.trim().toLowerCase() === handle;
 
 	return (
-		<form className={styles.dangerForm} action={formAction}>
+		<form data-confirm-access className={styles.dangerForm} action={formAction}>
 			<p className={dialog.lead}>{lead}</p>
 			{children}
 			<div className={dialog.field}>

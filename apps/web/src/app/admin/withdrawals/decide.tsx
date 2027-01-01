@@ -61,7 +61,7 @@ export function DecideWithdrawal({
 					<dd className={styles.mono}>{shown.pan ?? "—"}</dd>
 				</dl>
 			) : (
-				<form action={revealAction}>
+				<form data-confirm-access action={revealAction}>
 					<button type="submit" className={styles.secondary} disabled={busy}>
 						{revealing ? "Revealing…" : "Reveal to send"}
 					</button>
@@ -74,7 +74,12 @@ export function DecideWithdrawal({
 				</form>
 			)}
 
-			<form action={payAction} className={admin.inline} noValidate>
+			<form
+				data-confirm-access
+				action={payAction}
+				className={admin.inline}
+				noValidate
+			>
 				<div className={styles.field}>
 					<label className={styles.label} htmlFor={`${id}utr`}>
 						Bank reference (UTR)
@@ -117,7 +122,12 @@ export function DecideWithdrawal({
 			) : null}
 
 			{rejectOpen ? (
-				<form action={rejectAction} className={styles.form} noValidate>
+				<form
+					data-confirm-access
+					action={rejectAction}
+					className={styles.form}
+					noValidate
+				>
 					<div className={styles.field}>
 						<label className={styles.label} htmlFor={`${id}reason`}>
 							Why it isn’t sent

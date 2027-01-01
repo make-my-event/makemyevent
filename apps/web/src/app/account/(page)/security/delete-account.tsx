@@ -50,7 +50,7 @@ export function DeleteAccount({
 					</ul>
 				</>
 			) : confirming ? (
-				<form action={run}>
+				<form data-confirm-access action={run}>
 					<div className={form.field}>
 						<label className={form.label} htmlFor={inputId}>
 							Type <strong>{email}</strong> to confirm

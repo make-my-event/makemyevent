@@ -198,7 +198,7 @@ function Confirm({
 	const failed = state && !state.ok ? state : null;
 
 	return (
-		<form className={form.form} action={formAction}>
+		<form data-confirm-access className={form.form} action={formAction}>
 			<input type="hidden" name="key" value={key} />
 			<p className={styles.confirmText}>
 				Send <span className={styles.num}>{amount}</span>, everything ready from{" "}

@@ -1,5 +1,7 @@
 "use client";
 
+import { NOT_CONFIRMED, useConfirmAccess } from "@/components/confirm-access";
+
 import {
 	type EventRole,
 	MEMBER_ROLES,
@@ -116,7 +118,26 @@ export function TeamCard({
 	actions?: TeamActions;
 	wording?: TeamWording;
 }) {
-	const actions = given ?? eventActions(eventId ?? "", slug ?? "");
+	const guard = useConfirmAccess();
+	const bound = given ?? eventActions(eventId ?? "", slug ?? "");
+	// Each write asks for the code in place first when one is due.
+	const actions: TeamActions = {
+		add: async (state, form) =>
+			(await guard(() => bound.add(state, form))) ?? {
+				field: null,
+				message: NOT_CONFIRMED,
+			},
+		setRole: async (memberId, role) =>
+			(await guard(() => bound.setRole(memberId, role))) ?? {
+				ok: false,
+				message: NOT_CONFIRMED,
+			},
+		remove: async (memberId) =>
+			(await guard(() => bound.remove(memberId))) ?? {
+				ok: false,
+				message: NOT_CONFIRMED,
+			},
+	};
 	const [query, setQuery] = useState("");
 	// Said after adding someone, when their invitation email didn't go.
 	const [notice, setNotice] = useState<string | null>(null);

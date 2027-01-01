@@ -95,6 +95,9 @@ const NO_LIMIT: Record<string, string> = {
 		"asks in prepare()",
 	"app/dashboard/[event]/tickets/[ticket]/design/actions.ts applyDesignToAll":
 		"asks in prepare()",
+	"app/signin/two-step-actions.ts needsConfirmAccess":
+		"a read of the caller's own session, no database",
+	"app/signin/two-step-actions.ts confirmAccess": "asks in checkAppCode()",
 };
 
 const root = fileURLToPath(new URL("..", import.meta.url));
