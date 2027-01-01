@@ -16,6 +16,7 @@ import { ErrorIcon } from "@/components/error-icon";
 import { TickIcon, UploadIcon } from "@/components/icons";
 import { useOnline } from "@/components/ui/use-online";
 import styles from "./org.module.css";
+import { Select } from "@/components/ui/select";
 
 type Field =
 	| "name"
@@ -359,7 +360,7 @@ export function CreateOrgForm({
 							<label className={styles.label} htmlFor={`${id}-parent`}>
 								Part of <span className={styles.optional}>(optional)</span>
 							</label>
-							<select
+							<Select
 								ref={(node) => {
 									fieldRefs.current.parentId = node;
 								}}
@@ -380,7 +381,7 @@ export function CreateOrgForm({
 										{parent.name}
 									</option>
 								))}
-							</select>
+							</Select>
 							<p className={styles.helper} id={`${id}-parent-help`}>
 								Lists the organizations you own.
 							</p>

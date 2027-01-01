@@ -10,6 +10,7 @@ import {
 	leaveOrganization,
 	transferOrganization,
 } from "./danger-actions";
+import { Select } from "@/components/ui/select";
 
 const count = new Intl.NumberFormat("en-US");
 
@@ -75,7 +76,7 @@ function AdminPicker({ admins }: { admins: { id: string; label: string }[] }) {
 			<label className={dialog.label} htmlFor={id}>
 				New owner
 			</label>
-			<select
+			<Select
 				id={id}
 				name="memberId"
 				className={dialog.input}
@@ -86,7 +87,7 @@ function AdminPicker({ admins }: { admins: { id: string; label: string }[] }) {
 						{admin.label}
 					</option>
 				))}
-			</select>
+			</Select>
 		</div>
 	);
 }

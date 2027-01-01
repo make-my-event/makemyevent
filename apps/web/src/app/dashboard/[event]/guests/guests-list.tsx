@@ -46,6 +46,7 @@ import type { GuestColumn, GuestRow } from "./guests-data";
 import styles from "./guests.module.css";
 import { SelectionBar } from "./selection-bar";
 import { IconButton } from "@/components/ui/icon-button";
+import { Select } from "@/components/ui/select";
 
 export type TicketOption = {
 	id: string;
@@ -365,7 +366,7 @@ export function GuestsList({
 						<div className={styles.drawer}>
 							{showTicket ? (
 								<FilterField label="Ticket">
-									<select
+									<Select
 										className={styles.select}
 										value={query.ticket ?? ""}
 										onChange={(event) =>
@@ -378,11 +379,11 @@ export function GuestsList({
 												{ticket.name}
 											</option>
 										))}
-									</select>
+									</Select>
 								</FilterField>
 							) : null}
 							<FilterField label="Check-in">
-								<select
+								<Select
 									className={styles.select}
 									value={query.checked}
 									onChange={(event) =>
@@ -392,10 +393,10 @@ export function GuestsList({
 									<option value="all">Everyone</option>
 									<option value="in">Checked in</option>
 									<option value="out">Not checked in</option>
-								</select>
+								</Select>
 							</FilterField>
 							<FilterField label="Joined by">
-								<select
+								<Select
 									className={styles.select}
 									value={query.source}
 									onChange={(event) =>
@@ -407,11 +408,11 @@ export function GuestsList({
 									<option value="invite">Invite</option>
 									<option value="bulk">Import</option>
 									<option value="paid">Paid</option>
-								</select>
+								</Select>
 							</FilterField>
 							{applications.show ? (
 								<FilterField label="Approval">
-									<select
+									<Select
 										className={styles.select}
 										value={query.approval}
 										onChange={(event) =>
@@ -424,12 +425,12 @@ export function GuestsList({
 										<option value="pending">Waiting for approval</option>
 										<option value="accepted">Accepted</option>
 										<option value="rejected">Rejected</option>
-									</select>
+									</Select>
 								</FilterField>
 							) : null}
 							{showGroup ? (
 								<FilterField label="Group">
-									<select
+									<Select
 										className={styles.select}
 										value={query.group ?? ""}
 										onChange={(event) =>
@@ -443,7 +444,7 @@ export function GuestsList({
 											</option>
 										))}
 										<option value="none">Not in a group</option>
-									</select>
+									</Select>
 								</FilterField>
 							) : null}
 							<label className={styles.check}>

@@ -30,6 +30,7 @@ import {
 import styles from "./team-card.module.css";
 import { initialOf } from "@/lib/initials";
 import { IconButton } from "@/components/ui/icon-button";
+import { Select } from "@/components/ui/select";
 
 export type TeamMember = {
 	/** Null for the owner, who is the event's host rather than a team row. */
@@ -475,7 +476,7 @@ function MemberForm({
 				<label className={dialog.label} htmlFor={roleId}>
 					Role
 				</label>
-				<select
+				<Select
 					id={roleId}
 					name="role"
 					className={`${dialog.input} ${styles.formSelect}`}
@@ -489,7 +490,7 @@ function MemberForm({
 							{ROLE_LABELS[option]}
 						</option>
 					))}
-				</select>
+				</Select>
 				<p className={styles.fieldHint} id={hintId}>
 					{roleHints[role]}
 				</p>

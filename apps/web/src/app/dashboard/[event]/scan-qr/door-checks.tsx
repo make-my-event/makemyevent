@@ -8,6 +8,7 @@ import { CloseIcon } from "@/components/icons";
 import { ownClose, useModalDialog } from "@/components/ui/use-modal-dialog";
 import { saveDoorChecks } from "./door-checks-actions";
 import styles from "./scanner.module.css";
+import { Select } from "@/components/ui/select";
 
 export type DoorChecks = {
 	/** Questions that may show at the door, in form order. */
@@ -134,7 +135,7 @@ export function DoorChecksPanel({
 							return (
 								<label key={name} className={styles.checkPlace}>
 									<span className={styles.checkPlaceName}>{name}</span>
-									<select
+									<Select
 										className={styles.checkSelect}
 										value={current}
 										disabled={pending}
@@ -148,7 +149,7 @@ export function DoorChecksPanel({
 													{q.label}
 												</option>
 											))}
-									</select>
+									</Select>
 								</label>
 							);
 						})}

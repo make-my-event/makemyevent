@@ -17,6 +17,7 @@ import { useId } from "react";
 import { AlertIcon } from "./kind-icon";
 import styles from "./form-builder.module.css";
 import { IconButton } from "@/components/ui/icon-button";
+import { Select } from "@/components/ui/select";
 
 type Ticket = { id: string; name: string };
 
@@ -187,7 +188,7 @@ export function ShowIfEditor({
 										<label className={styles.srOnly} htmlFor={`${rowId}s`}>
 											Condition {i + 1}: question
 										</label>
-										<select
+										<Select
 											id={`${rowId}s`}
 											className={styles.select}
 											value={source ? condition.source : ""}
@@ -210,12 +211,12 @@ export function ShowIfEditor({
 													{s.label}
 												</option>
 											))}
-										</select>
+										</Select>
 
 										<label className={styles.srOnly} htmlFor={`${rowId}o`}>
 											Condition {i + 1}: test
 										</label>
-										<select
+										<Select
 											id={`${rowId}o`}
 											className={styles.select}
 											value={condition.op}
@@ -239,7 +240,7 @@ export function ShowIfEditor({
 													{OP_INFO[op].label}
 												</option>
 											))}
-										</select>
+										</Select>
 
 										<ConditionValue
 											id={`${rowId}v`}
@@ -327,7 +328,7 @@ function ConditionValue({
 				<label className={styles.srOnly} htmlFor={id}>
 					{label}
 				</label>
-				<select
+				<Select
 					id={id}
 					className={styles.select}
 					value={typeof v === "string" ? v : ""}
@@ -345,7 +346,7 @@ function ConditionValue({
 							{option.label || "Untitled option"}
 						</option>
 					))}
-				</select>
+				</Select>
 			</>
 		);
 

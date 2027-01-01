@@ -42,6 +42,8 @@ import {
 	TrashIcon,
 	UploadIcon,
 } from "@/components/icons";
+import { Select } from "@/components/ui/select";
+import { SuggestInput } from "@/components/ui/suggest-input";
 import { IconButton } from "@/components/ui/icon-button";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { postWithProgress } from "@/lib/upload-progress";
@@ -444,7 +446,6 @@ function TierButton({
 	} | null>(null);
 	const [pending, startTransition] = useTransition();
 	const nameId = useId();
-	const listId = useId();
 	const sizeId = useId();
 	const errorId = useId();
 
@@ -503,30 +504,25 @@ function TierButton({
 						<label className={dialog.label} htmlFor={nameId}>
 							Name
 						</label>
-						<input
+						<SuggestInput
 							id={nameId}
 							className={dialog.input}
-							list={listId}
 							value={name}
+							onChange={setName}
+							suggestions={SPONSOR_TIER_SUGGESTIONS}
+							listLabel="Tier name suggestions"
 							maxLength={SPONSOR_TIER_NAME_MAX}
 							placeholder="Gold"
-							autoComplete="off"
 							required
 							aria-invalid={error?.field === "name" || undefined}
 							aria-describedby={error ? errorId : undefined}
-							onChange={(e) => setName(e.target.value)}
 						/>
-						<datalist id={listId}>
-							{SPONSOR_TIER_SUGGESTIONS.map((suggestion) => (
-								<option key={suggestion} value={suggestion} />
-							))}
-						</datalist>
 					</div>
 					<div className={dialog.field}>
 						<label className={dialog.label} htmlFor={sizeId}>
 							Logo size
 						</label>
-						<select
+						<Select
 							id={sizeId}
 							className={`${dialog.input} ${team.formSelect}`}
 							value={size}
@@ -535,7 +531,7 @@ function TierButton({
 							<option value="large">Large</option>
 							<option value="medium">Medium</option>
 							<option value="small">Small</option>
-						</select>
+						</Select>
 					</div>
 					{error ? (
 						<p className={team.formError} id={errorId} role="alert">
@@ -825,7 +821,7 @@ function SponsorButton({
 							<label className={dialog.label} htmlFor={tierFieldId}>
 								Tier
 							</label>
-							<select
+							<Select
 								id={tierFieldId}
 								className={`${dialog.input} ${team.formSelect}`}
 								value={tier}
@@ -836,7 +832,7 @@ function SponsorButton({
 										{t.name}
 									</option>
 								))}
-							</select>
+							</Select>
 						</div>
 					) : null}
 					{error ? (

@@ -1,0 +1,84 @@
+/* The field with its arrow inside on the right, and the list under it. */
+.box {
+	position: relative;
+}
+
+.input.input {
+	padding-inline-end: calc(var(--control-compact) + var(--space-2xs));
+}
+
+.toggle {
+	position: absolute;
+	top: 50%;
+	right: var(--space-2xs);
+	display: grid;
+	place-items: center;
+	width: var(--control-compact);
+	height: var(--control-compact);
+	padding: 0;
+	border: 0;
+	border-radius: var(--radius-compact);
+	background: none;
+	color: var(--muted);
+	cursor: pointer;
+	translate: 0 -50%;
+}
+
+.toggle:hover {
+	background: var(--tint);
+	color: var(--ink);
+}
+
+.chevron {
+	width: var(--space-s);
+	height: var(--space-s);
+	transition: rotate var(--motion);
+}
+
+.toggle[aria-expanded="true"] .chevron {
+	rotate: 180deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.chevron {
+		transition: none;
+	}
+}
+
+.list {
+	position: absolute;
+	top: calc(100% + var(--space-2xs));
+	right: 0;
+	left: 0;
+	z-index: 6;
+	max-height: calc(var(--control) * 6);
+	margin: 0;
+	padding: var(--space-2xs);
+	overflow-y: auto;
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-m);
+	background: var(--paper);
+	color: var(--ink);
+	box-shadow: var(--shadow-overlay);
+	list-style: none;
+}
+
+.list[hidden] {
+	display: none;
+}
+
+.option {
+	display: flex;
+	align-items: center;
+	min-height: var(--control);
+	padding-inline: var(--space-s);
+	border-radius: var(--radius-s);
+	color: var(--ink);
+	font-size: var(--text-small);
+	cursor: pointer;
+}
+
+.option:hover,
+.option[aria-selected="true"] {
+	background: var(--tint);
+}

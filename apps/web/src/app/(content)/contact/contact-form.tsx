@@ -12,6 +12,7 @@ import { ErrorIcon } from "@/components/error-icon";
 import { BUSINESS } from "@/lib/business";
 import { type ContactState, sendContactMessage } from "./actions";
 import styles from "./contact.module.css";
+import { Select } from "@/components/ui/select";
 
 const IDLE: ContactState = { status: "idle" };
 
@@ -131,7 +132,7 @@ export function ContactForm({ siteKey }: { siteKey: string | null }) {
 							<label className={styles.label} htmlFor="contact-topic">
 								What it&rsquo;s about
 							</label>
-							<select
+							<Select
 								id="contact-topic"
 								className={`${styles.input} ${styles.select}`}
 								name="topic"
@@ -145,7 +146,7 @@ export function ContactForm({ siteKey }: { siteKey: string | null }) {
 										{CONTACT_TOPIC_LABELS[topic]}
 									</option>
 								))}
-							</select>
+							</Select>
 							{fieldError("topic")}
 						</div>
 

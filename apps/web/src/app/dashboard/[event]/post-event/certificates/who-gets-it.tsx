@@ -23,6 +23,7 @@ import {
 	saveCertificateRules,
 } from "./actions";
 import styles from "./certificates.module.css";
+import { Select } from "@/components/ui/select";
 
 export type RuleTicket = { id: string; name: string };
 export type RuleQuestion = {
@@ -191,7 +192,8 @@ export function WhoGetsIt({
 			<div className={styles.whoRules}>
 				<p className={styles.sentence}>
 					<label htmlFor={`${id}match`}>Confirmed guests who match</label>{" "}
-					<select
+					<Select
+						fit
 						id={`${id}match`}
 						className={styles.inlineSelect}
 						value={draft.match}
@@ -205,7 +207,7 @@ export function WhoGetsIt({
 					>
 						<option value="all">all</option>
 						<option value="any">any</option>
-					</select>{" "}
+					</Select>{" "}
 					of these:
 				</p>
 				{draft.rules.length > 0 ? (
@@ -408,7 +410,9 @@ function RuleParams({
 	switch (rule.type) {
 		case "check_in":
 			return (
-				<select
+				<Select
+					fit
+					boxClassName={styles.ruleFitBox}
 					className={styles.ruleSelect}
 					aria-labelledby={labelId}
 					value={rule.mode}
@@ -422,11 +426,13 @@ function RuleParams({
 					<option value="any_day">Checked in on any day</option>
 					<option value="every_day">Checked in on every day</option>
 					<option value="never">Never checked in</option>
-				</select>
+				</Select>
 			);
 		case "team":
 			return (
-				<select
+				<Select
+					fit
+					boxClassName={styles.ruleFitBox}
 					className={styles.ruleSelect}
 					aria-labelledby={labelId}
 					value={rule.mode}
@@ -439,7 +445,7 @@ function RuleParams({
 				>
 					<option value="on_team">Is on a team</option>
 					<option value="no_team">Isn’t on a team</option>
-				</select>
+				</Select>
 			);
 		case "ticket":
 			return tickets.length > 0 ? (
@@ -459,7 +465,8 @@ function RuleParams({
 			return (
 				<>
 					<div className={styles.ruleRow}>
-						<select
+						<Select
+							boxClassName={styles.ruleBox}
 							className={styles.ruleSelect}
 							aria-label="Question"
 							value={question ? rule.fieldId : ""}
@@ -477,8 +484,9 @@ function RuleParams({
 									{q.label}
 								</option>
 							))}
-						</select>
-						<select
+						</Select>
+						<Select
+							boxClassName={styles.ruleOpBox}
 							className={`${styles.ruleSelect} ${styles.ruleOp}`}
 							aria-label="Condition"
 							value={rule.op}
@@ -491,7 +499,7 @@ function RuleParams({
 						>
 							<option value="any_of">is any of</option>
 							<option value="none_of">is none of</option>
-						</select>
+						</Select>
 					</div>
 					{question ? (
 						<Chips

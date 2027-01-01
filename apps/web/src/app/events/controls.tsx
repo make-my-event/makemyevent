@@ -23,6 +23,7 @@ import {
 } from "@/components/icons";
 import styles from "./directory.module.css";
 import { useOnline } from "@/components/ui/use-online";
+import { Select } from "@/components/ui/select";
 
 /**
  * The directory's filters, and the results they wrap.
@@ -298,7 +299,8 @@ export function DirectoryControls({
 					</Group>
 					{cityOptions.length > 0 ? (
 						<Group label="City" htmlFor={`${id}city`}>
-							<select
+							<Select
+								fit
 								id={`${id}city`}
 								className={styles.select}
 								name="city"
@@ -311,11 +313,12 @@ export function DirectoryControls({
 										{city}
 									</option>
 								))}
-							</select>
+							</Select>
 						</Group>
 					) : null}
 					<Group label="Sort" htmlFor={`${id}sort`}>
-						<select
+						<Select
+							fit
 							id={`${id}sort`}
 							className={styles.select}
 							name="sort"
@@ -330,7 +333,7 @@ export function DirectoryControls({
 								{shown.time === "past" ? "Latest first" : "Soonest first"}
 							</option>
 							<option value="newest">Recently added</option>
-						</select>
+						</Select>
 					</Group>
 					<div className={styles.panelEnd}>
 						{shown.time === "upcoming" ? (
