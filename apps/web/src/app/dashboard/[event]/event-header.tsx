@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CalendarIcon, RightIcon } from "@/components/icons";
 import { env } from "@/lib/env";
 import { imageUrl } from "@/lib/storage";
+import ui from "@/components/ui/ui.module.css";
 import { initialsOf } from "../organized-events";
 import { organizedHref, PHASE_LABELS } from "../types";
 import { daysUntil, eventPhase } from "./event-phase";
@@ -131,9 +132,16 @@ export function EventHeaderView({
 
 	return (
 		<header className={styles.header}>
-			<Link className={styles.back} href={back} title="All events">
+			<Link
+				className={`${styles.back} ${ui.tipBelow} ${ui.tipStart}`}
+				href={back}
+			>
 				<RightIcon className={styles.backIcon} />
 				<span className={styles.srOnly}>All events</span>
+				{/* The app's tooltip, as every icon button has, not the browser's. */}
+				<span className={ui.tip} aria-hidden="true">
+					All events
+				</span>
 			</Link>
 
 			<div className={styles.tile} aria-hidden="true">
