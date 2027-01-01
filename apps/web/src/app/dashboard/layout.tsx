@@ -9,6 +9,8 @@ import FinanceLoading from "./[event]/finance/loading";
 import { EventHeaderSkeleton } from "./[event]/event-header";
 import SectionLoading from "./[event]/[section]/loading";
 import OverviewLoading from "./[event]/overview/loading";
+import PartnersLoading from "./[event]/partners/loading";
+import SubEventsLoading from "./[event]/sub-events/loading";
 import OrganizedLoading from "./(lists)/(organized)/loading";
 import AttendingLoading from "./(lists)/attending/(list)/loading";
 import PassLoading from "./(lists)/attending/[ticket]/loading";
@@ -69,6 +71,8 @@ export default function DashboardLayout({
 				pass: <PassLoading />,
 				pages: {
 					goodies: <GoodiesLoading />,
+					partners: <PartnersLoading />,
+					"sub-events": <SubEventsLoading />,
 					"finance/attempts": <AttemptsLoading />,
 					"guests/groups": <GroupsLoading />,
 					"guests/blocklist": <BlocklistLoading />,

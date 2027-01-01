@@ -317,3 +317,59 @@
 	font-size: var(--text-small);
 	line-height: 1.5;
 }
+
+/* ---- Skeleton (loading.tsx): bones at the size of what replaces them ---- */
+
+.boneButton {
+	width: 8rem;
+	height: var(--control-compact);
+	border-radius: var(--radius-compact);
+}
+
+.boneTotals {
+	width: 10rem;
+	height: calc(var(--text-small) * 1.4);
+}
+
+.boneLabel {
+	width: min(100%, 16rem);
+	height: calc(var(--text-body) * 1.4);
+}
+
+.boneCaption {
+	width: min(100%, 10rem);
+	height: calc(var(--text-caption) * 1.4);
+	margin-top: 2px;
+}
+
+.boneDescription {
+	width: min(100%, 12rem);
+	height: calc(var(--text-caption) * 1.4);
+}
+
+.boneSwitch {
+	flex: none;
+	width: calc(var(--control-compact) * 1.5);
+	height: calc(var(--control-compact) * 0.875);
+	border-radius: var(--radius-full);
+}
+
+.boneDay {
+	width: 9rem;
+	height: calc(var(--text-small) * 1.3);
+}
+
+.boneTime {
+	width: 2.5rem;
+	height: calc(var(--text-small) * 1.4);
+}
+
+.boneName {
+	width: min(100%, 14rem);
+	height: calc(var(--text-small) * 1.4);
+}
+
+.boneStatus {
+	width: 5rem;
+	height: calc(var(--text-caption) * 1.4);
+}
