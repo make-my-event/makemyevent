@@ -7,7 +7,7 @@ import type { OrganizedEvent } from "./types";
 /**
  * A main event's sub-events, folded under its card, closed at first:
  *
- *   ▸ 19 sub-events   3 drafts
+ *   (19) Sub-events · 3 drafts   Opening ceremony, Design…   Show ⌄
  *     Sat 09:30   Opening ceremony          212
  *     Sat 14:00   Design thinking workshop  Draft
  *     Open Sub-events
@@ -27,13 +27,22 @@ export function SubEventsFold({
 	return (
 		<details className={styles.subs}>
 			<summary className={styles.subsSummary}>
-				<span className={styles.subsChevron} aria-hidden="true" />
-				{subs.length} {subs.length === 1 ? "sub-event" : "sub-events"}
+				<span className={styles.subsDot}>{subs.length}</span>
+				{subs.length === 1 ? "Sub-event" : "Sub-events"}
 				{drafts > 0 ? (
 					<span className={styles.subsDrafts}>
-						{drafts} {drafts === 1 ? "draft" : "drafts"}
+						· {drafts} {drafts === 1 ? "draft" : "drafts"}
 					</span>
 				) : null}
+				{/* A glimpse of what's inside; the list itself reads them out. */}
+				<span className={styles.subsNames} aria-hidden="true">
+					{subs.map((sub) => sub.title).join(", ")}
+				</span>
+				<span className={styles.subsToggle} aria-hidden="true">
+					<span className={styles.subsShow}>Show</span>
+					<span className={styles.subsHide}>Hide</span>
+					<span className={styles.subsChevron} />
+				</span>
 			</summary>
 			<ul className={styles.subsList}>
 				{subs.map((sub) => {

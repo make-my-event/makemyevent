@@ -78,9 +78,12 @@ export function EventCard({ event }: { event: OrganizedEvent }) {
 			<div className={styles.info}>
 				<div className={styles.details}>
 					<div className={styles.heading}>
-						<h2 className={styles.title} title={event.title}>
-							{event.title}
-						</h2>
+						<div className={styles.titleRow}>
+							<h2 className={styles.title} title={event.title}>
+								{event.title}
+							</h2>
+							<MainEventBadge count={event.subEvents.length} />
+						</div>
 						{event.role === "owner" ? (
 							<DuplicateEventButton eventId={event.id} title={event.title} />
 						) : null}
@@ -126,7 +129,6 @@ export function EventCard({ event }: { event: OrganizedEvent }) {
 									: event.status === "completed"
 										? " · Completed"
 										: null}
-								<SubEventCount count={event.subEvents.length} />
 							</span>
 						</p>
 					) : (
@@ -134,10 +136,7 @@ export function EventCard({ event }: { event: OrganizedEvent }) {
 						// icon and the words.
 						<p className={styles.meta}>
 							<EditIcon className={styles.metaIconMuted} />
-							<span className={styles.when}>
-								Draft
-								<SubEventCount count={event.subEvents.length} />
-							</span>
+							<span className={styles.when}>Draft</span>
 						</p>
 					)}
 				</div>
@@ -197,15 +196,29 @@ function isOver(event: OrganizedEvent): boolean {
 }
 
 /**
- * "· 3 sub-events" on a main event's card, on the line it already has, so
- * a fest stands out from a single event without a card of another height.
+ * "Main event · 3 sub-events" beside a main event's title, so a fest stands
+ * out from a single event at first glance. The title gives way first; on a
+ * phone the pill shows only its icon and "3" (screen readers still hear
+ * it all), and the bar under the card says Sub-events.
  */
-function SubEventCount({ count }: { count: number }) {
+function MainEventBadge({ count }: { count: number }) {
 	if (count === 0) return null;
 	return (
-		<span className={styles.subCount}>
-			{" · "}
-			{count} {count === 1 ? "sub-event" : "sub-events"}
+		<span className={styles.mainBadge}>
+			<svg
+				className={styles.mainBadgeIcon}
+				viewBox="0 0 16 16"
+				aria-hidden="true"
+				focusable="false"
+			>
+				<rect x="1.75" y="4.75" width="9.5" height="9.5" rx="2" />
+				<path d="M5 2.75h6.25a2 2 0 0 1 2 2V11" />
+			</svg>
+			<span className={styles.mainBadgeWords}>Main event · </span>
+			{count}
+			<span className={styles.mainBadgeWords}>
+				{count === 1 ? " sub-event" : " sub-events"}
+			</span>
 		</span>
 	);
 }

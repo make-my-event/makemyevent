@@ -815,20 +815,59 @@
 	min-width: 0;
 }
 
-/* Said on the card's count line: this one is a fest. */
-.subCount {
-	color: var(--ink);
+/* Title and the main event pill share the heading line; the title gives
+   way first. */
+.titleRow {
+	display: flex;
+	align-items: center;
+	gap: var(--space-xs);
+	min-width: 0;
+}
+
+.mainBadge {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: var(--space-2xs);
+	padding: 3px var(--space-xs);
+	border: 1px solid color-mix(in srgb, var(--stamp) 30%, transparent);
+	border-radius: var(--radius-full);
+	background: var(--stamp-tint);
+	color: var(--stamp);
+	font-size: var(--text-caption);
 	font-weight: 500;
+	line-height: 1.2;
+	white-space: nowrap;
+}
+
+.mainBadgeIcon {
+	width: 13px;
+	height: 13px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.5;
+	stroke-linecap: round;
+}
+
+@media (max-width: 30rem) {
+	.mainBadgeWords {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
 }
 
 .subs {
 	position: relative;
 	margin-inline: var(--space-m);
 	padding-inline: var(--space-xs);
-	border: 1px solid var(--card-edge);
+	border: 1px solid color-mix(in srgb, var(--stamp) 30%, var(--card-edge));
 	border-top: 0;
 	border-radius: 0 0 var(--radius-m) var(--radius-m);
-	background: var(--surface);
+	background: var(--stamp-tint);
 }
 
 .subsSummary {
@@ -838,10 +877,59 @@
 	min-height: var(--control-compact);
 	padding-inline: var(--space-2xs);
 	border-radius: var(--radius-compact);
+	color: var(--stamp);
 	font-size: var(--text-small);
 	font-weight: 500;
 	list-style: none;
 	cursor: pointer;
+}
+
+/* The count, in a solid dot. */
+.subsDot {
+	display: inline-grid;
+	place-items: center;
+	min-width: 20px;
+	height: 20px;
+	margin-inline-end: 2px;
+	padding-inline: 5px;
+	border-radius: var(--radius-full);
+	background: var(--stamp);
+	color: var(--surface);
+	font-family: var(--font-mono);
+	font-size: var(--text-micro);
+	font-weight: 600;
+}
+
+.subsNames {
+	flex: 1;
+	min-width: 0;
+	margin-inline-start: var(--space-2xs);
+	overflow: hidden;
+	color: var(--muted);
+	font-weight: 400;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.subs[open] .subsNames {
+	visibility: hidden;
+}
+
+.subsToggle {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: var(--space-2xs);
+	margin-inline-start: auto;
+}
+
+.subsHide,
+.subs[open] .subsShow {
+	display: none;
+}
+
+.subs[open] .subsHide {
+	display: inline;
 }
 
 .subsSummary::-webkit-details-marker {
@@ -860,12 +948,14 @@
 	margin-inline: 3px 5px;
 	border-right: 1.5px solid currentColor;
 	border-bottom: 1.5px solid currentColor;
-	transform: rotate(-45deg);
+	margin-block-end: 3px;
+	transform: rotate(45deg);
 	transition: transform var(--motion);
 }
 
 .subs[open] .subsChevron {
-	transform: rotate(45deg);
+	margin-block: 3px 0;
+	transform: rotate(-135deg);
 }
 
 @media (prefers-reduced-motion: reduce) {
