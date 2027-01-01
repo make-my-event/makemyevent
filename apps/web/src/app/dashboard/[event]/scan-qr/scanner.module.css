@@ -552,31 +552,46 @@
 	cursor: pointer;
 }
 
-/* A switch from a checkbox: the track, and the thumb as its marker. Solid,
-   no outline, as the shared switch (ui.module.css). */
+/* A switch from a checkbox, drawn as the shared switch (ui.module.css
+   .switch): the same size, thumb, focus ring and dark-theme thumb. */
 .toggleInput {
 	position: relative;
-	width: calc(var(--control-compact) * 1.25);
-	height: calc(var(--control-compact) * 0.75);
+	flex: none;
+	width: calc(var(--control-compact) * 1.5);
+	height: calc(var(--control-compact) * 0.875);
 	margin: 0;
 	border: 0;
 	border-radius: var(--radius-full);
 	background: var(--perforation);
 	appearance: none;
 	cursor: pointer;
+	touch-action: manipulation;
+	transition: background-color var(--motion);
+}
+
+.toggleInput:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+.toggleInput:disabled {
+	cursor: not-allowed;
+	opacity: 0.5;
 }
 
 .toggleInput::after {
 	content: "";
 	position: absolute;
-	top: 50%;
-	left: 3px;
-	width: calc(var(--control-compact) * 0.75 - 6px);
-	height: calc(var(--control-compact) * 0.75 - 6px);
+	inset-block-start: 50%;
+	inset-inline-start: 3px;
+	width: calc(var(--control-compact) * 0.875 - 6px);
+	height: calc(var(--control-compact) * 0.875 - 6px);
 	border-radius: var(--radius-full);
 	background: var(--muted);
 	translate: 0 -50%;
-	transition: left var(--motion);
+	transition:
+		inset-inline-start var(--motion),
+		background-color var(--motion);
 }
 
 .toggleInput:checked {
@@ -584,8 +599,13 @@
 }
 
 .toggleInput:checked::after {
-	left: calc(100% - (var(--control-compact) * 0.75 - 6px) - 3px);
+	inset-inline-start: calc(100% - (var(--control-compact) * 0.875 - 6px) - 3px);
 	background: var(--surface);
+}
+
+/* As the shared switch: on green, a near-black thumb reads as off. */
+:global(.dark) .toggleInput:checked::after {
+	background: var(--ink);
 }
 
 /* ---- Type code ---------------------------------------------------------------- */
@@ -1081,6 +1101,7 @@ span.gate {
 		animation: none;
 	}
 
+	.toggleInput,
 	.toggleInput::after {
 		transition: none;
 	}

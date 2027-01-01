@@ -22,6 +22,7 @@ import { FieldError } from "../new/create-org-form";
 import form from "../new/org.module.css";
 import styles from "./settings.module.css";
 import { IconButton } from "@/components/ui/icon-button";
+import { Select } from "@/components/ui/select";
 
 type Values = {
 	name: string;
@@ -333,7 +334,7 @@ export function ProfileForm({
 								<label className={form.label} htmlFor={`${id}-parent`}>
 									Part of <span className={form.optional}>(optional)</span>
 								</label>
-								<select
+								<Select
 									ref={(node) => {
 										fieldRefs.current.parentId = node;
 									}}
@@ -350,7 +351,7 @@ export function ProfileForm({
 											{parent.name}
 										</option>
 									))}
-								</select>
+								</Select>
 								<p className={form.helper} id={`${id}-parent-help`}>
 									Lists the other organizations you own.
 								</p>

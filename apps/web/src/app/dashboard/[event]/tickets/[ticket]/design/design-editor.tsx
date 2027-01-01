@@ -54,6 +54,7 @@ import { Popup } from "../../../../popup";
 import { useUnsavedChanges } from "../../../unsaved-changes";
 import { saveDesign, applyDesignToAll } from "./actions";
 import styles from "./design-editor.module.css";
+import { Select } from "@/components/ui/select";
 
 type Question = { id: string; label: string };
 
@@ -907,7 +908,7 @@ function Inspector({
 				<label className={styles.label} htmlFor={`${id}src`}>
 					Shows
 				</label>
-				<select
+				<Select
 					id={`${id}src`}
 					className={styles.select}
 					value={sourceKey(layer.source)}
@@ -916,7 +917,7 @@ function Inspector({
 					}
 				>
 					{addOptions}
-				</select>
+				</Select>
 			</div>
 			{layer.source.type === "own" ? (
 				<div className={styles.wide}>

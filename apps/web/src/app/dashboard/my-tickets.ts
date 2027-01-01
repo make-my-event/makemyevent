@@ -26,6 +26,8 @@ export type MyTicket = {
 	ticketCode: string;
 	attendeeName: string;
 	status: string;
+	/** A sub-event's main event: "Part of TRIBE 1.0". */
+	partOf: string | null;
 };
 
 export function myTickets(tx: Tx, only?: string): Promise<MyTicket[]> {
@@ -36,7 +38,8 @@ export function myTickets(tx: Tx, only?: string): Promise<MyTicket[]> {
 			venue_name AS "venueName", venue_address AS "venueAddress",
 			online_url AS "onlineUrl", poster_path AS "posterPath",
 			ticket_key_version AS "ticketKeyVersion", ticket_name AS "ticketName",
-			ticket_code AS "ticketCode", attendee_name AS "attendeeName", status
+			ticket_code AS "ticketCode", attendee_name AS "attendeeName", status,
+			part_of AS "partOf"
 		FROM app.my_tickets(${only ?? null}::uuid)
 	`;
 }

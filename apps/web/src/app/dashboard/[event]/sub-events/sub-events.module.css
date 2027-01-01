@@ -1,0 +1,375 @@
+/* Sub-events. The frame, header, count, buttons and popups are the Team
+   card's (overview/team-card.module.css); the day groups and rows are its
+   own, on the same dashed perforation lines. */
+
+.srOnly {
+	composes: srOnly from "../../../../components/ui/ui.module.css";
+}
+
+/* Across every sub-event, under the header. Body face with tabular figures. */
+/* The main event's own registration, under the totals. */
+.mainRegistration {
+	padding: 0 var(--space-s);
+	border-bottom: 1px dashed var(--perforation);
+}
+
+.mainRegistration > div {
+	border-bottom: 0;
+}
+
+.totals {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2xs) var(--space-m);
+	margin: 0;
+	padding: var(--space-xs) var(--space-s);
+	border-bottom: 1px dashed var(--perforation);
+	color: var(--muted);
+	font-size: var(--text-small);
+	line-height: 1.4;
+}
+
+.figure {
+	color: var(--ink);
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+
+.day + .day {
+	border-top: 1px dashed var(--perforation);
+}
+
+.dayTitle {
+	display: flex;
+	align-items: baseline;
+	gap: var(--space-2xs);
+	margin: 0;
+	padding: var(--space-s) var(--space-s) var(--space-2xs);
+	font-size: var(--text-small);
+	font-weight: 700;
+	line-height: 1.3;
+}
+
+.dayCount {
+	color: var(--muted);
+	font-weight: 400;
+	font-variant-numeric: tabular-nums;
+}
+
+.rows {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* Time, what and where, status, guests, actions. */
+.row {
+	display: grid;
+	grid-template-columns: 3.5rem minmax(0, 1fr) 7.5rem 8.5rem auto;
+	align-items: center;
+	gap: var(--space-xs);
+	min-height: calc(var(--control-compact) + 2 * var(--space-xs));
+	padding: var(--space-xs) var(--space-s);
+	border-top: 1px dashed var(--perforation);
+	font-size: var(--text-small);
+	transition: background-color var(--motion);
+}
+
+.row:hover {
+	background: color-mix(in srgb, var(--tint) 60%, transparent);
+}
+
+.time {
+	font-variant-numeric: tabular-nums;
+}
+
+.what {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.name {
+	overflow: hidden;
+	color: var(--ink);
+	font-weight: 500;
+	text-decoration: none;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.name:hover {
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+.name:focus-visible {
+	border-radius: var(--radius-compact);
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+.place {
+	overflow: hidden;
+	color: var(--muted);
+	font-size: var(--text-caption);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.unset {
+	color: var(--muted);
+	font-style: italic;
+}
+
+/* The state in words after a dot, as in the event header: colour is never
+   the only signal. */
+.status {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2xs);
+	font-size: var(--text-caption);
+}
+
+.dot {
+	flex: none;
+	width: 8px;
+	height: 8px;
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-full);
+}
+
+.status[data-phase="upcoming"] .dot,
+.status[data-phase="today"] .dot {
+	border-color: var(--stamp);
+	background: var(--stamp);
+}
+
+.status[data-phase="completed"] .dot {
+	background: var(--border-strong);
+}
+
+.status[data-phase="cancelled"] .dot {
+	border-color: var(--alert);
+	background: var(--alert);
+}
+
+.count {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: var(--space-xs);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.bar {
+	flex: none;
+	width: 48px;
+}
+
+/* A narrow card (a phone, or beside an open sidebar): the time and name on
+   the first line, status, guests and actions under them. */
+@container team (max-width: 600px) {
+	.row {
+		grid-template-columns: 3rem minmax(0, 1fr) auto;
+		grid-template-areas:
+			"time what actions"
+			". status count";
+		row-gap: var(--space-2xs);
+	}
+
+	.time {
+		grid-area: time;
+	}
+
+	.what {
+		grid-area: what;
+	}
+
+	.row > :last-child {
+		grid-area: actions;
+	}
+
+	.status {
+		grid-area: status;
+	}
+
+	.count {
+		grid-area: count;
+	}
+}
+
+/* The header's second button: compact, like Add beside it. */
+.secondary {
+	composes: secondary touch from "../../../../components/ui/ui.module.css";
+	position: relative;
+	min-height: var(--control-compact);
+	padding-inline: var(--space-s);
+	font-size: var(--text-caption);
+	font-weight: 500;
+	white-space: nowrap;
+}
+
+/* ---- Move an event in ------------------------------------------------- */
+
+.moveDialog {
+	width: min(100% - 2 * var(--dashboard-gutter), 520px);
+	max-height: min(100dvh - 2 * var(--space-m), 640px);
+	overflow: auto;
+}
+
+.search {
+	position: relative;
+	display: flex;
+	align-items: center;
+}
+
+.search input {
+	padding-right: calc(var(--space-xs) + 16px + var(--space-xs));
+}
+
+.search input::-webkit-search-cancel-button {
+	appearance: none;
+}
+
+.searchIcon {
+	position: absolute;
+	right: var(--space-xs);
+	color: var(--muted);
+	pointer-events: none;
+}
+
+.pick {
+	max-height: 18rem;
+	margin: 0;
+	padding: 0;
+	overflow: auto;
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-m);
+}
+
+.choice {
+	display: flex;
+	align-items: center;
+	gap: var(--space-xs);
+	min-height: var(--control);
+	padding: var(--space-xs) var(--space-s);
+	border-top: 1px dashed var(--perforation);
+	font-size: var(--text-small);
+	cursor: pointer;
+}
+
+.choice:first-of-type {
+	border-top: 0;
+}
+
+.choice:has(input:checked) {
+	background: var(--tint);
+}
+
+.choice:has(input:focus-visible) {
+	outline: 2px solid var(--stamp);
+	outline-offset: -2px;
+}
+
+.choice[data-blocked] {
+	color: var(--muted);
+	cursor: not-allowed;
+}
+
+.choice input {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	margin: 0;
+	accent-color: var(--stamp);
+}
+
+.choiceText {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.choiceName {
+	overflow: hidden;
+	font-weight: 500;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.choiceMeta {
+	color: var(--muted);
+	font-size: var(--text-caption);
+}
+
+.pickNote {
+	min-height: 1.4em;
+	margin: 0;
+	color: var(--muted);
+	font-size: var(--text-small);
+	line-height: 1.4;
+}
+
+.confirm {
+	margin: 0;
+	font-size: var(--text-small);
+	line-height: 1.5;
+}
+
+/* ---- Skeleton (loading.tsx): bones at the size of what replaces them ---- */
+
+.boneButton {
+	width: 8rem;
+	height: var(--control-compact);
+	border-radius: var(--radius-compact);
+}
+
+.boneTotals {
+	width: 10rem;
+	height: calc(var(--text-small) * 1.4);
+}
+
+.boneLabel {
+	width: min(100%, 16rem);
+	height: calc(var(--text-body) * 1.4);
+}
+
+.boneCaption {
+	width: min(100%, 10rem);
+	height: calc(var(--text-caption) * 1.4);
+	margin-top: 2px;
+}
+
+.boneDescription {
+	width: min(100%, 12rem);
+	height: calc(var(--text-caption) * 1.4);
+}
+
+.boneSwitch {
+	flex: none;
+	width: calc(var(--control-compact) * 1.5);
+	height: calc(var(--control-compact) * 0.875);
+	border-radius: var(--radius-full);
+}
+
+.boneDay {
+	width: 9rem;
+	height: calc(var(--text-small) * 1.3);
+}
+
+.boneTime {
+	width: 2.5rem;
+	height: calc(var(--text-small) * 1.4);
+}
+
+.boneName {
+	width: min(100%, 14rem);
+	height: calc(var(--text-small) * 1.4);
+}
+
+.boneStatus {
+	width: 5rem;
+	height: calc(var(--text-caption) * 1.4);
+}

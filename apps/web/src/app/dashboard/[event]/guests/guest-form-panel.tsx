@@ -16,6 +16,7 @@ import {
 import styles from "./guests.module.css";
 import { isPaidTicket, PaymentChoice, paymentAsShown } from "./payment-choice";
 import { IconButton } from "@/components/ui/icon-button";
+import { Select } from "@/components/ui/select";
 
 export type FormMode = { kind: "invite" } | { kind: "edit"; id: string } | null;
 
@@ -311,7 +312,7 @@ export function GuestFormPanel({
 					<div className={styles.panelBody}>
 						<label className={styles.formRow}>
 							<span className={styles.formLabel}>Ticket</span>
-							<select
+							<Select
 								className={styles.select}
 								value={ticketId}
 								aria-invalid={problems.ticket ? true : undefined}
@@ -322,7 +323,7 @@ export function GuestFormPanel({
 										{ticket.name}
 									</option>
 								))}
-							</select>
+							</Select>
 							{problems.ticket ? (
 								<span className={styles.fieldError}>{problems.ticket}</span>
 							) : null}

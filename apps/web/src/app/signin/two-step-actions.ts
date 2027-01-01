@@ -9,9 +9,18 @@ import { verifyHref } from "@/lib/require-user";
 import { limited } from "@/lib/rate-limit";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 import { removeAuthenticators } from "@/lib/supabase/admin";
-import { getLiveUser, type LiveUser } from "@/lib/supabase/identity";
+import {
+	getCurrentUser,
+	getLiveUser,
+	type LiveUser,
+} from "@/lib/supabase/identity";
 import { createClient } from "@/lib/supabase/server";
-import { isFresh, readCode, verifiedTotp } from "@/lib/two-step";
+import {
+	isFresh,
+	isFreshForSensitive,
+	readCode,
+	verifiedTotp,
+} from "@/lib/two-step";
 import { sendTwoStepNotice } from "@/lib/two-step-email";
 import {
 	clearTries,
@@ -219,14 +228,29 @@ export async function enterCode(
 ): Promise<CodeState> {
 	const next = destination(form);
 	const user = await signedIn(next);
-	const again = (error: string): CodeState => ({
+	const result = await checkAppCode(user, previous, form);
+	// Removed meanwhile: nothing to ask for here, and the page decides anew.
+	if (result === "none" || result === "right") redirect(next);
+	return result;
+}
+
+/**
+ * A code from the app, checked for this session: "right" (the session is
+ * now at aal2, with the code's time recorded), "none" with no authenticator
+ * to check it against, or what to say.
+ */
+async function checkAppCode(
+	user: LiveUser,
+	previous: CodeState,
+	form: FormData,
+): Promise<"right" | "none" | NonNullable<CodeState>> {
+	const again = (error: string) => ({
 		error,
 		attempt: (previous?.attempt ?? 0) + 1,
 	});
 
 	const factors = verifiedTotp(user.factors);
-	// Removed meanwhile: nothing to ask for here, and the page decides anew.
-	if (factors.length === 0) redirect(next);
+	if (factors.length === 0) return "none";
 
 	const code = readCode(form.get("code"));
 	if (!code) return again("Enter the 6 digits your app shows.");
@@ -237,7 +261,6 @@ export async function enterCode(
 
 	const supabase = await createClient();
 	let problem = WRONG;
-	let right = false;
 	// One, but for the moment between adding a new phone and dropping the old.
 	for (const factor of factors) {
 		const { error } = await supabase.auth.mfa.challengeAndVerify({
@@ -245,15 +268,44 @@ export async function enterCode(
 			code,
 		});
 		if (!error) {
-			right = true;
-			break;
+			await clearTries(atAal2(user));
+			return "right";
 		}
 		problem = failure(error);
 	}
-	if (!right) return again(problem);
+	return again(problem);
+}
 
-	await clearTries(atAal2(user));
-	redirect(next);
+/**
+ * Whether an action that moves money, changes who has access or deletes
+ * needs a code first (sensitiveAction's own test), so the page asks for it
+ * in place instead of sending the person away and losing what they did.
+ */
+export async function needsConfirmAccess(): Promise<boolean> {
+	const user = await getCurrentUser();
+	if (!user) return false;
+	return user.hasAuthenticator && !isFreshForSensitive(user, new Date());
+}
+
+export type ConfirmState = { ok: true } | CodeState;
+
+/** The code, asked for in place (ConfirmAccess): nothing is redirected. */
+export async function confirmAccess(
+	previous: ConfirmState,
+	form: FormData,
+): Promise<ConfirmState> {
+	const user = await getLiveUser();
+	if (!user)
+		return {
+			error: "You’ve been signed out. Sign in again, then try again.",
+			attempt: 1,
+		};
+	const result = await checkAppCode(
+		user,
+		previous && "error" in previous ? previous : null,
+		form,
+	);
+	return result === "right" || result === "none" ? { ok: true } : result;
 }
 
 /**

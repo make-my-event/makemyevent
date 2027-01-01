@@ -335,6 +335,12 @@
 	white-space: nowrap;
 }
 
+/* A sub-event's main event, after its title on the same line. */
+.partOf {
+	color: var(--muted);
+	font-weight: 400;
+}
+
 .place,
 .meta {
 	display: flex;
@@ -796,4 +802,236 @@
 .labelledDelete svg {
 	width: 16px;
 	height: 16px;
+}
+
+/* ---- Sub-events, folded under their main event's card ----------------- */
+
+/* The card keeps its fixed height; the fold sits under it in the same cell,
+   drawn as a drawer pulled out of the card's foot, so it reads as the
+   card's own. */
+.cell {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+/* Title and the main event pill share the heading line; the title gives
+   way first. */
+.titleRow {
+	display: flex;
+	align-items: center;
+	gap: var(--space-xs);
+	min-width: 0;
+}
+
+.mainBadge {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: var(--space-2xs);
+	padding: 3px var(--space-xs);
+	border: 1px solid color-mix(in srgb, var(--stamp) 30%, transparent);
+	border-radius: var(--radius-full);
+	background: var(--stamp-tint);
+	color: var(--stamp);
+	font-size: var(--text-caption);
+	font-weight: 500;
+	line-height: 1.2;
+	white-space: nowrap;
+}
+
+.mainBadgeIcon {
+	width: 13px;
+	height: 13px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.5;
+	stroke-linecap: round;
+}
+
+@media (max-width: 30rem) {
+	.mainBadgeWords {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+}
+
+.subs {
+	position: relative;
+	margin-inline: var(--space-m);
+	padding-inline: var(--space-xs);
+	border: 1px solid color-mix(in srgb, var(--stamp) 30%, var(--card-edge));
+	border-top: 0;
+	border-radius: 0 0 var(--radius-m) var(--radius-m);
+	background: var(--stamp-tint);
+}
+
+.subsSummary {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2xs);
+	min-height: var(--control-compact);
+	padding-inline: var(--space-2xs);
+	border-radius: var(--radius-compact);
+	color: var(--stamp);
+	font-size: var(--text-small);
+	font-weight: 500;
+	list-style: none;
+	cursor: pointer;
+}
+
+/* The count, in a solid dot. */
+.subsDot {
+	display: inline-grid;
+	place-items: center;
+	min-width: 20px;
+	height: 20px;
+	margin-inline-end: 2px;
+	padding-inline: 5px;
+	border-radius: var(--radius-full);
+	background: var(--stamp);
+	color: var(--surface);
+	font-family: var(--font-mono);
+	font-size: var(--text-micro);
+	font-weight: 600;
+}
+
+.subsNames {
+	flex: 1;
+	min-width: 0;
+	margin-inline-start: var(--space-2xs);
+	overflow: hidden;
+	color: var(--muted);
+	font-weight: 400;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.subs[open] .subsNames {
+	visibility: hidden;
+}
+
+.subsToggle {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: var(--space-2xs);
+	margin-inline-start: auto;
+}
+
+.subsHide,
+.subs[open] .subsShow {
+	display: none;
+}
+
+.subs[open] .subsHide {
+	display: inline;
+}
+
+.subsSummary::-webkit-details-marker {
+	display: none;
+}
+
+.subsSummary:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+/* A chevron drawn with borders; turns down when open. */
+.subsChevron {
+	width: 6px;
+	height: 6px;
+	margin-inline: 3px 5px;
+	border-right: 1.5px solid currentColor;
+	border-bottom: 1.5px solid currentColor;
+	margin-block-end: 3px;
+	transform: rotate(45deg);
+	transition: transform var(--motion);
+}
+
+.subs[open] .subsChevron {
+	margin-block: 3px 0;
+	transform: rotate(-135deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.subsChevron {
+		transition: none;
+	}
+}
+
+.subsDrafts {
+	color: var(--muted);
+	font-weight: 400;
+}
+
+.subsList {
+	display: grid;
+	gap: 2px;
+	margin: var(--space-2xs) 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.subsRow {
+	display: grid;
+	grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+	gap: var(--space-xs);
+	align-items: center;
+	min-height: var(--control-compact);
+	padding: var(--space-2xs) var(--space-xs);
+	border-radius: var(--radius-compact);
+	color: var(--ink);
+	font-size: var(--text-small);
+	text-decoration: none;
+	transition: background-color var(--motion);
+}
+
+.subsRow:hover {
+	background: color-mix(in srgb, var(--tint) 60%, transparent);
+}
+
+.subsRow:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: -2px;
+}
+
+.subsWhen,
+.subsCount {
+	color: var(--muted);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.subsName {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.subsOpen {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--control-compact);
+	margin: var(--space-2xs) 0 var(--space-xs) var(--space-xs);
+	color: var(--ink);
+	font-size: var(--text-small);
+	font-weight: 500;
+	text-decoration: underline;
+	text-decoration-color: var(--perforation);
+	text-underline-offset: 3px;
+}
+
+.subsOpen:hover {
+	text-decoration-color: currentColor;
+}
+
+.subsOpen:focus-visible {
+	border-radius: var(--radius-compact);
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
 }

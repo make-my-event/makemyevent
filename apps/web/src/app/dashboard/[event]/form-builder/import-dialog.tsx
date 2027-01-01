@@ -30,6 +30,7 @@ import { useCopy } from "@/components/ui/use-copy";
 import { ownClose, useModalDialog } from "@/components/ui/use-modal-dialog";
 import { readQuestionSheet } from "./actions";
 import styles from "./form-builder.module.css";
+import { Select } from "@/components/ui/select";
 
 type Mode = "paste" | "file" | "sheet";
 
@@ -271,7 +272,8 @@ export function ImportDialog({
 												<label className={styles.srOnly} htmlFor={kindId}>
 													Type for {row.label}
 												</label>
-												<select
+												<Select
+													fit
 													id={kindId}
 													className={styles.select}
 													value={row.kind ?? ""}
@@ -292,7 +294,7 @@ export function ImportDialog({
 															{FIELD_KIND_INFO[kind].label}
 														</option>
 													))}
-												</select>
+												</Select>
 												{row.required && row.kind !== "heading" ? (
 													<span className={styles.tag}>Required</span>
 												) : null}

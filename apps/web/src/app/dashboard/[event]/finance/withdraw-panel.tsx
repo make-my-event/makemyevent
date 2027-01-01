@@ -81,6 +81,7 @@ export function WithdrawPanel({
 			</div>
 			{open ? (
 				<form
+					data-confirm-access
 					className={`${form.form} ${styles.withdrawForm}`}
 					action={formAction}
 					id={formId}

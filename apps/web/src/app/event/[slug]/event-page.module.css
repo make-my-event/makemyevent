@@ -94,6 +94,16 @@
 	margin-bottom: var(--space-l);
 }
 
+/* Everything under the ticket on the event side, in one column: About,
+   the events in it, Location, Partners and sponsors. Each shows only when
+   it has something to say; on a phone it follows the Register card. */
+.rest {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-s);
+	min-width: 0;
+}
+
 @media (min-width: 900px) {
 	.layout {
 		/* Equal halves: the form needs as much room as the event. */
@@ -101,17 +111,8 @@
 		grid-template-rows: auto 1fr;
 		grid-template-areas:
 			"ticket register"
-			"location register";
+			"rest register";
 		gap: var(--space-s) var(--space-m);
-	}
-
-	/* With About text, it sits between the ticket and the location. */
-	.layout[data-about] {
-		grid-template-rows: auto auto 1fr;
-		grid-template-areas:
-			"ticket register"
-			"about register"
-			"location register";
 	}
 
 	.ticket {
@@ -122,36 +123,19 @@
 		grid-area: register;
 	}
 
-	.about {
-		grid-area: about;
+	.rest {
+		grid-area: rest;
 	}
+}
 
-	.location {
-		grid-area: location;
-	}
-
-	/* Partners and sponsors close the event column. */
-	.layout[data-sponsors] {
-		grid-template-rows: auto auto auto 1fr;
+/* No Register card (a main event whose guests register in its events, or
+   nobody can register now): one column, the whole width. */
+@media (min-width: 900px) {
+	.layout[data-wide] {
+		grid-template-columns: minmax(0, 1fr);
 		grid-template-areas:
-			"ticket register"
-			"location register"
-			"sponsors register"
-			". register";
-	}
-
-	.layout[data-about][data-sponsors] {
-		grid-template-rows: auto auto auto auto 1fr;
-		grid-template-areas:
-			"ticket register"
-			"about register"
-			"location register"
-			"sponsors register"
-			". register";
-	}
-
-	.sponsors {
-		grid-area: sponsors;
+			"ticket"
+			"rest";
 	}
 }
 
@@ -178,6 +162,143 @@
 	line-height: 1.3;
 	letter-spacing: 0.08em;
 	text-transform: uppercase;
+}
+
+/* A main event whose guests register in its events: in the top card,
+   how many there are and the way down to them. */
+.eventsIntro {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-s);
+	margin-top: var(--space-s);
+	padding-top: var(--space-s);
+	border-top: 1px dashed var(--perforation);
+}
+
+.eventsSummary {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2xs) var(--space-m);
+	margin: 0;
+	color: var(--muted);
+	font-size: var(--text-small);
+}
+
+.eventsSummary strong {
+	color: var(--ink);
+	font-weight: 600;
+}
+
+.eventsIntro .primary {
+	text-decoration: none;
+}
+
+/* In place of the Register card when nobody can register (MakeMyPass's
+   closed line): why, and the way to the organizer. */
+.closedLine {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-s);
+	padding: var(--space-s) var(--space-m);
+	border: 1px solid var(--card-edge);
+	border-radius: var(--radius-m);
+	background: var(--tint);
+	scroll-margin-top: var(--space-s);
+}
+
+.closedLead {
+	margin: 0;
+	font-weight: 500;
+}
+
+.closedNote {
+	margin: 0;
+	color: var(--muted);
+	font-size: var(--text-small);
+}
+
+.closedLine .secondary {
+	text-decoration: none;
+}
+
+.endedBadge {
+	display: inline-block;
+	margin: 0 0 var(--space-xs);
+	padding: var(--space-2xs) var(--space-xs);
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-badge);
+	color: var(--muted);
+	font-size: var(--text-caption);
+	font-weight: 700;
+}
+
+/* A long About on a main event, folded to its first lines; a fade says
+   there is more. */
+.fold {
+	position: relative;
+	max-height: 12rem;
+	overflow: hidden;
+	/* A mask reads only opacity: any opaque colour. */
+	mask-image: linear-gradient(to bottom, var(--ink) 60%, transparent);
+}
+
+.fold[data-open] {
+	max-height: none;
+	mask-image: none;
+}
+
+.foldButton {
+	composes: target touch from "../../../components/ui/ui.module.css";
+	/* Holds its tap area (a ::after) to itself, not the whole page. */
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-xs);
+	margin-top: var(--space-xs);
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--ink);
+	font: inherit;
+	font-size: var(--text-small);
+	font-weight: 500;
+	text-decoration: underline;
+	text-decoration-color: var(--perforation);
+	text-underline-offset: 3px;
+	cursor: pointer;
+}
+
+.foldButton:hover {
+	text-decoration-color: currentColor;
+}
+
+.foldButton:focus-visible {
+	border-radius: var(--radius-compact);
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+.foldChevron {
+	width: 6px;
+	height: 6px;
+	border-right: 1.5px solid currentColor;
+	border-bottom: 1.5px solid currentColor;
+	transform: translateY(-2px) rotate(45deg);
+	transition: transform var(--motion);
+}
+
+.foldButton[aria-expanded="true"] .foldChevron {
+	transform: translateY(1px) rotate(-135deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.foldChevron {
+		transition: none;
+	}
 }
 
 /* ---- The ticket strip ---------------------------------------------------- */
@@ -305,6 +426,54 @@
 
 	.notch[data-side="end"] {
 		bottom: calc(var(--space-m) / -2);
+	}
+}
+
+/* "Part of TRIBE 1.0  18–20 Jan", above a sub-event's title: the way
+   back to its main event. */
+.partOf {
+	composes: touch from "../../../components/ui/ui.module.css";
+	position: relative;
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0 var(--space-xs);
+	max-width: 100%;
+	margin: 0 0 var(--space-xs);
+	padding: var(--space-2xs) var(--space-s);
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-full);
+	background: var(--surface);
+	color: var(--ink);
+	font-size: var(--text-small);
+	line-height: 1.4;
+	text-decoration: none;
+	transition: border-color var(--motion);
+}
+
+.partOf:hover {
+	border-color: var(--border-strong);
+}
+
+.partOf:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+.partOfName {
+	font-weight: 700;
+	overflow-wrap: anywhere;
+}
+
+.partOfWhen {
+	color: var(--muted);
+	font-size: var(--text-caption);
+	font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.partOf {
+		transition: none;
 	}
 }
 
@@ -499,6 +668,8 @@ a.cell:hover .cellValue {
    filled button on the page. */
 .calendarButton {
 	composes: touch from "../../../components/ui/ui.module.css";
+	/* Holds its tap area (a ::after) to itself. */
+	position: relative;
 	min-height: var(--control-compact);
 	padding: 0 var(--space-xs) 0 var(--space-s);
 	border: 1px solid var(--perforation);

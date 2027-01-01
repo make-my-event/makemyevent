@@ -1,5 +1,7 @@
 "use client";
 
+import { useConfirmAccess } from "@/components/confirm-access";
+
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { TrashIcon } from "@/components/icons";
@@ -43,6 +45,7 @@ export function RemoveEventButton({
 	const [typed, setTyped] = useState("");
 	const [error, setError] = useState<string | null>(null);
 	const [pending, startTransition] = useTransition();
+	const guard = useConfirmAccess();
 	const [loading, startLoading] = useTransition();
 
 	const matches = typed.trim().toLowerCase() === title.trim().toLowerCase();
@@ -172,7 +175,8 @@ export function RemoveEventButton({
 						onClick={() =>
 							startTransition(async () => {
 								setError(null);
-								const result = await removeEvent(eventId);
+								const result = await guard(() => removeEvent(eventId));
+								if (!result) return;
 								if (result.ok) {
 									setOpen(false);
 									// Its own pages are gone: back to the list.

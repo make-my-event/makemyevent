@@ -104,6 +104,11 @@ export default async function EventEditPage({ params, searchParams }: Props) {
 				eventId={event.id}
 				origin={new URL(env.appUrl).host}
 				publicBase={`${env.appUrl}/event/`}
+				listedBy={
+					event.parent
+						? { title: event.parent.title, listed: event.parent.listed }
+						: null
+				}
 				published={event.status !== "draft"}
 				media={{
 					poster: event.posterPath

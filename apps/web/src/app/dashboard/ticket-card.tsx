@@ -67,7 +67,17 @@ export function TicketCard({
 			<div className={styles.info}>
 				<div className={styles.details}>
 					<div className={styles.heading}>
-						<h2 className={styles.title}>{ticket.eventTitle}</h2>
+						<h2 className={styles.title}>
+							{ticket.eventTitle}
+							{/* One line, like every card: the main event after it. */}
+							{ticket.partOf ? (
+								<span className={styles.partOf}>
+									<span className={styles.srOnly}>, part of </span>
+									<span aria-hidden="true"> · </span>
+									{ticket.partOf}
+								</span>
+							) : null}
+						</h2>
 					</div>
 
 					<p className={styles.place}>

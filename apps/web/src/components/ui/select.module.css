@@ -1,0 +1,126 @@
+.box {
+	position: relative;
+	display: block;
+	min-width: 0;
+}
+
+.fit {
+	display: inline-flex;
+	max-width: 100%;
+	vertical-align: middle;
+}
+
+.select.select {
+	appearance: none;
+	/* As ui.module.css's .select: room for the chevron and a little air. */
+	padding-inline-end: var(--space-l);
+}
+
+/* Centred in the same box SuggestInput's arrow button has. */
+.chevron {
+	position: absolute;
+	top: 50%;
+	right: calc(var(--space-2xs) + (var(--control-compact) - var(--space-s)) / 2);
+	width: var(--space-s);
+	height: var(--space-s);
+	color: var(--muted);
+	translate: 0 -50%;
+	pointer-events: none;
+	transition: rotate var(--duration) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.chevron {
+		transition: none;
+	}
+}
+
+.select:disabled + .chevron {
+	opacity: 0.7;
+}
+
+/* The open list, where the browser lets a page draw it (Chrome and Edge
+   135+): drawn as PickMenu's panel, so every list in the app looks the same.
+   Elsewhere the browser keeps its own list, which still works. */
+@supports (appearance: base-select) {
+	.select.select,
+	.select::picker(select) {
+		appearance: base-select;
+	}
+
+	/* In this mode the chosen option's text is laid out as a box inside the
+	   field and sits at its top; centred, as a native select's text is. */
+	.select.select {
+		display: inline-flex;
+		align-items: center;
+	}
+
+	/* Our chevron is drawn beside the select; the browser's own goes. */
+	.select::picker-icon {
+		display: none;
+	}
+
+	.select:open + .chevron {
+		rotate: 180deg;
+	}
+
+	.select::picker(select) {
+		min-width: anchor-size(width);
+		max-width: min(320px, calc(100vw - 16px));
+		max-height: min(360px, 60vh);
+		margin-block: var(--space-2xs);
+		padding: var(--space-2xs);
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		border: 1px solid var(--perforation);
+		border-radius: var(--radius-m);
+		background: var(--paper);
+		color: var(--ink);
+		box-shadow: var(--shadow-overlay);
+	}
+
+	.select option {
+		display: flex;
+		align-items: center;
+		gap: var(--space-xs);
+		min-height: var(--control);
+		padding-inline: var(--space-s);
+		border-radius: var(--radius-s);
+		color: var(--ink);
+		font-size: var(--text-small);
+		cursor: pointer;
+	}
+
+	.select option:hover,
+	.select option:focus-visible {
+		background: var(--tint);
+	}
+
+	.select option:focus-visible {
+		outline: 2px solid var(--stamp);
+		outline-offset: -2px;
+	}
+
+	.select option:disabled {
+		color: var(--muted);
+		cursor: default;
+	}
+
+	/* The current choice: PickMenu's tick, on the right. */
+	.select option::checkmark {
+		order: 1;
+		margin-inline-start: auto;
+		color: var(--stamp);
+	}
+
+	.select optgroup {
+		padding: 0;
+	}
+
+	.select optgroup legend,
+	.select optgroup::before {
+		padding: var(--space-xs) var(--space-s) var(--space-2xs);
+		color: var(--muted);
+		font-size: var(--text-caption);
+	}
+}

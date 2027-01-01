@@ -398,6 +398,7 @@
 }
 
 .rules {
+	container-type: inline-size;
 	align-self: stretch;
 	margin: 0;
 	padding: 0;
@@ -448,12 +449,24 @@
 	padding-block: 0;
 }
 
-.ruleRow .ruleSelect {
-	flex: 1 1 12rem;
+/* In a row the select's box (components/ui/select.tsx) is the flex item,
+   and the select fills it. */
+.ruleFitBox {
+	align-self: flex-start;
 }
 
-.ruleRow .ruleOp {
+.ruleBox {
+	flex: 1 1 12rem;
+	align-self: flex-start;
+}
+
+.ruleBox .ruleSelect {
+	width: 100%;
+}
+
+.ruleOpBox {
 	flex: 0 0 auto;
+	align-self: flex-start;
 }
 
 .ruleMissing {
@@ -487,7 +500,10 @@
 	height: var(--space-s);
 }
 
-@media (max-width: 639px) {
+/* By the list's own width, not the screen's: beside the count panel on a
+   desktop the list is as narrow as a phone's, and a rule's settings need
+   the whole row. */
+@container (max-width: 30rem) {
 	.rule {
 		grid-template-columns: minmax(0, 1fr) auto;
 	}

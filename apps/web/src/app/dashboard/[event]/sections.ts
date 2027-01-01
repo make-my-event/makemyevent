@@ -26,12 +26,19 @@ export function opensSection(role: EventRole, section: string): boolean {
 export const FINANCE_SECTION = "finance";
 
 /**
+ * A main event's sub-events (20270121090000_sub_events). Not listed on a
+ * sub-event: one level only, and its header links back to its main event.
+ */
+export const SUB_EVENTS_SECTION = "sub-events";
+
+/**
  * Every section's name, by its address segment. The sidebar draws them; a
  * section without a page of its own yet shows a placeholder under its name.
  */
 export const SECTION_LABELS: Readonly<Record<string, string>> = {
 	overview: "Overview",
 	edit: "Event Page",
+	"sub-events": "Sub-events",
 	"form-builder": "Form Builder",
 	cfp: "CFP",
 	guests: "Guests",

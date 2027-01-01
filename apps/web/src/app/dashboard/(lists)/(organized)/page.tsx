@@ -131,6 +131,7 @@ async function workspaceEvents(
 				posterPath: true,
 				status: true,
 				hostUserId: true,
+				parentId: true,
 				ticketTypes: { select: { registeredCount: true } },
 				members: { where: { userId }, select: { role: true }, take: 1 },
 			},
@@ -164,5 +165,7 @@ async function workspaceEvents(
 			? imageUrl(`${event.posterPath}-540.webp`)
 			: null,
 		publicUrl: `${env.appUrl}/event/${encodeURIComponent(event.slug)}`,
+		parentId: event.parentId,
+		subEvents: [],
 	}));
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { useConfirmAccess } from "@/components/confirm-access";
+
 import { useState, useTransition } from "react";
 import team from "@/app/dashboard/[event]/overview/team-card.module.css";
 import dialog from "@/app/dashboard/create-event.module.css";
@@ -88,15 +90,14 @@ function Row({
 }) {
 	const [error, setError] = useState<string | null>(null);
 	const [pending, startTransition] = useTransition();
+	const guard = useConfirmAccess();
 	const answer = (accept: boolean) =>
 		startTransition(async () => {
 			setError(null);
-			const result = await (accept ? acceptCohost : declineCohost)(
-				handle,
-				item.id,
-				item.slug,
+			const result = await guard(() =>
+				(accept ? acceptCohost : declineCohost)(handle, item.id, item.slug),
 			);
-			if (!result.ok) setError(result.message);
+			if (result && !result.ok) setError(result.message);
 		});
 
 	return (
@@ -166,6 +167,7 @@ function LeaveButton({ handle, item }: { handle: string; item: Cohosting }) {
 	const [open, setOpen] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [pending, startTransition] = useTransition();
+	const guard = useConfirmAccess();
 
 	return (
 		<>
@@ -212,7 +214,10 @@ function LeaveButton({ handle, item }: { handle: string; item: Cohosting }) {
 						aria-busy={pending || undefined}
 						onClick={() =>
 							startTransition(async () => {
-								const result = await leaveCohost(handle, item.id, item.slug);
+								const result = await guard(() =>
+									leaveCohost(handle, item.id, item.slug),
+								);
+								if (!result) return;
 								if (result.ok) setOpen(false);
 								else setError(result.message);
 							})

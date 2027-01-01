@@ -3,6 +3,7 @@
 import { formatRupees, PAID_HOW, PAID_HOW_LABELS } from "@makemyevent/core";
 import { useId } from "react";
 import styles from "./guests.module.css";
+import { Select } from "@/components/ui/select";
 
 /** A ticket's price as the amount field starts it: "500" or "499.50". */
 export function priceAsTyped(minor: string | undefined): string {
@@ -65,7 +66,7 @@ export function PaymentChoice({
 			<div className={styles.payRow}>
 				<label className={styles.formRow}>
 					<span className={styles.formLabel}>{question}</span>
-					<select
+					<Select
 						className={styles.select}
 						value={how}
 						aria-describedby={`${id}hint`}
@@ -87,7 +88,7 @@ export function PaymentChoice({
 								{PAID_HOW_LABELS[choice]}
 							</option>
 						))}
-					</select>
+					</Select>
 				</label>
 				{paid ? (
 					<label className={styles.formRow}>

@@ -22,6 +22,7 @@ import { AlertIcon, BranchIcon, LockIcon } from "./kind-icon";
 import styles from "./form-builder.module.css";
 import { ShowIfEditor } from "./show-if-editor";
 import { IconButton } from "@/components/ui/icon-button";
+import { Select } from "@/components/ui/select";
 
 type Ticket = { id: string; name: string };
 
@@ -137,7 +138,7 @@ export function FieldEditor({
 					<label className={styles.label} htmlFor={`${id}kind`}>
 						Field type
 					</label>
-					<select
+					<Select
 						id={`${id}kind`}
 						className={styles.select}
 						value={field.kind}
@@ -160,7 +161,7 @@ export function FieldEditor({
 								))}
 							</optgroup>
 						))}
-					</select>
+					</Select>
 					{field.core ? (
 						<p className={styles.hint} id={`${id}kindNote`}>
 							<LockIcon /> Registration needs every guest’s {field.core}, so

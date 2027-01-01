@@ -65,6 +65,8 @@ type View = {
 		venueName: string | null;
 		venueAddress: string | null;
 		keyVersion: number;
+		/** A sub-event's main event (20270123090000). */
+		partOf?: string | null;
 	};
 	questions: unknown[];
 	answers: Record<string, { value: unknown; otherText: string | null }>;
@@ -382,6 +384,12 @@ export default async function TicketPage({ params }: Props) {
 							<dt>Event</dt>
 							<dd>{view.event.title}</dd>
 						</div>
+						{view.event.partOf ? (
+							<div>
+								<dt>Part of</dt>
+								<dd>{view.event.partOf}</dd>
+							</div>
+						) : null}
 						<div>
 							<dt>Ticket</dt>
 							<dd>{view.ticketName}</dd>

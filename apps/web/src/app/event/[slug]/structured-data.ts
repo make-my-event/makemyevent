@@ -16,6 +16,20 @@ export type EventFacts = {
 	url: string;
 };
 
+/** Another event, named by its page: enough for search to link the two. */
+export type EventLink = {
+	title: string;
+	url: string;
+	startsAt?: string | null;
+};
+
+const linked = (e: EventLink) => ({
+	"@type": "Event",
+	name: e.title,
+	url: e.url,
+	...(e.startsAt ? { startDate: e.startsAt } : {}),
+});
+
 /** Valid in JSON, but ends a line in older script parsers. */
 const LINE_SEPARATOR = new RegExp(String.fromCharCode(0x2028), "g");
 const PARAGRAPH_SEPARATOR = new RegExp(String.fromCharCode(0x2029), "g");
@@ -29,6 +43,10 @@ export function eventJsonLd(
 		image: string | null;
 		cancelled: boolean;
 		organizer: string | null;
+		/** A main event's sub-events with a time (schema.org subEvent). */
+		subEvents?: readonly EventLink[];
+		/** A sub-event's main event (schema.org superEvent). */
+		superEvent?: EventLink | null;
 	},
 ): string {
 	const data: Record<string, unknown> = {
@@ -59,6 +77,10 @@ export function eventJsonLd(
 		...(event.organizer
 			? { organizer: { "@type": "Person", name: event.organizer } }
 			: {}),
+		...(event.subEvents && event.subEvents.length > 0
+			? { subEvent: event.subEvents.map(linked) }
+			: {}),
+		...(event.superEvent ? { superEvent: linked(event.superEvent) } : {}),
 	};
 	return JSON.stringify(data)
 		.replace(/</g, "\\u003c")

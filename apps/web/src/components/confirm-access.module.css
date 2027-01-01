@@ -1,0 +1,13 @@
+/* "I can't use my app": a link in the hint, looking like one. */
+.link {
+	color: var(--stamp);
+	font-weight: 500;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+.link:focus-visible {
+	border-radius: var(--radius-badge);
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}

@@ -51,6 +51,8 @@ export type DirectoryEvent = {
 	posterAlt: string | null;
 	/** The host's display name; null if their account is gone. */
 	host: string | null;
+	/** Its sub-events anyone may open ("19 events" on the card); 0 for most. */
+	subEvents: number;
 };
 
 export type DirectoryPage = {
@@ -78,6 +80,7 @@ type Row = {
 	poster_path: string | null;
 	poster_alt: string | null;
 	host: string | null;
+	sub_events: bigint;
 	total: bigint;
 };
 
@@ -97,6 +100,9 @@ function whereFor(
 ): Prisma.Sql {
 	const parts: Prisma.Sql[] = [
 		Prisma.sql`e.listed`,
+		// A main event stands for its sub-events: they are on its page, so
+		// nineteen cards for one fest never flood the list.
+		Prisma.sql`e.parent_id IS NULL`,
 		Prisma.sql`e.status IN ('published', 'completed')`,
 		Prisma.sql`e.starts_at IS NOT NULL`,
 	];
@@ -186,7 +192,7 @@ async function readPage(
 	const offset = (filters.page - 1) * DIRECTORY_PAGE_SIZE;
 	const rows = await asVisitor(
 		(tx) => tx.$queryRaw<Row[]>`
-		SELECT q.*, h.name AS host
+		SELECT q.*, h.name AS host, s.n AS sub_events
 		FROM (
 			SELECT
 				e.id, e.slug, e.title, e.format, e.venue_name, e.venue_city,
@@ -218,6 +224,11 @@ async function readPage(
 		LEFT JOIN LATERAL (
 			SELECT name FROM app.public_hosts(q.id) LIMIT 1
 		) h ON true
+		-- Only the page's own events, through the (parent_id, starts_at)
+		-- index; row-level security leaves out drafts.
+		CROSS JOIN LATERAL (
+			SELECT count(*) AS n FROM events c WHERE c.parent_id = q.id
+		) s
 		ORDER BY ${orderFor(filters, "q")}
 	`,
 	);
@@ -244,6 +255,7 @@ async function readPage(
 			posterPath: r.poster_path,
 			posterAlt: r.poster_alt,
 			host: r.host,
+			subEvents: Number(r.sub_events),
 		})),
 	};
 }
@@ -292,7 +304,7 @@ export function directoryCities(): Promise<string[]> {
 				const rows = await tx.$queryRaw<{ city: string }[]>`
 					SELECT min(e.venue_city) AS city
 					FROM events e
-					WHERE e.listed AND e.status = 'published'
+					WHERE e.listed AND e.status = 'published' AND e.parent_id IS NULL
 						AND e.venue_city IS NOT NULL
 						AND e.starts_at IS NOT NULL
 						AND coalesce(e.ends_at, e.starts_at) >= now()
@@ -323,12 +335,24 @@ export function sitemapEvents(): Promise<
 	return unstable_cache(
 		() =>
 			asVisitor(async (tx) => {
+				// A sub-event follows its main event's Public listing (its own
+				// is not asked for): every event of a listed fest has its page
+				// here, though only the main event is in the directory.
 				const rows = await tx.$queryRaw<{ slug: string; updated_at: Date }[]>`
-					SELECT e.slug, e.updated_at
-					FROM events e
-					WHERE e.listed
-						AND e.status IN ('published', 'completed')
-					ORDER BY e.starts_at DESC NULLS LAST, e.id
+					SELECT slug, updated_at FROM (
+						SELECT e.slug, e.updated_at, e.starts_at, e.id
+						FROM events e
+						WHERE e.listed AND e.parent_id IS NULL
+							AND e.status IN ('published', 'completed')
+						UNION ALL
+						SELECT c.slug, c.updated_at, c.starts_at, c.id
+						FROM events m
+						JOIN events c ON c.parent_id = m.id
+						WHERE m.listed AND m.parent_id IS NULL
+							AND m.status IN ('published', 'completed')
+							AND c.status IN ('published', 'completed')
+					) x
+					ORDER BY starts_at DESC NULLS LAST, id
 					LIMIT ${SITEMAP_MAX}
 				`;
 				return rows.map((r) => ({
@@ -359,6 +383,7 @@ export function sitemapOrganizations(): Promise<{ handle: string }[]> {
 						SELECT 1 FROM events e
 						WHERE e.organization_id = o.id
 							AND e.listed
+							AND e.parent_id IS NULL
 							AND e.starts_at IS NOT NULL
 							AND (
 								(coalesce(e.ends_at, e.starts_at) >= now() AND e.status = 'published')

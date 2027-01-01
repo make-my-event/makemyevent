@@ -285,7 +285,13 @@ export function PayoutForm({
 			?.focus();
 	}, [failed]);
 	return (
-		<form ref={ref} className={styles.form} action={formAction} noValidate>
+		<form
+			data-confirm-access
+			ref={ref}
+			className={styles.form}
+			action={formAction}
+			noValidate
+		>
 			<DestinationFields
 				state={failed}
 				pending={pending}

@@ -128,8 +128,11 @@ export function EventPageForm({
 	saved: savedProp,
 	someInviteOnly,
 	ticketCount,
+	listedBy = null,
 	after,
 }: {
+	/** A sub-event: its main event, whose Public listing it follows. */
+	listedBy?: { title: string; listed: boolean } | null;
 	eventId: string;
 	origin: string;
 	/** The public page's address up to the event's own part, from the server. */
@@ -249,12 +252,23 @@ export function EventPageForm({
 						onChange={(value) => set("inviteOnly", value)}
 						disabled={ticketCount === 0}
 					/>
-					<SwitchRow
-						label="Public listing"
-						description={`On ${origin}/explore once published.`}
-						checked={draft.listed}
-						onChange={(value) => set("listed", value)}
-					/>
+					{listedBy ? (
+						// Its main event's page lists it, and search follows that.
+						<SwitchRow
+							label="Public listing"
+							description={`Follows ${listedBy.title}.`}
+							checked={listedBy.listed}
+							onChange={() => {}}
+							disabled
+						/>
+					) : (
+						<SwitchRow
+							label="Public listing"
+							description={`On ${origin}/explore once published.`}
+							checked={draft.listed}
+							onChange={(value) => set("listed", value)}
+						/>
+					)}
 					<CapacityRow
 						value={draft.capacity}
 						onChange={(value) => set("capacity", value)}

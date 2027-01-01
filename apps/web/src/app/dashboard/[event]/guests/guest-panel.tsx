@@ -36,6 +36,7 @@ import styles from "./guests.module.css";
 import { knownDoor } from "../scan-qr/door-memory";
 import { IconButton } from "@/components/ui/icon-button";
 import { useCopy } from "@/components/ui/use-copy";
+import { Select } from "@/components/ui/select";
 
 /** A file's size as people say it: 640 KB, 1.2 MB. */
 function fileSize(bytes: number): string {
@@ -472,7 +473,7 @@ export function GuestPanel({
 							<div className={styles.groupMove}>
 								<label className={styles.groupMoveField}>
 									<span className={styles.groupMoveLabel}>Move to</span>
-									<select
+									<Select
 										className={styles.select}
 										value={moveTo}
 										disabled={pending}
@@ -495,7 +496,7 @@ export function GuestPanel({
 										{shown.group.pinned ? (
 											<option value="auto">Place automatically</option>
 										) : null}
-									</select>
+									</Select>
 								</label>
 								<button
 									type="button"

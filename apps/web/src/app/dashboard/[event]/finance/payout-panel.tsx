@@ -290,7 +290,7 @@ function ResetButton({
 		if (state?.ok) onDone();
 	}, [state, onDone]);
 	return (
-		<form action={formAction}>
+		<form data-confirm-access action={formAction}>
 			<button
 				type="submit"
 				className={form.secondary}

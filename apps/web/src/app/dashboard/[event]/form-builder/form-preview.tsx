@@ -16,6 +16,7 @@ import { FileQuestion } from "./file-question";
 import { AlertIcon } from "./kind-icon";
 import styles from "./form-builder.module.css";
 import { localToday } from "@/lib/days";
+import { Select } from "@/components/ui/select";
 
 type Ticket = { id: string; name: string };
 
@@ -94,7 +95,7 @@ export function FormPreview({
 						<label className={styles.label} htmlFor={`${id}ticket`}>
 							Ticket
 						</label>
-						<select
+						<Select
 							id={`${id}ticket`}
 							className={styles.select}
 							value={ticketId ?? ""}
@@ -105,7 +106,7 @@ export function FormPreview({
 									{ticket.name}
 								</option>
 							))}
-						</select>
+						</Select>
 					</div>
 				) : null}
 
@@ -333,7 +334,7 @@ export function PreviewField({
 			{help}
 			{field.kind === "select" ? (
 				<>
-					<select
+					<Select
 						id={id}
 						className={styles.select}
 						value={text}
@@ -347,7 +348,7 @@ export function PreviewField({
 								{choice.label}
 							</option>
 						))}
-					</select>
+					</Select>
 					{otherBox(text === OTHER_OPTION)}
 				</>
 			) : field.kind === "long_text" ? (

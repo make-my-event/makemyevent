@@ -19,6 +19,8 @@ import { CopyIcon, TickIcon } from "@/components/icons";
 import { useCopy } from "@/components/ui/use-copy";
 import { SwitchRow } from "./switch-row";
 import styles from "./tickets.module.css";
+import { Select } from "@/components/ui/select";
+import { SuggestInput } from "@/components/ui/suggest-input";
 
 /**
  * How a ticket is presented, in its editor (scratch/ticket-presentation-
@@ -162,23 +164,18 @@ export function LabelFields({
 					Category
 					<span className={styles.optional}> (optional)</span>
 				</label>
-				<input
+				<SuggestInput
 					id={`${id}category`}
 					className={styles.input}
 					value={presentation.category}
+					onChange={(category) => set({ category })}
+					suggestions={categories}
+					listLabel="Categories on this event"
 					maxLength={CATEGORY_MAX}
-					autoComplete="off"
-					list={`${id}categories`}
 					placeholder="Day passes"
-					onChange={(e) => set({ category: e.target.value })}
 					aria-invalid={invalid("category")}
 					aria-describedby={describe("category")}
 				/>
-				<datalist id={`${id}categories`}>
-					{categories.map((c) => (
-						<option key={c} value={c} />
-					))}
-				</datalist>
 				{fieldError("category")}
 			</div>
 		</>
@@ -323,7 +320,7 @@ export function WhoSeesIt({
 							<label className={styles.numberLabel} htmlFor={`${id}after`}>
 								Show once this ticket is sold out or closed
 							</label>
-							<select
+							<Select
 								id={`${id}after`}
 								className={styles.select}
 								value={after}
@@ -336,7 +333,7 @@ export function WhoSeesIt({
 										{t.name || "Untitled"}
 									</option>
 								))}
-							</select>
+							</Select>
 							{fieldError("showAfter")}
 						</div>
 					) : null}
@@ -366,7 +363,7 @@ export function WhoSeesIt({
 							<label className={styles.numberLabel} htmlFor={`${id}question`}>
 								Question
 							</label>
-							<select
+							<Select
 								id={`${id}question`}
 								className={styles.select}
 								value={showIf.fieldId}
@@ -394,7 +391,7 @@ export function WhoSeesIt({
 										{q.label || "Untitled question"}
 									</option>
 								))}
-							</select>
+							</Select>
 							{questionInUse ? (
 								<p className={styles.hint} id={`${id}questionHint`}>
 									One question for all tickets on this event.

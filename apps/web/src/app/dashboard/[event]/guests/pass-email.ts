@@ -15,6 +15,8 @@ import { escapeHtml } from "@/lib/text";
 export type PassEmail = {
 	guestName: string;
 	eventTitle: string;
+	/** A sub-event's main event: "Part of TRIBE 1.0" under the title. */
+	partOf?: string | null;
 	when: string | null;
 	where: string | null;
 	ticketName: string;
@@ -48,7 +50,9 @@ export function passText(p: PassEmail): string {
 	return [
 		`Hi ${p.guestName},`,
 		"",
-		`You’re on the list for ${p.eventTitle}.`,
+		p.partOf
+			? `You’re on the list for ${p.eventTitle}, part of ${p.partOf}.`
+			: `You’re on the list for ${p.eventTitle}.`,
 		p.when ? `When: ${p.when}` : null,
 		p.where ? `Where: ${p.where}` : null,
 		`Ticket: ${p.ticketName}`,
@@ -81,7 +85,8 @@ ${p.logoCid ? `<td style="padding-right:8px;vertical-align:middle"><img src="cid
 </td></tr>
 <tr><td style="padding:18px 20px 4px">
 <p style="margin:0 0 4px;color:${STAMP};font-size:14px;font-weight:600">Your ticket is confirmed</p>
-<h1 style="margin:0 0 10px;font-size:24px;line-height:1.2">${e(p.eventTitle)}</h1>
+<h1 style="margin:0 0 ${p.partOf ? "2px" : "10px"};font-size:24px;line-height:1.2">${e(p.eventTitle)}</h1>
+${p.partOf ? `<p style="margin:0 0 10px;color:${MUTED};font-size:13px">Part of ${e(p.partOf)}</p>` : ""}
 <p style="margin:0;font-size:14px;line-height:1.5">Hi ${e(first)}, your place is confirmed. Open your ticket for your pass and the code to show at the door.</p>
 </td></tr>
 <tr><td style="padding:12px 20px 4px"><table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-top:1px dashed ${PERFORATION};padding-top:8px">

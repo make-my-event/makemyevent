@@ -52,7 +52,15 @@ export default async function VerifyPage({ searchParams }: Props) {
 				>
 					I can&rsquo;t use my authenticator app
 				</Link>
-				<SignOutInstead />
+				{again ? (
+					// Asked before a change, already signed in: leaving it is fine,
+					// and the change simply doesn't happen.
+					<Link className={`${styles.btn} ${styles.btnQuiet}`} href={next}>
+						Go back
+					</Link>
+				) : (
+					<SignOutInstead />
+				)}
 			</div>
 		</TwoStepShell>
 	);

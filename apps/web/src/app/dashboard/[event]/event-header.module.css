@@ -260,6 +260,39 @@
 	background: var(--alert);
 }
 
+/* A sub-event's main event, last on the date line: the header keeps its
+   height. Cut with "…" like the date. */
+.partOf {
+	min-width: 0;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.partOfName,
+.partOfLink {
+	color: var(--ink);
+	font-weight: 500;
+}
+
+.partOfLink {
+	text-decoration: underline;
+	text-decoration-color: var(--perforation);
+	text-underline-offset: 3px;
+	transition: text-decoration-color var(--motion);
+}
+
+.partOfLink:hover {
+	text-decoration-color: currentColor;
+}
+
+.partOfLink:focus-visible {
+	border-radius: var(--radius-compact);
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
 .countdown {
 	color: var(--muted);
 	font-weight: 400;

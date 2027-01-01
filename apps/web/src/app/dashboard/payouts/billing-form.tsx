@@ -5,6 +5,7 @@ import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { ErrorIcon } from "@/components/error-icon";
 import type { BillingSaveResult } from "./payout-actions";
 import styles from "./payouts.module.css";
+import { Select } from "@/components/ui/select";
 
 /** Saved billing details as a screen may show them; PAN as a hint. */
 export type SavedBillingView = {
@@ -194,7 +195,13 @@ export function BillingForm({
 	);
 
 	return (
-		<form ref={ref} className={styles.form} action={formAction} noValidate>
+		<form
+			data-confirm-access
+			ref={ref}
+			className={styles.form}
+			action={formAction}
+			noValidate
+		>
 			{input(
 				"legalName",
 				"Legal name",
@@ -228,7 +235,7 @@ export function BillingForm({
 					<label className={styles.label} htmlFor={`${id}stateCode`}>
 						State
 					</label>
-					<select
+					<Select
 						id={`${id}stateCode`}
 						name="stateCode"
 						className={styles.input}
@@ -246,7 +253,7 @@ export function BillingForm({
 								{name}
 							</option>
 						))}
-					</select>
+					</Select>
 					{after("stateCode")}
 				</div>
 				{input("postcode", "PIN code", {

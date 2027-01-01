@@ -86,6 +86,37 @@ export function listOrganized(
 	return { shown: [...ahead, ...past], counts, hasAny: events.length > 0 };
 }
 
+/**
+ * Sub-events folded under their main event's card, so a fest with 19 doesn't
+ * flood the list. One whose main event isn't in this list (another
+ * workspace's, or one the reader isn't on) stays a card of its own. In
+ * time order, as the Sub-events section lists them.
+ */
+export function nestSubEvents(
+	events: readonly OrganizedEvent[],
+): OrganizedEvent[] {
+	const ids = new Set(events.map((event) => event.id));
+	const under = new Map<string, OrganizedEvent[]>();
+	for (const event of events)
+		if (event.parentId && ids.has(event.parentId))
+			under.set(event.parentId, [...(under.get(event.parentId) ?? []), event]);
+	if (under.size === 0) return [...events];
+	const byStart = (a: OrganizedEvent, b: OrganizedEvent) =>
+		a.startsAt === b.startsAt
+			? a.title.localeCompare(b.title)
+			: a.startsAt === null
+				? 1
+				: b.startsAt === null
+					? -1
+					: a.startsAt.localeCompare(b.startsAt);
+	return events
+		.filter((event) => !(event.parentId && ids.has(event.parentId)))
+		.map((event) => {
+			const subs = under.get(event.id);
+			return subs ? { ...event, subEvents: subs.sort(byStart) } : event;
+		});
+}
+
 /** Up to three letters for the artwork placeholder: "AI & Spatial…" → "A&S". */
 export function initialsOf(title: string): string {
 	return title

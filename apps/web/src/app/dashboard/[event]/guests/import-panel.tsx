@@ -25,6 +25,7 @@ import { type SendResult, sendPasses } from "./passes";
 import styles from "./guests.module.css";
 import { isPaidTicket, PaymentChoice, paymentAsShown } from "./payment-choice";
 import { IconButton } from "@/components/ui/icon-button";
+import { Select } from "@/components/ui/select";
 
 type Ticket = { id: string; name: string; priceMinor?: string };
 
@@ -340,7 +341,7 @@ export function ImportPanel({
 
 					<label className={styles.formRow}>
 						<span className={styles.formLabel}>Ticket for everyone in it</span>
-						<select
+						<Select
 							className={styles.select}
 							value={ticketId}
 							onChange={(event) => {
@@ -353,7 +354,7 @@ export function ImportPanel({
 									{ticket.name}
 								</option>
 							))}
-						</select>
+						</Select>
 					</label>
 
 					{ticket?.priceMinor && isPaidTicket(ticket.priceMinor) ? (

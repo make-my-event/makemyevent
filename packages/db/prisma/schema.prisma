@@ -394,6 +394,14 @@ model Event {
   host             User          @relation(fields: [hostUserId], references: [id], onDelete: Restrict)
   organizationId   String?       @map("organization_id") @db.Uuid
   organization     Organization? @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  // The main event this is a sub-event of (migration 20270121090000_sub_events):
+  // one level, the same owner, at most 30. Written only by app.create_sub_event,
+  // app.move_sub_event_in and app.move_sub_event_out.
+  parentId         String?       @map("parent_id") @db.Uuid
+  /// Registers on the main event too, once it has public sub-events (20270124090000).
+  mainRegistration Boolean       @default(false) @map("main_registration")
+  parent           Event?        @relation("subEvents", fields: [parentId], references: [id], onDelete: Restrict)
+  subEvents        Event[]       @relation("subEvents")
   // Raised by one on each save of the registration form, so a save made
   // from an older copy is refused rather than overwriting newer work.
   formVersion      BigInt        @default(1) @map("form_version")
@@ -455,6 +463,7 @@ model Event {
 
   @@index([hostUserId, startsAt])
   @@index([organizationId, startsAt])
+  @@index([parentId, startsAt])
   // The events directory: listed events in date order.
   @@index([listed, startsAt])
   @@map("events")

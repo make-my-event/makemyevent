@@ -57,6 +57,8 @@ export type PassMailEvent = {
 	venueName: string | null;
 	venueAddress: string | null;
 	ticketKeyVersion: number;
+	/** A sub-event's main event, named under the title. */
+	parent?: { title: string } | null;
 };
 
 /** What a pass email reads of its event, for a Prisma select. */
@@ -68,6 +70,7 @@ export const PASS_MAIL_EVENT = {
 	venueName: true,
 	venueAddress: true,
 	ticketKeyVersion: true,
+	parent: { select: { title: true } },
 } as const;
 
 export type PassMailGuest = {
@@ -151,6 +154,7 @@ export async function emailPass(
 	const details = {
 		guestName: guest.attendeeName,
 		eventTitle: event.title,
+		partOf: event.parent?.title ?? null,
 		when: whenText(event.startsAt, event.timeZone),
 		where: whereText(event),
 		ticketName: guest.seat

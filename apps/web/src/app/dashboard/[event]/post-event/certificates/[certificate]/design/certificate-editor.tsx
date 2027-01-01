@@ -63,6 +63,7 @@ import {
 } from "../../certificate-sheet";
 import styles from "./certificate-editor.module.css";
 import { IconButton } from "@/components/ui/icon-button";
+import { Select } from "@/components/ui/select";
 
 type Question = { id: string; label: string };
 export type PreviewGuest = { id: string; name: string; values: CertValues };
@@ -822,7 +823,8 @@ export function CertificateEditor({
 						<div className={styles.below}>
 							<div className={styles.showWith}>
 								<label htmlFor={`${uid}guest`}>Shown with</label>
-								<select
+								<Select
+									fit
 									id={`${uid}guest`}
 									className={styles.select}
 									value={guestId}
@@ -835,7 +837,7 @@ export function CertificateEditor({
 											{g.name}
 										</option>
 									))}
-								</select>
+								</Select>
 								<label className={styles.check}>
 									<input
 										type="checkbox"
@@ -1170,7 +1172,7 @@ function Inspector({
 				<label className={styles.label} htmlFor={`${id}src`}>
 					Shows
 				</label>
-				<select
+				<Select
 					id={`${id}src`}
 					className={styles.select}
 					value={sourceKey(layer.source)}
@@ -1194,7 +1196,7 @@ function Inspector({
 					) ? (
 						<option value={sourceKey(layer.source)}>A removed question</option>
 					) : null}
-				</select>
+				</Select>
 			</div>
 			{layer.source.type === "own" ? (
 				<div className={styles.wide}>
@@ -1234,7 +1236,7 @@ function Inspector({
 				<label className={styles.label} htmlFor={`${id}font`}>
 					Font
 				</label>
-				<select
+				<Select
 					id={`${id}font`}
 					className={styles.select}
 					value={layer.font}
@@ -1245,7 +1247,7 @@ function Inspector({
 							{CERT_FONT_NAMES[f]}
 						</option>
 					))}
-				</select>
+				</Select>
 			</div>
 			<NumberBox
 				label="Size"

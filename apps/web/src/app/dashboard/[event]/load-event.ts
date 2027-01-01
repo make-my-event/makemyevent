@@ -7,7 +7,7 @@ import { asUser } from "@/lib/db";
 import { requireUser, twoStepFirst } from "@/lib/require-user";
 import { type CurrentUser, getCurrentUser } from "@/lib/supabase/identity";
 import { claimInvites } from "../claim-invites";
-import { FINANCE_SECTION, opensSection } from "./sections";
+import { FINANCE_SECTION, opensSection, SUB_EVENTS_SECTION } from "./sections";
 
 /**
  * One query for the event, the reader's role on it, and what the sections
@@ -41,6 +41,14 @@ async function queryEvent(slug: string, user: CurrentUser) {
 				venueName: true,
 				onlineUrl: true,
 				currency: true,
+				// Its main event, when it is a sub-event (20270121090000_sub_events).
+				// Null also when the reader can't see the main event.
+				parent: { select: { id: true, slug: true, title: true, listed: true } },
+				// Its own sub-events' places taken, for the header's total: the
+				// counts a trigger keeps, a read of at most 30 events' tickets.
+				subEvents: {
+					select: { ticketTypes: { select: { registeredCount: true } } },
+				},
 				_count: {
 					select: {
 						// Guests not yet told it is cancelled: before cancelling, everyone
@@ -48,6 +56,8 @@ async function queryEvent(slug: string, user: CurrentUser) {
 						registrations: {
 							where: { status: { not: "cancelled" }, cancelNoticeSentAt: null },
 						},
+						// Published sub-events, which cancelling it cancels too.
+						subEvents: { where: { status: "published" } },
 					},
 				},
 				// A handful per event, on an (event_id, position) index; the
@@ -85,15 +95,26 @@ async function queryEvent(slug: string, user: CurrentUser) {
 		// And whether they may see its money, which their role alone does not
 		// say (app.finance_access).
 		const [row] = await tx.$queryRaw<
-			{ role: EventRole | null; finance: boolean }[]
+			{
+				role: EventRole | null;
+				finance: boolean;
+				parentRole: EventRole | null;
+			}[]
 		>`
 			SELECT app.team_role(${event.id}::uuid) AS role,
-			       app.finance_access(${event.id}::uuid) AS finance
+			       app.finance_access(${event.id}::uuid) AS finance,
+			       app.team_role(${event.parent?.id ?? null}::uuid) AS "parentRole"
 		`;
-		return { event, role: row?.role ?? null, finance: row?.finance ?? false };
+		return {
+			event,
+			role: row?.role ?? null,
+			finance: row?.finance ?? false,
+			// Whether the header links to the main event's dashboard.
+			parentRole: row?.parentRole ?? null,
+		};
 	});
 	if (!found?.role) return null;
-	const { event: rest, role, finance } = found;
+	const { event: rest, role, finance, parentRole } = found;
 	// viewer: who is reading, for the section's own queries, which must run
 	// as them (never as the host) so their role's limits apply.
 	const viewer: Person = {
@@ -101,7 +122,7 @@ async function queryEvent(slug: string, user: CurrentUser) {
 		aal: user.aal,
 		hasAuthenticator: user.hasAuthenticator,
 	};
-	return { ...rest, role, finance, viewer };
+	return { ...rest, role, finance, parentRole, viewer };
 }
 
 export type ManagedEvent = NonNullable<Awaited<ReturnType<typeof queryEvent>>>;
@@ -144,7 +165,8 @@ export async function loadManagedEvent(
 	if (
 		!event ||
 		!opensSection(event.role, section) ||
-		(section === FINANCE_SECTION && !event.finance)
+		(section === FINANCE_SECTION && !event.finance) ||
+		(section === SUB_EVENTS_SECTION && event.parent)
 	)
 		notFound();
 	// Only the owner of a private draft gets here without the second step:

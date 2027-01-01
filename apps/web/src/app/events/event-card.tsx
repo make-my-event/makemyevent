@@ -112,7 +112,16 @@ export function EventCard({
 						{event.title}
 					</Link>
 				</Title>
-				{event.host ? <p className={styles.host}>by {event.host}</p> : null}
+				{event.host || event.subEvents > 0 ? (
+					<p className={styles.host}>
+						{event.host ? `by ${event.host}` : null}
+						{event.host && event.subEvents > 0 ? " · " : null}
+						{/* A fest: its events are on its page. */}
+						{event.subEvents > 0
+							? `${event.subEvents} ${event.subEvents === 1 ? "event" : "events"}`
+							: null}
+					</p>
+				) : null}
 				<p className={styles.fact}>
 					<CalendarIcon />
 					<time dateTime={event.startsAt}>{when}</time>
