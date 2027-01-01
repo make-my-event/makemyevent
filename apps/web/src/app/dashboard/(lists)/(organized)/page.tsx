@@ -124,6 +124,7 @@ async function workspaceEvents(
 				slug: true,
 				title: true,
 				venueName: true,
+				format: true,
 				startsAt: true,
 				endsAt: true,
 				timeZone: true,
@@ -141,7 +142,12 @@ async function workspaceEvents(
 		slug: event.slug,
 		code: null,
 		title: event.title,
-		venue: event.venueName,
+		venue:
+			event.format === "online"
+				? "Online"
+				: event.format === "hybrid" && event.venueName
+					? `${event.venueName}, and online`
+					: event.venueName,
 		startsAt: event.startsAt?.toISOString() ?? null,
 		endsAt: event.endsAt?.toISOString() ?? null,
 		timeZone: event.timeZone,
