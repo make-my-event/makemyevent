@@ -100,6 +100,8 @@
 /* The grip: a 44px target to drag by, quiet until pointed at. */
 .grip {
 	composes: touch from "../../../../components/ui/ui.module.css";
+	/* Holds its tap area (a ::after) to itself. */
+	position: relative;
 	display: flex;
 	flex: none;
 	align-items: center;
