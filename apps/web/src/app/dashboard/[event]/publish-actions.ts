@@ -20,7 +20,11 @@ const STATUSES: readonly EventStatus[] = [
 ];
 
 export type StatusResult =
-	| { ok: true }
+	| {
+			ok: true;
+			/** Sub-events cancelled with their main event, whose guests are told next. */
+			alsoCancelled?: string[];
+	  }
 	| { ok: false; message: string; needs?: string[] };
 
 const NOT_ALLOWED =
@@ -104,10 +108,36 @@ export async function setStatus(
 			});
 			if (count === 0)
 				return { result: { ok: false, message: NOT_ALLOWED } as const };
-			return { result: { ok: true } as const, slug: event.slug };
+			// A fest cancelled is every event in it cancelled, in the same
+			// transaction: its published sub-events go with it (those already
+			// completed stay so, drafts stay hidden). The main event's team
+			// manages them, as row-level security says.
+			const subs =
+				to === "cancelled"
+					? await tx.event.findMany({
+							where: { parentId: eventId, status: "published" },
+							select: { id: true, slug: true },
+						})
+					: [];
+			if (subs.length > 0)
+				await tx.event.updateMany({
+					where: { id: { in: subs.map((sub) => sub.id) } },
+					data: { status: "cancelled" },
+				});
+			return {
+				result: {
+					ok: true,
+					...(subs.length > 0
+						? { alsoCancelled: subs.map((sub) => sub.id) }
+						: {}),
+				} as const,
+				slug: event.slug,
+				subs,
+			};
 		});
 		if (outcome.result.ok && outcome.slug) {
 			publicPageChanged(eventId, outcome.slug);
+			for (const sub of outcome.subs ?? []) publicPageChanged(sub.id, sub.slug);
 			revalidatePath("/dashboard", "layout");
 			if (to === "cancelled")
 				after(() =>

@@ -153,6 +153,10 @@ function refusal(text: string): string | null {
 		[/registration: closed/, "Registration has closed."],
 		[/registration: paused/, "The host has paused registration for now."],
 		[
+			/registration: in sub-events/,
+			"Guests register in each of this event’s events. Choose one on this page.",
+		],
+		[
 			/upload: not ready/,
 			"A file didn’t finish uploading. Remove it, add it again, then register.",
 		],

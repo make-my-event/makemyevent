@@ -84,6 +84,12 @@ export default async function TicketPage({ params }: Props) {
 							{ticket.eventTitle}
 						</h1>
 						<dl className={styles.facts}>
+							{ticket.partOf ? (
+								<div>
+									<dt>Part of</dt>
+									<dd>{ticket.partOf}</dd>
+								</div>
+							) : null}
 							<div>
 								<dt>When</dt>
 								<dd>

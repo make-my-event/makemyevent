@@ -14,6 +14,7 @@ import { EditableTitle } from "./editable-title";
 import { StatusControl } from "./status-control";
 
 const relative = new Intl.RelativeTimeFormat("en-US", { numeric: "auto" });
+const registeredCount = new Intl.NumberFormat("en-US");
 
 /**
  * The event's name, date and state, above every section. It sits in the
@@ -46,6 +47,7 @@ export async function EventHeader({ slug }: { slug: string }) {
 			hasGuests={status !== "cancelled" && toTell > 0}
 			endsAhead={event.endsAt !== null && event.endsAt.getTime() > Date.now()}
 			guestsToTell={toTell}
+			liveSubEvents={event._count.subEvents}
 		/>
 	) : null;
 	return (
@@ -55,6 +57,35 @@ export async function EventHeader({ slug }: { slug: string }) {
 			actions={publish}
 			// Those who can change the event rename it here.
 			renameId={managesEvent(event.role) ? event.id : null}
+			// A sub-event names its main event; a link for whoever is on the
+			// main event's team too.
+			partOf={
+				event.parent
+					? {
+							title: event.parent.title,
+							href: event.parentRole
+								? `/dashboard/${encodeURIComponent(event.parent.slug)}/sub-events`
+								: null,
+						}
+					: null
+			}
+			subEvents={
+				event.subEvents.length > 0
+					? {
+							count: event.subEvents.length,
+							registered: event.subEvents.reduce(
+								(sum, sub) =>
+									sum +
+									sub.ticketTypes.reduce(
+										(n, t) => n + Number(t.registeredCount),
+										0,
+									),
+								0,
+							),
+							href: `/dashboard/${encodeURIComponent(event.slug)}/sub-events`,
+						}
+					: null
+			}
 			// Back to the workspace the event is listed in: the host's, for
 			// someone they invited.
 			back={
@@ -73,6 +104,8 @@ export function EventHeaderView({
 	actions = null,
 	back = "/dashboard",
 	renameId = null,
+	partOf = null,
+	subEvents = null,
 }: {
 	event: Pick<
 		ManagedEvent,
@@ -85,6 +118,10 @@ export function EventHeaderView({
 	back?: string;
 	/** The event's id when the viewer may rename it; null shows the title only. */
 	renameId?: string | null;
+	/** The main event, when this is a sub-event; a link when the viewer runs it. */
+	partOf?: { title: string; href: string | null } | null;
+	/** Its sub-events, when it is a main event: how many, and their guests. */
+	subEvents?: { count: number; registered: number; href: string } | null;
 }) {
 	const published = event.status !== "draft";
 	const phase = eventPhase({ ...event, published }, now);
@@ -155,6 +192,29 @@ export function EventHeaderView({
 							) : null}
 						</span>
 					)}
+					{partOf ? (
+						<span className={styles.partOf}>
+							Part of{" "}
+							{partOf.href ? (
+								<Link className={styles.partOfLink} href={partOf.href}>
+									{partOf.title}
+								</Link>
+							) : (
+								<span className={styles.partOfName}>{partOf.title}</span>
+							)}
+						</span>
+					) : null}
+					{subEvents ? (
+						<span className={styles.partOf}>
+							<Link className={styles.partOfLink} href={subEvents.href}>
+								{subEvents.count}{" "}
+								{subEvents.count === 1 ? "sub-event" : "sub-events"}
+							</Link>
+							{" · "}
+							{registeredCount.format(subEvents.registered)} registered across
+							them
+						</span>
+					) : null}
 				</p>
 			</div>
 			{actions ? <div className={styles.actions}>{actions}</div> : null}

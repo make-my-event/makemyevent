@@ -1,0 +1,488 @@
+/* Events in <main event>: its sub-events on a dashed rail, like a ticket's
+   tear line (the perforation the page's ticket strip uses). Rows answer
+   the pointer; only "On now" and a few places left take colour, and their
+   words are always there. */
+
+.srOnly {
+	composes: srOnly from "../../../components/ui/ui.module.css";
+}
+
+.programme {
+	scroll-margin-top: var(--space-m);
+}
+
+.head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--space-2xs) var(--space-s);
+	margin-bottom: var(--space-s);
+}
+
+/* The page's card label (event-page.module.css .label). */
+.label {
+	margin: 0;
+	color: var(--muted);
+	font-family: var(--font-mono);
+	font-size: var(--text-caption);
+	font-weight: 500;
+	line-height: 1.3;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.total {
+	color: var(--muted);
+	font-size: var(--text-small);
+	font-variant-numeric: tabular-nums;
+}
+
+/* "See all 19 events", beside More in's heading. */
+.seeAll {
+	composes: target touch from "../../../components/ui/ui.module.css";
+	position: relative;
+	color: var(--stamp);
+	font-size: var(--text-small);
+	font-weight: 500;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.seeAll:hover {
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+.seeAll:focus-visible {
+	border-radius: var(--radius-badge);
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+/* ---- Day buttons -------------------------------------------------------- */
+
+.chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-xs);
+	margin-bottom: var(--space-m);
+}
+
+.chip {
+	composes: touch from "../../../components/ui/ui.module.css";
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2xs);
+	min-height: var(--control-compact);
+	padding-inline: var(--space-s);
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-full);
+	background: var(--surface);
+	color: var(--ink);
+	font: inherit;
+	font-size: var(--text-small);
+	cursor: pointer;
+	touch-action: manipulation;
+	transition:
+		background-color var(--motion),
+		border-color var(--motion);
+}
+
+.chip:hover {
+	border-color: var(--border-strong);
+}
+
+.chip[aria-pressed="true"] {
+	border-color: var(--ink);
+	background: var(--ink);
+	color: var(--paper);
+}
+
+.chip:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+.chipCount {
+	opacity: 0.7;
+	font-variant-numeric: tabular-nums;
+}
+
+/* ---- Search ------------------------------------------------------------- */
+
+.tools {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-xs);
+	margin-bottom: var(--space-m);
+}
+
+.tools .chips {
+	margin-bottom: 0;
+}
+
+.search {
+	width: 100%;
+	min-height: var(--control-compact);
+	padding: 0 var(--space-s);
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-full);
+	background: var(--paper);
+	color: var(--ink);
+	font: inherit;
+	font-size: var(--text-input);
+}
+
+.search::placeholder {
+	color: var(--muted);
+}
+
+.search:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 1px;
+}
+
+.none {
+	margin: 0 0 var(--space-s);
+	color: var(--muted);
+	font-size: var(--text-small);
+}
+
+/* ---- Days and cards ------------------------------------------------------ */
+
+.day + .day {
+	margin-top: var(--space-m);
+}
+
+.dayTitle {
+	display: flex;
+	align-items: baseline;
+	gap: var(--space-xs);
+	margin: 0 0 var(--space-xs);
+	font-size: var(--text-body);
+	font-weight: 700;
+	line-height: 1.3;
+}
+
+.dayCount {
+	color: var(--muted);
+	font-size: var(--text-caption);
+	font-weight: 400;
+	font-variant-numeric: tabular-nums;
+}
+
+/* As many columns as fit: one in a narrow column (More in), up to three
+   across a main event's full-width page. */
+.cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+	gap: var(--space-xs);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* A sub-event as a small ticket: poster, tear line, then the words. */
+.item {
+	display: flex;
+}
+
+.card {
+	--poster: 4.5rem;
+	position: relative;
+	display: grid;
+	flex: 1;
+	grid-template-columns: var(--poster) 0 minmax(0, 1fr);
+	align-items: stretch;
+	gap: 0 var(--space-s);
+	padding: var(--space-xs);
+	border: 1px solid var(--perforation);
+	border-radius: var(--radius-m);
+	background: var(--surface);
+	color: var(--ink);
+	text-decoration: none;
+	transition:
+		border-color var(--motion),
+		background-color var(--motion);
+}
+
+.card:hover {
+	border-color: var(--border-strong);
+}
+
+.card:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+.poster {
+	align-self: start;
+	position: relative;
+	display: grid;
+	place-items: center;
+	overflow: hidden;
+	aspect-ratio: 4 / 5;
+	border-radius: var(--radius-s);
+	background: var(--tint);
+}
+
+.poster img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+/* A square poster sits whole in the 4:5 frame, never cropped. */
+.poster[data-square] img {
+	height: auto;
+	object-fit: contain;
+}
+
+.initial {
+	color: var(--muted);
+	font-family: var(--font-display);
+	font-size: var(--text-h3);
+	font-weight: 700;
+	line-height: 1;
+}
+
+/* The tear line between the poster and the words. */
+.tear {
+	align-self: stretch;
+	margin-block: calc(-1 * var(--space-xs));
+	border-left: 1px dashed var(--perforation);
+}
+
+.what {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+	padding-block: 2px;
+}
+
+/* Price on the left, the way in (or why not) on the right, under a tear. */
+.foot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-xs);
+	margin-top: auto;
+	padding-top: var(--space-xs);
+	border-top: 1px dashed var(--perforation);
+}
+
+/* Drawn as a button, inside the card's one link. */
+.act {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--control-compact);
+	padding: 0 var(--space-s);
+	border-radius: var(--radius-compact);
+	font-family: var(--font-body);
+	font-size: var(--text-small);
+	font-weight: 500;
+	white-space: nowrap;
+	transition: background-color var(--motion);
+}
+
+.act[data-kind="register"] {
+	background: var(--stamp);
+	box-shadow: var(--raise);
+	color: var(--surface);
+}
+
+.card:hover .act[data-kind="register"] {
+	background: var(--stamp-hover);
+}
+
+.act[data-kind="waitlist"] {
+	border: 1px solid var(--field-edge);
+	background: var(--raise-fill);
+	box-shadow: var(--raise);
+	color: var(--ink);
+}
+
+/* As tall as the button, so a card without one is the same height. */
+.stateWord {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--control-compact);
+	color: var(--muted);
+	font-family: var(--font-mono);
+	font-size: var(--text-small);
+	font-weight: 500;
+	white-space: nowrap;
+}
+
+.stateWord[data-status="cancelled"] {
+	color: var(--alert);
+}
+
+.when {
+	display: flex;
+	overflow: hidden;
+	align-items: baseline;
+	gap: 0 var(--space-xs);
+	white-space: nowrap;
+	color: var(--muted);
+	font-family: var(--font-mono);
+	font-size: var(--text-caption);
+	line-height: 1.35;
+	font-variant-numeric: tabular-nums;
+}
+
+/* One line each, cut short with an ellipsis (the whole name is in its
+   title and on its page): every card the same height. */
+.name,
+.details {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.name {
+	font-size: var(--text-body);
+	font-weight: 700;
+	line-height: 1.3;
+}
+
+.details {
+	color: var(--muted);
+	font-size: var(--text-small);
+	line-height: 1.4;
+}
+
+.price {
+	overflow: hidden;
+	min-width: 0;
+	font-family: var(--font-mono);
+	font-size: var(--text-small);
+	font-weight: 500;
+	line-height: 1.4;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.state {
+	font-family: var(--font-body);
+	font-size: var(--text-caption);
+	line-height: 1.35;
+}
+
+.state[data-status="now"] {
+	color: var(--stamp);
+	font-weight: 500;
+}
+
+.state[data-status="few"] {
+	color: var(--ink);
+	font-weight: 500;
+}
+
+/* "1 left" and "On now" beside the time, in its face and size. */
+.when .state {
+	font-family: inherit;
+	font-size: inherit;
+}
+
+.card[data-status="ended"],
+.card[data-status="cancelled"] {
+	background: transparent;
+	color: var(--muted);
+}
+
+.card[data-status="ended"] .poster,
+.card[data-status="cancelled"] .poster {
+	opacity: 0.6;
+}
+
+/* "Show 4 more on Saturday", under the cards. */
+.more {
+	composes: target touch from "../../../components/ui/ui.module.css";
+	position: relative;
+	margin: var(--space-xs) 0 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--stamp);
+	font: inherit;
+	font-size: var(--text-small);
+	font-weight: 500;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+	cursor: pointer;
+}
+
+.more:focus-visible {
+	border-radius: var(--radius-badge);
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+/* ---- Ended -------------------------------------------------------------- */
+
+.ended {
+	margin-top: var(--space-m);
+	padding-top: var(--space-xs);
+	border-top: 1px dashed var(--perforation);
+}
+
+.endedSummary {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-xs);
+	min-height: var(--control-compact);
+	border-radius: var(--radius-compact);
+	font-size: var(--text-small);
+	font-weight: 700;
+	list-style: none;
+	cursor: pointer;
+}
+
+.endedSummary::-webkit-details-marker {
+	display: none;
+}
+
+.endedSummary:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+.chevron {
+	width: 6px;
+	height: 6px;
+	margin-inline: 3px 1px;
+	border-right: 1.5px solid currentColor;
+	border-bottom: 1.5px solid currentColor;
+	transform: rotate(-45deg);
+	transition: transform var(--motion);
+}
+
+.ended[open] .chevron {
+	transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.chip,
+	.card,
+	.chevron {
+		transition: none;
+	}
+}
+
+/* Phones: a smaller poster. */
+@media (max-width: 479px) {
+	.card {
+		--poster: 3.75rem;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.act {
+		transition: none;
+	}
+}

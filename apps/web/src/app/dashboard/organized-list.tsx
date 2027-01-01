@@ -3,7 +3,8 @@ import { EmptyState } from "./empty-state";
 import { StatusTabsScroller } from "./status-tabs-scroller";
 import { EventCard } from "./event-card";
 import styles from "./events.module.css";
-import { listOrganized } from "./organized-events";
+import { listOrganized, nestSubEvents } from "./organized-events";
+import { SubEventsFold } from "./sub-events-fold";
 import {
 	EVENT_PHASES,
 	type EventPhase,
@@ -61,7 +62,14 @@ export function OrganizedList({
 		);
 	}
 
-	const { shown, counts } = listOrganized(events, query, phase, now);
+	// Searching finds sub-events too, as cards of their own; otherwise they
+	// fold under their main event.
+	const { shown, counts } = listOrganized(
+		query ? events : nestSubEvents(events),
+		query,
+		phase,
+		now,
+	);
 	const scope = phase ? PHASE_LABELS[phase] : "All";
 	const total = EVENT_PHASES.reduce((sum, value) => sum + counts[value], 0);
 	const tabs: readonly {
@@ -108,8 +116,11 @@ export function OrganizedList({
 			{shown.length > 0 ? (
 				<ul className={styles.grid}>
 					{shown.map((event) => (
-						<li key={event.id}>
+						<li key={event.id} className={styles.cell}>
 							<EventCard event={event} />
+							{event.subEvents.length > 0 ? (
+								<SubEventsFold event={event} now={now} />
+							) : null}
 						</li>
 					))}
 				</ul>

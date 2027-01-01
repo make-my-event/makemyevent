@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { EventHeader, EventHeaderSkeleton } from "./event-header";
 import { EventSidebar } from "./event-sidebar";
 import { findManagedEvent } from "./load-event";
+import { opensSection, SUB_EVENTS_SECTION } from "./sections";
 import styles from "./event-shell.module.css";
 import { SIDEBAR_COOKIE } from "./sidebar-cookie";
 import { UnsavedChangesGuard } from "./unsaved-changes";
@@ -74,6 +75,14 @@ async function RoleSidebar({
 			defaultExpanded={expanded}
 			role={event?.role}
 			finance={event?.finance ?? false}
+			mainEvent={
+				event?.parent
+					? event.parentRole &&
+						opensSection(event.parentRole, SUB_EVENTS_SECTION)
+						? { slug: event.parent.slug }
+						: null
+					: undefined
+			}
 		/>
 	);
 }

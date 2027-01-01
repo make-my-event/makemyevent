@@ -335,6 +335,12 @@
 	white-space: nowrap;
 }
 
+/* A sub-event's main event, after its title on the same line. */
+.partOf {
+	color: var(--muted);
+	font-weight: 400;
+}
+
 .place,
 .meta {
 	display: flex;
@@ -796,4 +802,146 @@
 .labelledDelete svg {
 	width: 16px;
 	height: 16px;
+}
+
+/* ---- Sub-events, folded under their main event's card ----------------- */
+
+/* The card keeps its fixed height; the fold sits under it in the same cell,
+   drawn as a drawer pulled out of the card's foot, so it reads as the
+   card's own. */
+.cell {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+/* Said on the card's count line: this one is a fest. */
+.subCount {
+	color: var(--ink);
+	font-weight: 500;
+}
+
+.subs {
+	position: relative;
+	margin-inline: var(--space-m);
+	padding-inline: var(--space-xs);
+	border: 1px solid var(--card-edge);
+	border-top: 0;
+	border-radius: 0 0 var(--radius-m) var(--radius-m);
+	background: var(--surface);
+}
+
+.subsSummary {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2xs);
+	min-height: var(--control-compact);
+	padding-inline: var(--space-2xs);
+	border-radius: var(--radius-compact);
+	font-size: var(--text-small);
+	font-weight: 500;
+	list-style: none;
+	cursor: pointer;
+}
+
+.subsSummary::-webkit-details-marker {
+	display: none;
+}
+
+.subsSummary:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+/* A chevron drawn with borders; turns down when open. */
+.subsChevron {
+	width: 6px;
+	height: 6px;
+	margin-inline: 3px 5px;
+	border-right: 1.5px solid currentColor;
+	border-bottom: 1.5px solid currentColor;
+	transform: rotate(-45deg);
+	transition: transform var(--motion);
+}
+
+.subs[open] .subsChevron {
+	transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.subsChevron {
+		transition: none;
+	}
+}
+
+.subsDrafts {
+	color: var(--muted);
+	font-weight: 400;
+}
+
+.subsList {
+	display: grid;
+	gap: 2px;
+	margin: var(--space-2xs) 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.subsRow {
+	display: grid;
+	grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+	gap: var(--space-xs);
+	align-items: center;
+	min-height: var(--control-compact);
+	padding: var(--space-2xs) var(--space-xs);
+	border-radius: var(--radius-compact);
+	color: var(--ink);
+	font-size: var(--text-small);
+	text-decoration: none;
+	transition: background-color var(--motion);
+}
+
+.subsRow:hover {
+	background: color-mix(in srgb, var(--tint) 60%, transparent);
+}
+
+.subsRow:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: -2px;
+}
+
+.subsWhen,
+.subsCount {
+	color: var(--muted);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.subsName {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.subsOpen {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--control-compact);
+	margin: var(--space-2xs) 0 var(--space-xs) var(--space-xs);
+	color: var(--ink);
+	font-size: var(--text-small);
+	font-weight: 500;
+	text-decoration: underline;
+	text-decoration-color: var(--perforation);
+	text-underline-offset: 3px;
+}
+
+.subsOpen:hover {
+	text-decoration-color: currentColor;
+}
+
+.subsOpen:focus-visible {
+	border-radius: var(--radius-compact);
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
 }

@@ -37,6 +37,8 @@ function refused(text: string): string | null {
 	if (/waitlist: no offer/.test(text)) return GONE;
 	if (/waitlist: event closed|registration: (closed|cancelled)/.test(text))
 		return "Registration for this event is closed.";
+	if (/registration: in sub-events/.test(text))
+		return "This event now takes registrations in its sub-events. Choose one on its page.";
 	if (/registration: paused/.test(text))
 		return "Registration is paused just now. Your place is still held: try again later.";
 	if (

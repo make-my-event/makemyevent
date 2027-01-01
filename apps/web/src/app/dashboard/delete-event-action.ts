@@ -7,6 +7,9 @@ import { asUser } from "@/lib/db";
 import { limited } from "@/lib/rate-limit";
 import { sensitiveAction } from "@/lib/require-user";
 
+const HAS_SUB_EVENTS =
+	"This event has sub-events. Move them out or delete them first, from its Sub-events section.";
+
 export type DeleteEventResult = { ok: true } | { ok: false; message: string };
 
 /**
@@ -33,6 +36,12 @@ export async function deleteEvent(eventId: string): Promise<DeleteEventResult> {
 			tx.event.deleteMany({ where: { id: eventId } }),
 		));
 	} catch (error) {
+		// A main event keeps its sub-events (20270121090000_sub_events).
+		if (
+			error instanceof Error &&
+			/sub-event: main event has sub-events/.test(error.message)
+		)
+			return { ok: false, message: HAS_SUB_EVENTS };
 		// Something that touched money (an order, refund or withdrawal) keeps
 		// the event; say so rather than fail the page.
 		if (

@@ -51,6 +51,7 @@ export function StatusControl({
 	hasGuests,
 	endsAhead,
 	guestsToTell,
+	liveSubEvents = 0,
 }: {
 	eventId: string;
 	slug: string;
@@ -64,6 +65,8 @@ export function StatusControl({
 	endsAhead: boolean;
 	/** Guests not yet emailed that it is cancelled. */
 	guestsToTell: number;
+	/** Published sub-events, cancelled with it. */
+	liveSubEvents?: number;
 }) {
 	const id = useId();
 	const router = useRouter();
@@ -108,29 +111,35 @@ export function StatusControl({
 		setTarget(to);
 	}
 
-	/** Emails the guests still to be told, ten at a time, counting as it goes. */
-	async function tellGuests(total: number): Promise<boolean> {
+	/**
+	 * Emails the guests still to be told, ten at a time, counting as it goes:
+	 * this event's, then each sub-event's cancelled with it.
+	 */
+	async function tellGuests(ids: readonly string[]): Promise<boolean> {
+		const rest =
+			ids.length > 1
+				? "The events are cancelled; you can email the rest from each event’s header."
+				: "The event is cancelled; you can email the rest from the header.";
 		let sent = 0;
-		setProgress({ sent, total });
-		for (;;) {
-			const result = await sendCancelNotices(eventId);
-			if (!result.ok) {
-				setError(
-					`${result.message} The event is cancelled; you can email the rest from the header.`,
-				);
-				return false;
-			}
-			sent += result.sent;
-			setProgress({ sent, total: sent + result.remaining });
-			if (result.remaining === 0) return true;
-			if (result.sent === 0) {
-				const why = result.failed[0]?.reason ?? "Sending failed.";
-				setError(
-					`${why} The event is cancelled; you can email the rest from the header.`,
-				);
-				return false;
+		setProgress({ sent, total: guestsToTell });
+		for (const id of ids) {
+			for (;;) {
+				const result = await sendCancelNotices(id);
+				if (!result.ok) {
+					setError(`${result.message} ${rest}`);
+					return false;
+				}
+				sent += result.sent;
+				setProgress({ sent, total: sent + result.remaining });
+				if (result.remaining === 0) break;
+				if (result.sent === 0) {
+					const why = result.failed[0]?.reason ?? "Sending failed.";
+					setError(`${why} ${rest}`);
+					return false;
+				}
 			}
 		}
+		return true;
 	}
 
 	function confirm() {
@@ -139,6 +148,7 @@ export function StatusControl({
 		setError(null);
 		setServerNeeds([]);
 		startTransition(async () => {
+			let alsoCancelled: string[] = [];
 			if (to !== status) {
 				const result = await setStatus(eventId, to);
 				if (!result.ok) {
@@ -146,8 +156,12 @@ export function StatusControl({
 					setServerNeeds(result.needs ?? []);
 					return;
 				}
+				alsoCancelled = result.alsoCancelled ?? [];
 			}
-			if (to === "cancelled" && !(await tellGuests(guestsToTell))) {
+			if (
+				to === "cancelled" &&
+				!(await tellGuests([eventId, ...alsoCancelled]))
+			) {
 				router.refresh();
 				return;
 			}
@@ -276,6 +290,7 @@ export function StatusControl({
 										move={moveKey(status, target)}
 										address={address}
 										guests={guestsToTell}
+										subEvents={liveSubEvents}
 									/>
 								)}
 							</p>
@@ -406,10 +421,12 @@ function Lead({
 	move,
 	address,
 	guests,
+	subEvents,
 }: {
 	move: Move;
 	address: string;
 	guests: number;
+	subEvents: number;
 }) {
 	switch (move) {
 		case "publish":
@@ -450,6 +467,14 @@ function Lead({
 					) : (
 						<>Nobody has registered, so nobody is emailed.</>
 					)}
+					{subEvents > 0 ? (
+						<>
+							{" "}
+							{subEvents === 1
+								? "Its published sub-event is cancelled too, and anyone registered in it is emailed."
+								: `Its ${subEvents} published sub-events are cancelled too, and anyone registered in them is emailed.`}
+						</>
+					) : null}
 				</>
 			);
 	}

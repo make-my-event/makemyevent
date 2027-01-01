@@ -126,6 +126,7 @@ export function EventCard({ event }: { event: OrganizedEvent }) {
 									: event.status === "completed"
 										? " · Completed"
 										: null}
+								<SubEventCount count={event.subEvents.length} />
 							</span>
 						</p>
 					) : (
@@ -133,7 +134,10 @@ export function EventCard({ event }: { event: OrganizedEvent }) {
 						// icon and the words.
 						<p className={styles.meta}>
 							<EditIcon className={styles.metaIconMuted} />
-							<span className={styles.when}>Draft</span>
+							<span className={styles.when}>
+								Draft
+								<SubEventCount count={event.subEvents.length} />
+							</span>
 						</p>
 					)}
 				</div>
@@ -189,5 +193,19 @@ function isOver(event: OrganizedEvent): boolean {
 	const end = event.endsAt ?? event.startsAt;
 	return (
 		event.status === "published" && end !== null && Date.parse(end) < Date.now()
+	);
+}
+
+/**
+ * "· 3 sub-events" on a main event's card, on the line it already has, so
+ * a fest stands out from a single event without a card of another height.
+ */
+function SubEventCount({ count }: { count: number }) {
+	if (count === 0) return null;
+	return (
+		<span className={styles.subCount}>
+			{" · "}
+			{count} {count === 1 ? "sub-event" : "sub-events"}
+		</span>
 	);
 }

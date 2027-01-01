@@ -62,6 +62,10 @@ const REFUSALS: [RegExp, string][] = [
 		"Someone is paying for a ticket right now. Try again in a few minutes.",
 	],
 	[
+		/sub-event: main event has sub-events/,
+		"This event has sub-events. Move them out or remove them first, from its Sub-events section.",
+	],
+	[
 		/remove: two-step/,
 		"Enter your two-step sign-in code first, then remove the event again.",
 	],

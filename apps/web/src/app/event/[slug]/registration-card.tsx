@@ -805,11 +805,15 @@ export function RegistrationCard({
 					<p className={styles.notice}>{closed}</p>
 				) : blockedEverywhere ? (
 					<p className={styles.notice}>
-						{tickets.length === 0 && codeWelcome
-							? "This event is by invitation. Use the link you were sent, or enter your access code."
-							: tickets.every((t) => t.state.kind === "full")
-								? "This event is sold out."
-								: "No tickets are open for registration right now."}
+						{tickets.length === 0 && preview
+							? "No tickets yet. Add one in Tickets to open registration."
+							: tickets.length === 0 && codeWelcome
+								? "This event is by invitation. Use the link you were sent, or enter your access code."
+								: // every() is true of none: "sold out" needs a ticket.
+									tickets.length > 0 &&
+										tickets.every((t) => t.state.kind === "full")
+									? "This event is sold out."
+									: "No tickets are open for registration right now."}
 					</p>
 				) : null}
 				{onlyAsked ? (
@@ -832,7 +836,10 @@ export function RegistrationCard({
 				) : null}
 
 				{closed || blockedEverywhere ? (
-					ticketList(true)
+					// No tickets at all: the notice says so; an empty list adds nothing.
+					tickets.length > 0 ? (
+						ticketList(true)
+					) : null
 				) : (
 					<CheckedForm
 						className={styles.form}

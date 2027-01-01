@@ -137,6 +137,18 @@ export function PostEventIcon(props: IconProps) {
 }
 
 /** Schedule: the running order, by time. */
+/** A main event and its sub-events: one card with smaller ones under it. */
+export function SubEventsIcon(props: IconProps) {
+	return (
+		<Icon {...props}>
+			<rect x="3" y="3" width="18" height="7" rx="2" />
+			<path d="M7 10v4h4M7 14v4h4" />
+			<rect x="11" y="12" width="10" height="4" rx="1.5" />
+			<rect x="11" y="17" width="10" height="4" rx="1.5" />
+		</Icon>
+	);
+}
+
 export function ScheduleIcon(props: IconProps) {
 	return (
 		<Icon {...props}>

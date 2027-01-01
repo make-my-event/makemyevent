@@ -192,6 +192,13 @@ export type OrganizedEvent = {
 	coverUrl: string | null;
 	/** The public page, for the copy-link action. */
 	publicUrl: string;
+	/** The main event this is a sub-event of, or null. */
+	parentId: string | null;
+	/**
+	 * Its sub-events that are in the same list, folded under its card
+	 * (nestSubEvents). Empty for every other event.
+	 */
+	subEvents: readonly OrganizedEvent[];
 };
 
 /**
