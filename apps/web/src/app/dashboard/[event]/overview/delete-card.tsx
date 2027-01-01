@@ -55,10 +55,8 @@ export function DeleteCard({
 				</>
 			) : (
 				<p className={styles.text}>
-					It’s published, so it can’t be deleted as it is. If nobody has
-					registered, set it back to Draft in the status menu at the top, then
-					delete it here. Otherwise, cancel it from the same menu: guests are
-					told by email.{" "}
+					To delete it, set it back to Draft first. If people have registered,
+					cancel it instead; they’re told by email.{" "}
 					<Link
 						className={styles.link}
 						href={`/dashboard/${encodeURIComponent(slug)}/guests`}
